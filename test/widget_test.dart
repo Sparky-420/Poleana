@@ -1,30 +1,28 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:poleana/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('La pantalla de inicio muestra los modos de juego',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const PoleanaApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Poleana'), findsWidgets);
+    expect(find.text('JUGAR'), findsOneWidget);
+    expect(find.text('Jugar en línea'), findsOneWidget);
+    expect(find.text('Cómo se juega'), findsOneWidget);
+    expect(find.text('Contra la CPU'), findsOneWidget);
+    expect(find.text('Local entre amigos'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('Se puede cambiar el número de jugadores',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const PoleanaApp());
+
+    await tester.tap(find.text('4'));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Con 4 jugadores, el selector de color muestra los 4 colores.
+    expect(find.text('Amarillo'), findsWidgets);
   });
 }

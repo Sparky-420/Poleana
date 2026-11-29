@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
 import 'game_screen.dart';
+import 'online_screen.dart';
 
 class RulesScreen extends StatelessWidget {
   const RulesScreen({super.key});
@@ -144,6 +145,25 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               child: const Text('JUGAR',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const OnlineScreen()),
+              ),
+              icon: const Icon(Icons.group),
+              label: const Text('Jugar en línea',
+                  style: TextStyle(fontSize: 18)),
+              style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16)),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'En línea: entra con Google y juega con amigos '
+              'en una sala privada.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.black54),
             ),
             const SizedBox(height: 12),
             OutlinedButton(

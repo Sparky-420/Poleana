@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "843246969303",
+    "project_id": "poleana-79ac9",
+    "storage_bucket": "poleana-79ac9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:843246969303:android:20af4e9d41285f8540ab92",
+        "android_client_info": {
+          "package_name": "com.daniel.poleana"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "843246969303-nvg91cv0qpnhir9q9vkfth0hm483rgip.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBFDMvCLDYJgD5RlFnUyaXkM0fq8OzJUHk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "843246969303-nvg91cv0qpnhir9q9vkfth0hm483rgip.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
