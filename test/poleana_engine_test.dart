@@ -1,0 +1,181 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:poleana/game/poleana_engine.dart';
+
+PoleanaGame newGame({int players = 2}) {
+  final colors = [
+    PlayerColor.red,
+    PlayerColor.blue,
+    PlayerColor.green,
+    PlayerColor.yellow,
+  ];
+  return PoleanaGame(
+    configs: List.generate(
+      players,
+      (i) => PlayerConfig(name: 'J$i', color: colors[i]),
+    ),
+  );
+}
+
+void main() {
+  test('salir con suma 6 a la casilla 0', () {
+    final g = newGame();
+    g.setDiceForTest(5, 1);
+    final moves = g.legalMoves();
+    expect(
+      moves.any((m) =>
+          m.kind == MoveKind.exitStart && m.targetProgress == 0),
+      isTrue,
+    );
+    final move = moves.firstWhere((m) => m.kind == MoveKind.exitStart);
+    g.applyMove(move);
+    expect(g.players[0].pieces[move.pieceIds.first].progress, 0);
+  });
+
+  test('salir con 6+3 directo a la casilla 3', () {
+    final g = newGame();
+    g.setDiceForTest(6, 3);
+    final moves = g.legalMoves();
+    expect(
+      moves.any((m) =>
+          m.kind == MoveKind.exitThree && m.targetProgress == 3),
+      isTrue,
+    );
+    final move = moves.firstWhere((m) => m.kind == MoveKind.exitThree);
+    g.applyMove(move);
+    expect(g.players[0].pieces[move.pieceIds.first].progress, 3);
+  });
+
+  test('doble 6: una ficha a la 6 o dos en torre a la 0', () {
+    final g = newGame();
+    g.setDiceForTest(6, 6);
+    final moves = g.legalMoves();
+    expect(
+      moves.any((m) =>
+          m.kind == MoveKind.exitSix && m.targetProgress == 6),
+      isTrue,
+    );
+    expect(
+      moves.any((m) =>
+          m.kind == MoveKind.exitTower && m.pieceIds.length == 2),
+      isTrue,
+    );
+    final tower = moves.firstWhere((m) => m.kind == MoveKind.exitTower);
+    g.applyMove(tower);
+    expect(g.players[0].pieces[0].progress, 0);
+    expect(g.players[0].pieces[1].progress, 0);
+    // Torre formada: 2 fichas en la misma casilla.
+    expect(g.isTower(g.players[0].pieces[0]), isTrue);
+  });
+
+  test('comer exacto devuelve a la cárcel y da +10 con una ficha', () {
+    final g = newGame();
+    // Rojo en progreso 5 (circuito 5), Azul en progreso 50
+    // (circuito (14+50)%56 = 8): Rojo avanza 3 y cae exacto.
+    g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(1, 0, 50);
+    g.setDiceForTest(1, 2); // mover 3 con una ficha
+    final moves = g.legalMoves();
+    final capture = moves.where((m) => m.isCapture).toList();
+    expect(capture, isNotEmpty);
+    g.applyMove(capture.first);
+    expect(g.players[1].pieces[0].progress, -1);
+    expect(g.pendingBonus, PoleanaGame.captureBonus);
+    // El bonus solo ofrece jugadas de 10 con una ficha.
+    final bonusMoves = g.legalMoves();
+    expect(bonusMoves, isNotEmpty);
+    expect(bonusMoves.every((m) => m.kind == MoveKind.bonus), isTrue);
+    expect(bonusMoves.every((m) => m.steps == 10), isTrue);
+  });
+
+  test('casilla segura protege: no se puede comer', () {
+    final g = newGame();
+    // Azul en su casilla 0: progreso 0 -> circuito 14 (segura).
+    g.setPieceProgressForTest(1, 0, 0);
+    // Rojo en progreso 11 -> circuito 11; con 3 llega a 14.
+    g.setPieceProgressForTest(0, 0, 11);
+    g.setDiceForTest(1, 2);
+    final moves = g.legalMoves();
+    final toSafe = moves.where((m) => m.targetProgress == 14).toList();
+    expect(toSafe, isNotEmpty);
+    expect(toSafe.every((m) => !m.isCapture), isTrue);
+    g.applyMove(toSafe.first);
+    // La ficha azul sigue ahí: convivir en segura está permitido.
+    expect(g.players[1].pieces[0].progress, 0);
+  });
+
+  test('torre bloquea el paso de un rival', () {
+    final g = newGame();
+    // Azul forma torre en progreso 47 -> circuito 5.
+    g.setPieceProgressForTest(1, 0, 47);
+    g.setPieceProgressForTest(1, 1, 47);
+    // Rojo en progreso 2 -> circuito 2; con 3 llegaría a 5
+    // (la torre) y con 4 la cruzaría: ambas ilegales.
+    g.setPieceProgressForTest(0, 0, 2);
+    g.setDiceForTest(1, 3);
+    final moves = g.legalMoves();
+    expect(moves.where((m) => m.targetProgress == 5), isEmpty);
+    expect(moves.where((m) => m.targetProgress == 6), isEmpty);
+  });
+
+  test('torre no se puede comer', () {
+    final g = newGame();
+    g.setPieceProgressForTest(1, 0, 47);
+    g.setPieceProgressForTest(1, 1, 47);
+    g.setPieceProgressForTest(0, 0, 2);
+    g.setDiceForTest(1, 2);
+    final moves = g.legalMoves();
+    expect(moves.any((m) => m.isCapture), isFalse);
+  });
+
+  test('meta con número exacto, y con número de más no se puede', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 57); // en escalera, falta 1
+    g.setDiceForTest(1, 2);
+    var moves = g.legalMoves();
+    // Con 1 sí llega a 58; con 2 (57+2=59) y con 3 no.
+    expect(moves.any((m) => m.targetProgress == 58), isTrue);
+    expect(moves.any((m) => m.targetProgress > 58), isFalse);
+
+    final g2 = newGame();
+    g2.setPieceProgressForTest(0, 0, 57);
+    g2.setDiceForTest(2, 3); // ni 2, ni 3, ni 5 llegan exacto
+    moves = g2.legalMoves();
+    expect(moves.where((m) => m.pieceIds.contains(0)), isEmpty);
+  });
+
+  test('dobles dan turno extra', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setDiceForTest(3, 3);
+    final move = g.legalMoves().firstWhere((m) => m.steps == 3);
+    g.applyMove(move);
+    // Quedaba un 3: aún es turno del mismo jugador.
+    expect(g.currentPlayerIndex, 0);
+    expect(g.remainingDice, [3]);
+  });
+
+  test('victoria con 4 fichas libres', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 58);
+    g.setPieceProgressForTest(0, 1, 58);
+    g.setPieceProgressForTest(0, 2, 58);
+    g.setPieceProgressForTest(0, 3, 57);
+    g.setDiceForTest(1, 2);
+    final move = g.legalMoves().firstWhere(
+      (m) => m.targetProgress == 58,
+    );
+    g.applyMove(move);
+    expect(g.isGameOver, isTrue);
+    expect(g.winnerIndex, 0);
+  });
+
+  test('sin jugada legal el turno pasa', () {
+    final g = newGame();
+    // Ficha en 57, dados 2 y 3: ningún movimiento exacto.
+    g.setPieceProgressForTest(0, 0, 57);
+    g.setDiceForTest(2, 3);
+    expect(g.legalMoves(), isEmpty);
+    g.passTurn();
+    expect(g.currentPlayerIndex, 1);
+  });
+}
