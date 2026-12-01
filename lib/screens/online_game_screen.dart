@@ -16,6 +16,7 @@ import '../game/poleana_engine.dart';
 import '../online/room_service.dart';
 import '../online/room_state.dart';
 import '../widgets/board_widget.dart';
+import '../widgets/chess_theme.dart';
 import '../widgets/dice_widget.dart';
 
 class OnlineGameScreen extends StatefulWidget {
@@ -139,7 +140,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
         builder: (_) => AlertDialog(
           title: Text('¡${winner.name} ganó!'),
           content: Text(
-            '${winner.name} sacó sus 4 fichas de la cárcel y las llevó a la meta.',
+            '${winner.name} sacó sus 4 piezas de la cárcel y las llevó a la meta.',
           ),
           actions: [
             TextButton(
@@ -290,7 +291,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     if (move.kind == MoveKind.move || move.kind == MoveKind.bonus) {
       text += ' (${move.steps})';
     }
-    if (wasCapture) text += ' ¡Comió una ficha! +10.';
+    if (wasCapture) text += ' ¡Comió una pieza! +10.';
     try {
       await widget.roomService.submitGameAction(
         code: widget.code,
@@ -325,10 +326,10 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       return '¡${game.players[game.winnerIndex!].name} ganó!';
     }
     if (!_isMyTurn) return 'Turno de ${game.currentPlayer.name}…';
-    if (game.needsBonusMove) return '¡Comiste! +10 para UNA sola ficha.';
+    if (game.needsBonusMove) return '¡Comiste! +10 para UNA sola pieza.';
     if (game.canRoll) return 'Tu turno: tira los dados.';
     if (_legalMoves.isEmpty) return 'Sin jugada legal.';
-    return 'Toca una ficha con borde dorado y elige el movimiento.';
+    return 'Toca una pieza con borde dorado y elige el movimiento.';
   }
 
   @override
@@ -377,11 +378,10 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: colorFor(game.currentPlayer.color)
-                          .withValues(alpha: 0.12),
+                      color: WoodPalette.cell,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                          color: colorFor(game.currentPlayer.color)),
+                          color: WoodPalette.frame, width: 2),
                     ),
                     child: Text(
                       'Turno: ${game.currentPlayer.name}  •  $_hint',
@@ -411,7 +411,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 28, vertical: 16),
-                          backgroundColor: Colors.green.shade700,
+                          backgroundColor: WoodPalette.frame,
                           foregroundColor: Colors.white,
                         ),
                         child: Text(_rolling ? 'Tirando…' : 'Tirar',
@@ -423,11 +423,11 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'Bonus +10 pendiente: muévelo con UNA ficha.',
+                        'Bonus +10 pendiente: muévelo con UNA pieza.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.orange.shade800,
+                          color: WoodPalette.frame,
                         ),
                       ),
                     ),
@@ -491,28 +491,25 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       children: game.players.map((p) {
         final isCurrent = p.playerIndex == game.currentPlayerIndex;
         final isMe = p.playerIndex == _myIndex;
+        final info = pieceInfoFor(p.color);
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isCurrent
-                ? colorFor(p.color).withValues(alpha: 0.18)
+                ? WoodPalette.special.withValues(alpha: 0.5)
                 : Colors.grey.shade100,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isCurrent ? colorFor(p.color) : Colors.grey.shade300,
+              color: isCurrent ? WoodPalette.frame : Colors.grey.shade300,
               width: isCurrent ? 2 : 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: colorFor(p.color),
-                  shape: BoxShape.circle,
-                ),
+              Text(
+                info.glyphWhite,
+                style: const TextStyle(fontSize: 18, height: 1),
               ),
               const SizedBox(width: 6),
               Text(

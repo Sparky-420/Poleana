@@ -3,11 +3,12 @@ const String rulesText = '''
 REGLAS DE LA CASA — POLEANA v1
 
 • 4 fichas por jugador, 2 dados, 2 a 4 jugadores.
-  Colores: Rojo, Azul, Verde y Amarillo.
+  Piezas: Peones, Torres, Alfiles y Caballos.
+  Cada jugador con 4 fichas: 2 blancas y 2 negras.
 
 • El tablero es un circuito de 56 casillas (4 lados x 14).
   Cada jugador sale de su casilla 0:
-  Rojo 0, Azul 14, Verde 28, Amarillo 42.
+  Peones 0, Torres 14, Alfiles 28, Caballos 42.
 
 • Después de recorrer el circuito, cada ficha entra a su
   escalera de meta de 7 casillas (zigzag) y sale libre solo

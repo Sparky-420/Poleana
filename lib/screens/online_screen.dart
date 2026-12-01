@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../online/auth_service.dart';
 import '../online/room_code.dart';
 import '../online/room_service.dart';
+import '../widgets/chess_theme.dart';
 import 'room_lobby_screen.dart';
 
 class OnlineScreen extends StatefulWidget {
@@ -142,7 +143,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 32),
-          const Icon(Icons.group, size: 72, color: Colors.green),
+          const Icon(Icons.group, size: 72, color: WoodPalette.frame),
           const SizedBox(height: 16),
           const Text(
             'Juega con tus amigos,\nestés donde estés.',
@@ -166,7 +167,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
             ),
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 18),
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: WoodPalette.frame,
               foregroundColor: Colors.white,
             ),
           ),
@@ -228,7 +229,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
             ),
             style: ElevatedButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: WoodPalette.frame,
               foregroundColor: Colors.white,
             ),
           ),
@@ -268,7 +269,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
           const SizedBox(height: 16),
           const Text(
             'Si saliste de una partida, vuelve a entrar con el mismo '
-            'código y recuperas tu lugar y tus fichas.',
+            'código y recuperas tu lugar y tus piezas.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.black54),
           ),

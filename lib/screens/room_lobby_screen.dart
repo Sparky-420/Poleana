@@ -1,17 +1,16 @@
 // Sala de espera de una partida privada.
 //
 // Muestra el código para compartir, quiénes ya entraron y su
-// color. El anfitrión empieza la partida cuando haya mínimo
+// pieza. El anfitrión empieza la partida cuando haya mínimo
 // 2 jugadores. Si sales de aquí, tu lugar queda guardado: vuelve
 // a entrar con el mismo código.
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../game/poleana_engine.dart';
 import '../online/room_service.dart';
 import '../online/room_state.dart';
-import '../widgets/board_widget.dart';
+import '../widgets/chess_theme.dart';
 import 'online_game_screen.dart';
 
 class RoomLobbyScreen extends StatefulWidget {
@@ -122,18 +121,18 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
+                      color: WoodPalette.cell,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.green.shade700),
+                      border: Border.all(color: WoodPalette.frame, width: 2),
                     ),
                     child: Text(
                       room.code,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 8,
-                        color: Colors.green.shade800,
+                        color: WoodPalette.frame,
                       ),
                     ),
                   ),
@@ -153,19 +152,21 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                 const SizedBox(height: 8),
                 ...room.players.map((p) {
                   final isMe = p.uid == widget.user.uid;
+                  final info = pieceInfoFor(p.color);
                   return Card(
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundImage: p.photoUrl != null
                             ? NetworkImage(p.photoUrl!)
                             : null,
-                        backgroundColor: colorFor(p.color),
+                        backgroundColor: WoodPalette.special,
                         child: p.photoUrl == null
                             ? Text(
-                                p.name.isNotEmpty
-                                    ? p.name[0].toUpperCase()
-                                    : '?',
-                                style: const TextStyle(color: Colors.white),
+                                info.glyphWhite,
+                                style: const TextStyle(
+                                  color: WoodPalette.ink,
+                                  fontSize: 24,
+                                ),
                               )
                             : null,
                       ),
@@ -173,7 +174,7 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                         '${p.name}${isMe ? ' (tú)' : ''}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      subtitle: Text(p.color.label),
+                      subtitle: Text(info.name),
                       trailing: p.isHost
                           ? const Chip(label: Text('Anfitrión'))
                           : null,
@@ -188,7 +189,7 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                         : _startGame,
                     style: ElevatedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 18),
-                      backgroundColor: Colors.green.shade700,
+                      backgroundColor: WoodPalette.frame,
                       foregroundColor: Colors.white,
                     ),
                     child: Text(

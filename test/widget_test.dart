@@ -22,7 +22,8 @@ void main() {
     await tester.tap(find.text('4'));
     await tester.pump();
 
-    // Con 4 jugadores, el selector de color muestra los 4 colores.
-    expect(find.text('Amarillo'), findsWidgets);
+    // Con 4 jugadores, el selector de pieza muestra las 4 piezas.
+    expect(find.text('Tu pieza'), findsOneWidget);
+    expect(find.textContaining('Caballos'), findsWidgets);
   });
 }

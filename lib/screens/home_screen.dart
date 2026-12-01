@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
+import '../widgets/chess_theme.dart';
 import 'game_screen.dart';
 import 'online_screen.dart';
 
@@ -29,9 +30,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int playerCount = 2;
   bool vsCpu = true;
-  PlayerColor humanColor = PlayerColor.red;
+  PlayerColor humanPiece = PlayerColor.red;
 
-  List<PlayerColor> get activeColors =>
+  List<PlayerColor> get activePieces =>
       PlayerColor.values.take(playerCount).toList();
 
   @override
@@ -49,8 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 44, fontWeight: FontWeight.bold),
             ),
             const Text(
-              'El clásico mexicano de dados y fichas.\n'
-              'Saca tus 4 fichas de la cárcel y llévalas a la meta.',
+              'El clásico mexicano de dados y piezas.\n'
+              'Saca tus 4 piezas de la cárcel y llévalas a la meta.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 16, height: 1.4),
             ),
@@ -66,8 +67,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: ElevatedButton(
                       onPressed: () => setState(() {
                         playerCount = n;
-                        if (!activeColors.contains(humanColor)) {
-                          humanColor = PlayerColor.red;
+                        if (!activePieces.contains(humanPiece)) {
+                          humanPiece = PlayerColor.red;
                         }
                       }),
                       style: ElevatedButton.styleFrom(
@@ -108,27 +109,31 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             if (vsCpu) ...[
               const SizedBox(height: 20),
-              const Text('Tu color',
+              const Text('Tu pieza',
                   style:
                       TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Row(
-                children: activeColors.map((c) {
+                children: activePieces.map((c) {
+                  final info = pieceInfoFor(c);
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
                       child: ElevatedButton(
                         onPressed: () =>
-                            setState(() => humanColor = c),
+                            setState(() => humanPiece = c),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: humanColor == c
+                          backgroundColor: humanPiece == c
                               ? Theme.of(context).colorScheme.primary
                               : null,
                           foregroundColor:
-                              humanColor == c ? Colors.white : null,
+                              humanPiece == c ? Colors.white : null,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
-                        child: Text(c.label),
+                        child: Text(
+                          '${info.glyphWhite} ${info.name}',
+                          style: const TextStyle(fontSize: 14),
+                        ),
                       ),
                     ),
                   );
@@ -140,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: _startGame,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 18),
-                backgroundColor: Colors.green.shade700,
+                backgroundColor: WoodPalette.frame,
                 foregroundColor: Colors.white,
               ),
               child: const Text('JUGAR',
@@ -230,11 +235,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final colors = PlayerColor.values.take(playerCount).toList();
     final configs = <PlayerConfig>[];
     for (var i = 0; i < playerCount; i++) {
-      final isHuman = !vsCpu || colors[i] == humanColor;
+      final isHuman = !vsCpu || colors[i] == humanPiece;
       configs.add(PlayerConfig(
         name: isHuman
-            ? (vsCpu ? 'Tú (${colors[i].label})' : 'Jugador ${i + 1}')
-            : 'CPU ${colors[i].label}',
+            ? (vsCpu ? 'Tú (${pieceNameFor(colors[i])})' : 'Jugador ${i + 1}')
+            : 'CPU ${pieceNameFor(colors[i])}',
         color: colors[i],
         isCpu: !isHuman,
       ));

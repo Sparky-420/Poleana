@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../game/cpu_ai.dart';
 import '../game/poleana_engine.dart';
 import '../widgets/board_widget.dart';
+import '../widgets/chess_theme.dart';
 import '../widgets/dice_widget.dart';
 import 'home_screen.dart';
 
@@ -63,13 +64,13 @@ class _GameScreenState extends State<GameScreen> {
       if (game.isGameOver) {
         _hint = '¡${game.players[game.winnerIndex!].name} ganó!';
       } else if (game.needsBonusMove) {
-        _hint = '¡Comiste! +10 para UNA sola ficha.';
+        _hint = '¡Comiste! +10 para UNA sola pieza.';
       } else if (game.canRoll) {
         _hint = 'Turno de ${game.currentPlayer.name}: tira los dados.';
       } else if (_legalMoves.isEmpty) {
         _hint = 'Sin jugada legal.';
       } else {
-        _hint = 'Toca una ficha con borde dorado y elige el movimiento.';
+        _hint = 'Toca una pieza con borde dorado y elige el movimiento.';
       }
     });
     _maybeShowWinner();
@@ -88,7 +89,7 @@ class _GameScreenState extends State<GameScreen> {
         builder: (_) => AlertDialog(
           title: Text('¡${winner.name} ganó!'),
           content: Text(
-            '${winner.name} sacó sus 4 fichas de la cárcel y las llevó a la meta.',
+            '${winner.name} sacó sus 4 piezas de la cárcel y las llevó a la meta.',
           ),
           actions: [
             TextButton(
@@ -221,7 +222,7 @@ class _GameScreenState extends State<GameScreen> {
     if (move.kind == MoveKind.move || move.kind == MoveKind.bonus) {
       text += ' (${move.steps})';
     }
-    if (wasCapture) text += ' ¡Comió una ficha! +10.';
+    if (wasCapture) text += ' ¡Comió una pieza! +10.';
     _addLog(text);
     _refresh();
   }
@@ -237,7 +238,7 @@ class _GameScreenState extends State<GameScreen> {
     final movesForPiece =
         _legalMoves.where((m) => m.pieceIds.contains(pieceId)).toList();
     if (movesForPiece.isEmpty) {
-      setState(() => _hint = 'Esa ficha no se puede mover ahora.');
+      setState(() => _hint = 'Esa pieza no se puede mover ahora.');
       return;
     }
     setState(() {
@@ -284,9 +285,9 @@ class _GameScreenState extends State<GameScreen> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: colorFor(current.color).withValues(alpha: 0.12),
+                color: WoodPalette.cell,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: colorFor(current.color)),
+                border: Border.all(color: WoodPalette.frame, width: 2),
               ),
               child: Text(
                 'Turno: ${current.name}  •  $_hint',
@@ -318,7 +319,7 @@ class _GameScreenState extends State<GameScreen> {
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 28, vertical: 16),
-                    backgroundColor: Colors.green.shade700,
+                    backgroundColor: WoodPalette.frame,
                     foregroundColor: Colors.white,
                   ),
                   child: Text(_rolling ? 'Tirando…' : 'Tirar',
@@ -330,11 +331,11 @@ class _GameScreenState extends State<GameScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Bonus +10 pendiente: muévelo con UNA ficha.',
+                  'Bonus +10 pendiente: muévelo con UNA pieza.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.orange.shade800,
+                    color: WoodPalette.frame,
                   ),
                 ),
               ),
@@ -378,7 +379,7 @@ class _GameScreenState extends State<GameScreen> {
             const SizedBox(height: 8),
             const Text(
               'Pista: golpear (comer) > salir > avanzar. '
-              'Las fichas con borde dorado se pueden mover.',
+              'Las piezas con borde dorado se pueden mover.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black54),
             ),
@@ -394,29 +395,26 @@ class _GameScreenState extends State<GameScreen> {
       runSpacing: 8,
       children: game.players.map((p) {
         final isCurrent = p.playerIndex == game.currentPlayerIndex;
+        final info = pieceInfoFor(p.color);
         return Container(
           padding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isCurrent
-                ? colorFor(p.color).withValues(alpha: 0.18)
+                ? WoodPalette.special.withValues(alpha: 0.5)
                 : Colors.grey.shade100,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isCurrent ? colorFor(p.color) : Colors.grey.shade300,
+              color: isCurrent ? WoodPalette.frame : Colors.grey.shade300,
               width: isCurrent ? 2 : 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: colorFor(p.color),
-                  shape: BoxShape.circle,
-                ),
+              Text(
+                info.glyphWhite,
+                style: const TextStyle(fontSize: 18, height: 1),
               ),
               const SizedBox(width: 6),
               Text(

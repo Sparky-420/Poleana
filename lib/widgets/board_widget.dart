@@ -1,21 +1,6 @@
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
-
-Color colorFor(PlayerColor c) {
-  switch (c) {
-    case PlayerColor.red:
-      return const Color(0xFFD32F2F);
-    case PlayerColor.blue:
-      return const Color(0xFF1976D2);
-    case PlayerColor.green:
-      return const Color(0xFF388E3C);
-    case PlayerColor.yellow:
-      return const Color(0xFFF9A825);
-  }
-}
-
-Color lightColorFor(PlayerColor c) =>
-    Color.lerp(colorFor(c), Colors.white, 0.65)!;
+import 'chess_theme.dart';
 
 /// Posición (columna, fila) de una casilla del circuito 0..55
 /// en una cuadrícula de 15x15. El perímetro tiene 56 casillas.
@@ -84,9 +69,9 @@ class BoardWidget extends StatelessWidget {
           final cell = size / 15;
           return Container(
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF8E1),
+              color: WoodPalette.board,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.brown.shade300, width: 2),
+              border: Border.all(color: WoodPalette.frame, width: 3),
             ),
             child: Stack(
               children: [
@@ -107,23 +92,24 @@ class BoardWidget extends StatelessWidget {
     final widgets = <Widget>[];
     for (var i = 0; i < 56; i++) {
       final pos = circuitCell(i);
-      Color bg = Colors.white;
+      // Madera clara; las especiales (salida 0 y casilla 3 de cada
+      // jugador) van en madera oscura con el número en negro.
+      // La identidad del jugador es su pieza, no un color.
+      Color bg = WoodPalette.cell;
       String label = '';
       PlayerColor? owner;
       for (final p in game.players) {
         if (p.color.startOffset == i) owner = p.color;
       }
       if (owner != null) {
-        bg = colorFor(owner);
+        bg = WoodPalette.special;
         label = '0';
       } else if ({3, 17, 31, 45}.contains(i)) {
         // Casilla 3 de cada jugador.
-        final ownerColor = PlayerColor.values[
-            [3, 17, 31, 45].toList().indexOf(i)];
-        bg = lightColorFor(ownerColor);
+        bg = WoodPalette.special;
         label = '3';
       } else if ({7, 21, 35, 49}.contains(i)) {
-        bg = const Color(0xFFFFECB3);
+        bg = WoodPalette.cell;
         label = '★';
       }
       widgets.add(Positioned(
@@ -134,7 +120,7 @@ class BoardWidget extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: bg,
-            border: Border.all(color: Colors.brown.shade200, width: 0.7),
+            border: Border.all(color: WoodPalette.brown, width: 0.7),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -142,7 +128,7 @@ class BoardWidget extends StatelessWidget {
             style: TextStyle(
               fontSize: cell * 0.42,
               fontWeight: FontWeight.bold,
-              color: owner != null ? Colors.white : Colors.brown.shade700,
+              color: WoodPalette.ink,
             ),
           ),
         ),
@@ -163,15 +149,15 @@ class BoardWidget extends StatelessWidget {
           height: cell,
           child: Container(
             decoration: BoxDecoration(
-              color: lightColorFor(p.color),
-              border: Border.all(color: Colors.brown.shade200, width: 0.7),
+              color: WoodPalette.ladder,
+              border: Border.all(color: WoodPalette.brown, width: 0.7),
             ),
             alignment: Alignment.center,
             child: Text(
               '${progress - 50}',
               style: TextStyle(
                 fontSize: cell * 0.32,
-                color: Colors.brown.shade600,
+                color: WoodPalette.ink,
               ),
             ),
           ),
@@ -184,6 +170,7 @@ class BoardWidget extends StatelessWidget {
   List<Widget> _jailBoxes(double cell) {
     return game.players.map((p) {
       final box = jailBox(p.color);
+      final info = pieceInfoFor(p.color);
       return Positioned(
         left: box.col * cell,
         top: box.row * cell,
@@ -191,21 +178,52 @@ class BoardWidget extends StatelessWidget {
         height: cell * 3,
         child: Container(
           decoration: BoxDecoration(
-            color: colorFor(p.color).withValues(alpha: 0.14),
+            color: WoodPalette.cell.withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: colorFor(p.color), width: 1.5),
+            border: Border.all(color: WoodPalette.frame, width: 1.5),
           ),
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              'CÁRCEL',
-              style: TextStyle(
-                fontSize: cell * 0.3,
-                fontWeight: FontWeight.bold,
-                color: colorFor(p.color),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'CÁRCEL',
+                      style: TextStyle(
+                        fontSize: cell * 0.3,
+                        fontWeight: FontWeight.bold,
+                        color: WoodPalette.ink,
+                      ),
+                    ),
+                    Text(
+                      info.name.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: cell * 0.3,
+                        fontWeight: FontWeight.bold,
+                        color: WoodPalette.frame,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              Expanded(
+                child: Center(
+                  // Dibujo grande de la pieza, de fondo, como en el
+                  // tablero real de madera. Las fichas se dibujan
+                  // encima de él.
+                  child: Text(
+                    info.glyphWhite,
+                    style: TextStyle(
+                      fontSize: cell * 1.6,
+                      height: 1,
+                      color: WoodPalette.brown.withValues(alpha: 0.35),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
@@ -213,6 +231,8 @@ class BoardWidget extends StatelessWidget {
   }
 
   Widget _centerBox(double cell) {
+    // Hueco con marco, tipo bandeja de dados, como en el tablero
+    // real de madera. Sin cuadrado verde ni texto.
     return Positioned(
       left: cell * 6,
       top: cell * 6,
@@ -220,17 +240,16 @@ class BoardWidget extends StatelessWidget {
       height: cell * 3,
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF2E7D32),
+          color: WoodPalette.frame,
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: WoodPalette.brown, width: 2),
         ),
-        alignment: Alignment.center,
-        child: const Text(
-          'POLEANA',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 11,
+        padding: const EdgeInsets.all(4),
+        child: Container(
+          decoration: BoxDecoration(
+            color: WoodPalette.recess,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: WoodPalette.special, width: 1.5),
           ),
         ),
       ),
@@ -315,34 +334,12 @@ class BoardWidget extends StatelessWidget {
           height: pieceSize,
           child: GestureDetector(
             onTap: () => onPieceTap(piece.playerIndex, piece.id),
-            child: Container(
-              decoration: BoxDecoration(
-                color: colorFor(player.color),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isSelected
-                      ? Colors.black
-                      : isLegal
-                          ? Colors.amber.shade700
-                          : Colors.white,
-                  width: isSelected ? 3 : (isLegal ? 3 : 2),
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                      color: Colors.black38,
-                      blurRadius: 3,
-                      offset: Offset(0, 1)),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                '${piece.id + 1}',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: cell * 0.36,
-                ),
-              ),
+            child: ChessPieceToken(
+              slot: player.color,
+              pieceId: piece.id,
+              size: pieceSize,
+              isLegal: isLegal,
+              isSelected: isSelected,
             ),
           ),
         ));
