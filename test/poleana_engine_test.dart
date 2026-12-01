@@ -69,10 +69,10 @@ void main() {
 
   test('comer exacto devuelve a la cárcel y da +10 con una ficha', () {
     final g = newGame();
-    // Rojo en progreso 5 (circuito 5), Azul en progreso 50
-    // (circuito (14+50)%56 = 8): Rojo avanza 3 y cae exacto.
+    // Rojo en progreso 5 (circuito 5), Azul en progreso 53
+    // (circuito (15+53)%60 = 8): Rojo avanza 3 y cae exacto.
     g.setPieceProgressForTest(0, 0, 5);
-    g.setPieceProgressForTest(1, 0, 50);
+    g.setPieceProgressForTest(1, 0, 53);
     g.setDiceForTest(1, 2); // mover 3 con una ficha
     final moves = g.legalMoves();
     final capture = moves.where((m) => m.isCapture).toList();
@@ -89,13 +89,13 @@ void main() {
 
   test('casilla segura protege: no se puede comer', () {
     final g = newGame();
-    // Azul en su casilla 0: progreso 0 -> circuito 14 (segura).
+    // Azul en su salida: progreso 0 -> circuito 15 (segura).
     g.setPieceProgressForTest(1, 0, 0);
-    // Rojo en progreso 11 -> circuito 11; con 3 llega a 14.
-    g.setPieceProgressForTest(0, 0, 11);
+    // Rojo en progreso 12 -> circuito 12; con 3 llega a 15.
+    g.setPieceProgressForTest(0, 0, 12);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
-    final toSafe = moves.where((m) => m.targetProgress == 14).toList();
+    final toSafe = moves.where((m) => m.targetProgress == 15).toList();
     expect(toSafe, isNotEmpty);
     expect(toSafe.every((m) => !m.isCapture), isTrue);
     g.applyMove(toSafe.first);
@@ -105,9 +105,9 @@ void main() {
 
   test('torre bloquea el paso de un rival', () {
     final g = newGame();
-    // Azul forma torre en progreso 47 -> circuito 5.
-    g.setPieceProgressForTest(1, 0, 47);
-    g.setPieceProgressForTest(1, 1, 47);
+    // Azul forma torre en progreso 50 -> circuito (15+50)%60 = 5.
+    g.setPieceProgressForTest(1, 0, 50);
+    g.setPieceProgressForTest(1, 1, 50);
     // Rojo en progreso 2 -> circuito 2; con 3 llegaría a 5
     // (la torre) y con 4 la cruzaría: ambas ilegales.
     g.setPieceProgressForTest(0, 0, 2);
@@ -119,8 +119,8 @@ void main() {
 
   test('torre no se puede comer', () {
     final g = newGame();
-    g.setPieceProgressForTest(1, 0, 47);
-    g.setPieceProgressForTest(1, 1, 47);
+    g.setPieceProgressForTest(1, 0, 50);
+    g.setPieceProgressForTest(1, 1, 50);
     g.setPieceProgressForTest(0, 0, 2);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
@@ -129,15 +129,15 @@ void main() {
 
   test('meta con número exacto, y con número de más no se puede', () {
     final g = newGame();
-    g.setPieceProgressForTest(0, 0, 57); // en escalera, falta 1
+    g.setPieceProgressForTest(0, 0, 68); // en escalera, falta 1
     g.setDiceForTest(1, 2);
     var moves = g.legalMoves();
-    // Con 1 sí llega a 58; con 2 (57+2=59) y con 3 no.
-    expect(moves.any((m) => m.targetProgress == 58), isTrue);
-    expect(moves.any((m) => m.targetProgress > 58), isFalse);
+    // Con 1 sí llega a 69; con 2 (68+2=70) y con 3 no.
+    expect(moves.any((m) => m.targetProgress == 69), isTrue);
+    expect(moves.any((m) => m.targetProgress > 69), isFalse);
 
     final g2 = newGame();
-    g2.setPieceProgressForTest(0, 0, 57);
+    g2.setPieceProgressForTest(0, 0, 68);
     g2.setDiceForTest(2, 3); // ni 2, ni 3, ni 5 llegan exacto
     moves = g2.legalMoves();
     expect(moves.where((m) => m.pieceIds.contains(0)), isEmpty);
@@ -156,13 +156,13 @@ void main() {
 
   test('victoria con 4 fichas libres', () {
     final g = newGame();
-    g.setPieceProgressForTest(0, 0, 58);
-    g.setPieceProgressForTest(0, 1, 58);
-    g.setPieceProgressForTest(0, 2, 58);
-    g.setPieceProgressForTest(0, 3, 57);
+    g.setPieceProgressForTest(0, 0, 69);
+    g.setPieceProgressForTest(0, 1, 69);
+    g.setPieceProgressForTest(0, 2, 69);
+    g.setPieceProgressForTest(0, 3, 68);
     g.setDiceForTest(1, 2);
     final move = g.legalMoves().firstWhere(
-      (m) => m.targetProgress == 58,
+      (m) => m.targetProgress == 69,
     );
     g.applyMove(move);
     expect(g.isGameOver, isTrue);
@@ -171,8 +171,8 @@ void main() {
 
   test('sin jugada legal el turno pasa', () {
     final g = newGame();
-    // Ficha en 57, dados 2 y 3: ningún movimiento exacto.
-    g.setPieceProgressForTest(0, 0, 57);
+    // Ficha en 68, dados 2 y 3: ningún movimiento exacto.
+    g.setPieceProgressForTest(0, 0, 68);
     g.setDiceForTest(2, 3);
     expect(g.legalMoves(), isEmpty);
     g.passTurn();

@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:poleana/main.dart';
+import 'package:poleana/screens/home_screen.dart';
+import 'package:poleana/theme/wood_theme.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('inicio -> partida local 2D -> tirar los dados', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 900));
+    await tester.pumpWidget(MaterialApp(
+      theme: Wood.theme(),
+      home: const HomeScreen(allow3d: false),
+    ));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    expect(find.text('Poleana'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('mode-local-button')));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('start-game-button')));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.textContaining('Turno · Jugador 1'), findsOneWidget);
+    expect(find.text('Sin tirar'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('roll-dice-button')));
+    // Animación 2D de los dados + posible paso de turno.
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.byKey(const ValueKey('history-button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Jugador 1 tiró'), findsWidgets,
+        reason: 'la tirada queda en el historial');
+    await tester.pump(const Duration(seconds: 2));
   });
 }

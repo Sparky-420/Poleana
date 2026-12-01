@@ -3,18 +3,21 @@
 // Reglas de la casa v1 — ver pantalla "Cómo se juega" en la app.
 // Resumen:
 // * 4 fichas por jugador, 2 dados, 2 a 4 jugadores.
-// * Circuito de 56 casillas. Inicio: Rojo 0, Azul 14, Verde 28,
-//   Amarillo 42. Tras recorrer el circuito, escalera de meta de
-//   7 casillas y salida libre con número exacto.
-// * Progreso: -1 cárcel, 0 casilla de salida, 1..50 circuito,
-//   51..57 escalera, 58 libre.
+// * Tablero real: circuito de 60 casillas (15 por lado: 9, 10-14,
+//   salida, 1-3, 4-8). Salidas: Rojo 0 (abajo), Azul 15 (derecha),
+//   Verde 30 (arriba), Amarillo 45 (izquierda), en sentido antihorario.
+//   Tras la vuelta (esquina 9 propia = progreso 54) se sube la escalera
+//   en zigzag de 7 y la zona segura blanca de 7 hasta la meta (hueco
+//   central) con número exacto.
+// * Progreso: -1 cárcel, 0 casilla de salida, 1..54 circuito,
+//   55..61 escalera, 62..68 zona segura, 69 meta (libre).
 // * Salir: suma 6 -> casilla 0; 6 y 3 -> casilla 3; doble 6 ->
 //   1 ficha a casilla 6 o 2 fichas en torre a casilla 0.
 // * Dobles: turno extra. Mover: una ficha la suma o dos fichas
 //   un dado cada una. Comer exacto en casilla no segura devuelve
 //   la ficha rival a la cárcel y da +10 con una sola ficha.
-// * Seguras: casilla 0 y 3 de cada jugador y esquinas/estrellas
-//   del circuito (7, 21, 35, 49).
+// * Seguras: casilla 0 (salida) y 3 de cada jugador y las 4
+//   esquinas 9 del circuito (9, 24, 39, 54).
 // * Torre (2 fichas del mismo jugador en la misma casilla):
 //   no se puede comer y ningún rival puede pasar por ella.
 // * Gana quien saca primero sus 4 fichas.
@@ -43,11 +46,11 @@ extension PlayerColorInfo on PlayerColor {
       case PlayerColor.red:
         return 0;
       case PlayerColor.blue:
-        return 14;
+        return 15;
       case PlayerColor.green:
-        return 28;
+        return 30;
       case PlayerColor.yellow:
-        return 42;
+        return 45;
     }
   }
 }
@@ -58,13 +61,15 @@ class Piece {
   final int id;
   final int playerIndex;
 
-  /// -1 cárcel, 0..50 circuito, 51..57 escalera, 58 libre.
+  /// -1 cárcel, 0..54 circuito, 55..68 escalera y zona segura, 69 libre.
   int progress;
 
   bool get inJail => progress == -1;
   bool get isFree => progress == PoleanaGame.finishProgress;
-  bool get inLadder => progress >= 51 && progress <= 57;
-  bool get onCircuit => progress >= 0 && progress <= 50;
+  bool get inLadder =>
+      progress >= PoleanaGame.homeStart && progress < PoleanaGame.finishProgress;
+  bool get onCircuit =>
+      progress >= 0 && progress <= PoleanaGame.lastCircuitProgress;
 }
 
 class Player {
@@ -167,14 +172,17 @@ class PoleanaGame {
             ),
         ];
 
-  static const int circuitSize = 56;
-  static const int ladderSize = 7;
-  static const int finishProgress = 58;
+  static const int circuitSize = 60;
+  static const int lastCircuitProgress = 54;
+  static const int homeStart = 55;
+  static const int stairsSize = 7;
+  static const int safeRowSize = 7;
+  static const int finishProgress = 69;
   static const int captureBonus = 10;
 
   /// Casillas seguras del circuito (índices 0..55).
   static const Set<int> safeCircuitCells = {
-    0, 3, 7, 14, 17, 21, 28, 31, 35, 42, 45, 49,
+    0, 3, 9, 15, 18, 24, 30, 33, 39, 45, 48, 54,
   };
 
   final Random random;
@@ -195,7 +203,7 @@ class PoleanaGame {
   bool get needsBonusMove => pendingBonus > 0;
 
   int circuitIndexFor(Player player, int progress) {
-    assert(progress >= 0 && progress <= 50);
+    assert(progress >= 0 && progress <= lastCircuitProgress);
     return (player.color.startOffset + progress) % circuitSize;
   }
 
@@ -203,7 +211,7 @@ class PoleanaGame {
       safeCircuitCells.contains(circuitIndex);
 
   bool isSafeProgress(Player player, int progress) {
-    if (progress < 0 || progress > 50) return false;
+    if (progress < 0 || progress > lastCircuitProgress) return false;
     return isSafeCircuit(circuitIndexFor(player, progress));
   }
 
@@ -247,7 +255,7 @@ class PoleanaGame {
   bool _pathBlockedByTower(Player player, int from, int steps) {
     for (var i = 1; i < steps; i++) {
       final intermediate = from + i;
-      if (intermediate >= 0 && intermediate <= 50) {
+      if (intermediate >= 0 && intermediate <= lastCircuitProgress) {
         if (_rivalTowerAtCircuit(circuitIndexFor(player, intermediate))) {
           return true;
         }
@@ -259,7 +267,9 @@ class PoleanaGame {
   /// Devuelve la ficha rival que sería comida al caer en
   /// [targetProgress], o null si no hay captura.
   Piece? _captureAt(Player player, int targetProgress) {
-    if (targetProgress < 0 || targetProgress > 50) return null;
+    if (targetProgress < 0 || targetProgress > lastCircuitProgress) {
+      return null;
+    }
     if (isSafeProgress(player, targetProgress)) return null;
     final circuit = circuitIndexFor(player, targetProgress);
     final rivals = _rivalsAtCircuit(circuit);
@@ -273,8 +283,8 @@ class PoleanaGame {
   bool _destinationOk(Player player, int targetProgress) {
     if (targetProgress > finishProgress) return false;
     if (targetProgress == finishProgress) return true; // Libres: caben las 4.
-    if (targetProgress >= 51) {
-      // Escalera propia: no puede haber ya 2 fichas propias.
+    if (targetProgress >= homeStart) {
+      // Escalera / zona segura propia: no puede haber ya 2 fichas propias.
       return piecesAt(player, targetProgress).length < 2;
     }
     if (targetProgress < 0) return false;
