@@ -193,6 +193,10 @@ void main() {
 
   test('dobles dan turno extra', () {
     final g = newGame();
+    // Las otras fichas ya están fuera: no hay una salida prioritaria.
+    g.setPieceProgressForTest(0, 1, 20);
+    g.setPieceProgressForTest(0, 2, 30);
+    g.setPieceProgressForTest(0, 3, 40);
     g.setPieceProgressForTest(0, 0, 10);
     g.setDiceForTest(3, 3);
     final move = g.legalMoves().firstWhere((m) => m.steps == 3);
