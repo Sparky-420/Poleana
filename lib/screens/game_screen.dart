@@ -54,7 +54,7 @@ class _GameScreenState extends State<GameScreen> {
     super.initState();
     game = PoleanaGame(configs: widget.configs);
     _use3d = widget.allow3d && board3dSupported;
-    _followTurn = _isLocal;
+    _followTurn = true;
     _addLog('Empieza ${game.currentPlayer.name}.');
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
