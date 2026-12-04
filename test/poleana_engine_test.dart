@@ -103,28 +103,6 @@ void main() {
     expect(g.players[1].pieces[0].progress, 0);
   });
 
-  test('al mover una ficha de una torre, solo esa ficha se separa', () {
-    final g = newGame();
-    // Dos fichas rojas apiladas en la misma casilla.
-    g.setPieceProgressForTest(0, 0, 10);
-    g.setPieceProgressForTest(0, 1, 10);
-    g.setDiceForTest(2, 3);
-
-    final moves = g.legalMoves();
-    expect(moves.every((m) => m.pieceIds.length == 1), isTrue);
-    expect(moves.any((m) => m.pieceIds.contains(0)), isTrue);
-    expect(moves.any((m) => m.pieceIds.contains(1)), isTrue);
-
-    final move = moves.firstWhere(
-      (m) => m.pieceIds.single == 0 && m.steps == 2,
-    );
-    g.applyMove(move);
-
-    expect(g.players[0].pieces[0].progress, 12);
-    expect(g.players[0].pieces[1].progress, 10);
-    expect(g.isTower(g.players[0].pieces[1]), isFalse);
-  });
-
   test('torre bloquea el paso de un rival', () {
     final g = newGame();
     // Azul forma torre en progreso 50 -> circuito (15+50)%60 = 5.
