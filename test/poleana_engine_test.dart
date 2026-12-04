@@ -87,6 +87,39 @@ void main() {
     expect(bonusMoves.every((m) => m.steps == 10), isTrue);
   });
 
+  test('capturar usando un solo dado no genera premio +10', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 5);
+    // Azul: circuito 6 corresponde a progreso 51.
+    g.setPieceProgressForTest(1, 0, 51);
+    g.setDiceForTest(1, 2);
+    final capture = g.legalMoves().firstWhere((m) => m.isCapture);
+    expect(capture.steps, 1);
+    g.applyMove(capture);
+    expect(g.players[1].pieces[0].progress, -1);
+    expect(g.pendingBonus, 0);
+  });
+
+  test('golpear tiene prioridad sobre salir de la cárcel', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(1, 0, 51);
+    g.setDiceForTest(1, 2);
+    final moves = g.legalMoves();
+    expect(moves.isNotEmpty, isTrue);
+    expect(moves.every((m) => m.isCapture), isTrue);
+    expect(moves.any((m) => m.kind == MoveKind.exitStart), isFalse);
+  });
+
+  test('salir tiene prioridad sobre avanzar cuando no hay golpe', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setDiceForTest(5, 1); // suma 6: salida disponible.
+    final moves = g.legalMoves();
+    expect(moves.isNotEmpty, isTrue);
+    expect(moves.every((m) => m.kind == MoveKind.exitStart), isTrue);
+  });
+
   test('casilla segura protege: no se puede comer', () {
     final g = newGame();
     // Azul en su salida: progreso 0 -> circuito 15 (segura).
