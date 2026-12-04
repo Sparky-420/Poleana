@@ -157,6 +157,8 @@ void main() {
     g.setPieceProgressForTest(2, 0, 20);
     g.setPieceProgressForTest(2, 1, 20);
     g.setPieceProgressForTest(2, 2, 20);
+    // Evita que la prioridad de salida desde cárcel bloquee el escenario.
+    g.setPieceProgressForTest(2, 3, 30);
     g.setDiceForTest(1, 2);
 
     final moves = g.legalMoves();
