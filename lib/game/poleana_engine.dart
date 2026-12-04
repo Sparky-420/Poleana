@@ -118,7 +118,7 @@ class Move {
     this.capturedPieceId,
   });
 
-  /// 1 ficha, o 2 en torre / salida en torre.
+  /// Normalmente una ficha. La salida especial en torre puede incluir 2.
   final List<int> pieceIds;
   final MoveKind kind;
   final int steps;
@@ -219,13 +219,13 @@ class PoleanaGame {
   List<Piece> piecesAt(Player player, int progress) =>
       player.pieces.where((p) => p.progress == progress).toList();
 
-  /// Grupo (ficha sola o torre) al que pertenece [piece].
-  List<Piece> groupOf(Piece piece) {
-    if (piece.inJail || piece.isFree) return [piece];
-    return piecesAt(players[piece.playerIndex], piece.progress);
-  }
+  /// Una torre es un apilamiento visual: cada ficha conserva su
+  /// movimiento individual y puede separarse de las demás.
+  List<Piece> groupOf(Piece piece) => [piece];
 
-  bool isTower(Piece piece) => groupOf(piece).length == 2;
+  bool isTower(Piece piece) =>
+      !piece.inJail && !piece.isFree &&
+      piecesAt(players[piece.playerIndex], piece.progress).length >= 2;
 
   List<Piece> _rivalsAtCircuit(int circuitIndex) {
     final out = <Piece>[];
@@ -363,14 +363,11 @@ class PoleanaGame {
   List<Move> _normalMoves(
       Player player, List<int> dice, MoveKind kind) {
     final moves = <Move>[];
-    final seenGroups = <int>{};
     for (final piece in player.pieces) {
       if (piece.inJail || piece.isFree) continue;
-      // Una torre se mueve junta: un solo grupo de jugadas.
-      final group = groupOf(piece);
-      final key = group.map((p) => p.id).join(',');
-      if (seenGroups.contains(key.hashCode)) continue;
-      seenGroups.add(key.hashCode);
+      // Cada ficha se mueve por separado. Si estaba en una torre,
+      // al moverla se desprende y las otras permanecen en su casilla.
+      final group = [piece];
 
       final stepsSet = <int>{};
       for (final d in dice) {
@@ -419,7 +416,7 @@ class PoleanaGame {
     final chosen = match.first;
     final player = currentPlayer;
 
-    // Mover la ficha (o la torre completa).
+    // Mover únicamente la ficha elegida; una torre se desintegra al separarla.
     for (final id in chosen.pieceIds) {
       player.pieces[id].progress = chosen.targetProgress;
     }
