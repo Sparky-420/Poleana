@@ -125,7 +125,7 @@ void main() {
     g2.setPieceProgressForTest(0, 0, 5);
     g2.setDiceForTest(6, 3);
     final l2 = g2.legalMoves().map((m) => moveChipLabel(g2, m)).toSet();
-    expect(l2, contains('Salir directo a la casilla 3'));
+    expect(l2, contains('Salir a la casilla 3'));
     expect(l2, isNot(contains('Suma 9')));
 
     final g3 = newGame();
