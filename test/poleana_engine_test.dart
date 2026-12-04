@@ -151,6 +151,25 @@ void main() {
     expect(g.players[1].pieces[0].progress, 0);
   });
 
+  test('un apilamiento ilegal de tres fichas nunca se mueve como torre', () {
+    final g = newGame(players: 3);
+    // Simula un estado heredado/corrupto con tres verdes en la misma casilla.
+    g.setPieceProgressForTest(2, 0, 20);
+    g.setPieceProgressForTest(2, 1, 20);
+    g.setPieceProgressForTest(2, 2, 20);
+    g.setDiceForTest(1, 2);
+
+    final moves = g.legalMoves();
+    expect(moves, isNotEmpty);
+    expect(moves.every((m) => m.pieceIds.length == 1), isTrue);
+
+    // Separar una ficha deja una torre válida de dos, nunca mueve las tres.
+    g.applyMove(moves.first);
+    final atOrigin = g.players[2].pieces.where((p) => p.progress == 20).toList();
+    expect(atOrigin, hasLength(2));
+    expect(g.isTower(atOrigin.first), isTrue);
+  });
+
   test('torre bloquea el paso de un rival', () {
     final g = newGame();
     // Azul forma torre en progreso 50 -> circuito (15+50)%60 = 5.
