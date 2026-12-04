@@ -1,60 +1,31 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import '../game/board_geometry.dart';
 import '../game/poleana_engine.dart';
 
 Color colorFor(PlayerColor c) {
   switch (c) {
     case PlayerColor.red:
-      return const Color(0xFFD32F2F);
+      return const Color(0xFFC62828);
     case PlayerColor.blue:
-      return const Color(0xFF1976D2);
+      return const Color(0xFF1565C0);
     case PlayerColor.green:
-      return const Color(0xFF388E3C);
+      return const Color(0xFF2E7D32);
     case PlayerColor.yellow:
-      return const Color(0xFFF9A825);
+      return const Color(0xFFF2B705);
   }
 }
 
-Color lightColorFor(PlayerColor c) =>
-    Color.lerp(colorFor(c), Colors.white, 0.65)!;
+const _ivory = Color(0xFFF8EFDB);
+const _ink = Color(0xFF16130F);
+const _wood = Color(0xFFECD9A8);
+const _jailWood = Color(0xFFE2C98D);
+const _markWood = Color(0xFFD9BD7F);
 
-/// Posición (columna, fila) de una casilla del circuito 0..55
-/// en una cuadrícula de 15x15. El perímetro tiene 56 casillas.
-({int col, int row}) circuitCell(int index) {
-  if (index <= 14) return (col: index, row: 0);
-  if (index <= 28) return (col: 14, row: index - 14);
-  if (index <= 42) return (col: 42 - index, row: 14);
-  return (col: 0, row: 56 - index);
-}
-
-/// Posición de una casilla de escalera (progreso 51..57).
-({int col, int row}) ladderCell(PlayerColor color, int progress) {
-  final i = progress - 51; // 0..6
-  switch (color) {
-    case PlayerColor.red:
-      return (col: 1 + i, row: 6);
-    case PlayerColor.blue:
-      return (col: 8, row: 1 + i);
-    case PlayerColor.green:
-      return (col: 13 - i, row: 8);
-    case PlayerColor.yellow:
-      return (col: 6, row: 13 - i);
-  }
-}
-
-/// Esquina superior izquierda de la cárcel (caja de 3x3).
-({int col, int row}) jailBox(PlayerColor color) {
-  switch (color) {
-    case PlayerColor.red:
-      return (col: 1, row: 1);
-    case PlayerColor.blue:
-      return (col: 11, row: 1);
-    case PlayerColor.green:
-      return (col: 11, row: 11);
-    case PlayerColor.yellow:
-      return (col: 1, row: 11);
-  }
-}
-
+/// Tablero 2D de respaldo con la misma distribución que el tablero real
+/// (y que el tablero 3D): circuito de 60, escaleras en zigzag, zona
+/// segura blanca, cárceles de color y hueco central.
 class BoardWidget extends StatelessWidget {
   const BoardWidget({
     super.key,
@@ -65,255 +36,78 @@ class BoardWidget extends StatelessWidget {
   });
 
   final PoleanaGame game;
-
-  /// Claves "jugador-ficha" que tienen jugada legal.
   final Set<String> legalPieceKeys;
-
-  /// Clave de la ficha seleccionada, o null.
   final String? selectedKey;
-
   final void Function(int playerIndex, int pieceId) onPieceTap;
 
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.maxWidth;
-          final cell = size / 15;
-          return Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF8E1),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.brown.shade300, width: 2),
-            ),
-            child: Stack(
-              children: [
-                ..._circuitCells(cell),
-                ..._ladderCells(cell),
-                ..._jailBoxes(cell),
-                _centerBox(cell),
-                ..._pieces(cell),
-              ],
-            ),
-          );
-        },
-      ),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final size = constraints.maxWidth;
+        final u = size / 17; // 16 casillas + marco de media casilla por lado
+        return Container(
+          decoration: BoxDecoration(
+            color: _wood,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF6B3F1D), width: 4),
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(child: CustomPaint(painter: _BoardPainter(u))),
+              ..._pieces(u),
+            ],
+          ),
+        );
+      }),
     );
   }
 
-  List<Widget> _circuitCells(double cell) {
-    final widgets = <Widget>[];
-    for (var i = 0; i < 56; i++) {
-      final pos = circuitCell(i);
-      Color bg = Colors.white;
-      String label = '';
-      PlayerColor? owner;
-      for (final p in game.players) {
-        if (p.color.startOffset == i) owner = p.color;
-      }
-      if (owner != null) {
-        bg = colorFor(owner);
-        label = '0';
-      } else if ({3, 17, 31, 45}.contains(i)) {
-        // Casilla 3 de cada jugador.
-        final ownerColor = PlayerColor.values[
-            [3, 17, 31, 45].toList().indexOf(i)];
-        bg = lightColorFor(ownerColor);
-        label = '3';
-      } else if ({7, 21, 35, 49}.contains(i)) {
-        bg = const Color(0xFFFFECB3);
-        label = '★';
-      }
-      widgets.add(Positioned(
-        left: pos.col * cell,
-        top: pos.row * cell,
-        width: cell,
-        height: cell,
-        child: Container(
-          decoration: BoxDecoration(
-            color: bg,
-            border: Border.all(color: Colors.brown.shade200, width: 0.7),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: cell * 0.42,
-              fontWeight: FontWeight.bold,
-              color: owner != null ? Colors.white : Colors.brown.shade700,
-            ),
-          ),
-        ),
-      ));
-    }
-    return widgets;
-  }
-
-  List<Widget> _ladderCells(double cell) {
-    final widgets = <Widget>[];
-    for (final p in game.players) {
-      for (var progress = 51; progress <= 57; progress++) {
-        final pos = ladderCell(p.color, progress);
-        widgets.add(Positioned(
-          left: pos.col * cell,
-          top: pos.row * cell,
-          width: cell,
-          height: cell,
-          child: Container(
-            decoration: BoxDecoration(
-              color: lightColorFor(p.color),
-              border: Border.all(color: Colors.brown.shade200, width: 0.7),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              '${progress - 50}',
-              style: TextStyle(
-                fontSize: cell * 0.32,
-                color: Colors.brown.shade600,
-              ),
-            ),
-          ),
-        ));
-      }
-    }
-    return widgets;
-  }
-
-  List<Widget> _jailBoxes(double cell) {
-    return game.players.map((p) {
-      final box = jailBox(p.color);
-      return Positioned(
-        left: box.col * cell,
-        top: box.row * cell,
-        width: cell * 3,
-        height: cell * 3,
-        child: Container(
-          decoration: BoxDecoration(
-            color: colorFor(p.color).withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: colorFor(p.color), width: 1.5),
-          ),
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              'CÁRCEL',
-              style: TextStyle(
-                fontSize: cell * 0.3,
-                fontWeight: FontWeight.bold,
-                color: colorFor(p.color),
-              ),
-            ),
-          ),
-        ),
-      );
-    }).toList();
-  }
-
-  Widget _centerBox(double cell) {
-    return Positioned(
-      left: cell * 6,
-      top: cell * 6,
-      width: cell * 3,
-      height: cell * 3,
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF2E7D32),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        alignment: Alignment.center,
-        child: const Text(
-          'POLEANA',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 11,
-          ),
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _pieces(double cell) {
-    // Agrupar fichas por ubicación para desplazarlas si comparten casilla.
+  List<Widget> _pieces(double u) {
     final groups = <String, List<Piece>>{};
-    String keyFor(Piece piece) {
-      final player = game.players[piece.playerIndex];
-      if (piece.inJail) return 'j${piece.playerIndex}';
-      if (piece.isFree) return 'f${piece.playerIndex}';
-      if (piece.onCircuit) {
-        return 'c${game.circuitIndexFor(player, piece.progress)}';
-      }
-      return 'l${piece.playerIndex}_${piece.progress}';
-    }
-
+    final freeIdx = <String, int>{};
     for (final p in game.players) {
+      var f = 0;
       for (final piece in p.pieces) {
-        groups.putIfAbsent(keyFor(piece), () => []).add(piece);
+        String key;
+        if (piece.inJail) {
+          key = 'j${p.playerIndex}-${piece.id}';
+        } else if (piece.isFree) {
+          freeIdx['${p.playerIndex}-${piece.id}'] = f;
+          key = 'f${p.playerIndex}-${f++}';
+        } else if (piece.onCircuit) {
+          key = 'c${game.circuitIndexFor(p, piece.progress)}';
+        } else {
+          key = 'l${p.playerIndex}_${piece.progress}';
+        }
+        groups.putIfAbsent(key, () => []).add(piece);
       }
     }
-
     final widgets = <Widget>[];
-    for (final entry in groups.entries) {
-      for (var sub = 0; sub < entry.value.length; sub++) {
-        final piece = entry.value[sub];
+    for (final list in groups.values) {
+      for (var sub = 0; sub < list.length; sub++) {
+        final piece = list[sub];
         final player = game.players[piece.playerIndex];
-        final pieceSize = cell * 0.82;
-        late double x, y;
-
-        if (piece.inJail) {
-          final box = jailBox(player.color);
-          x = box.col * cell +
-              cell * 0.35 +
-              (piece.id % 2) * cell * 1.15;
-          y = box.row * cell +
-              cell * 0.75 +
-              (piece.id ~/ 2) * cell * 1.05;
-        } else if (piece.isFree) {
-          // Fichas libres: alrededor del centro, por jugador.
-          final freeIndex = player.pieces
-              .where((p) => p.isFree)
-              .toList()
-              .indexOf(piece);
-          final base = {
-            PlayerColor.red: (6.2, 6.2),
-            PlayerColor.blue: (8.0, 6.2),
-            PlayerColor.green: (8.0, 8.0),
-            PlayerColor.yellow: (6.2, 8.0),
-          }[player.color]!;
-          x = base.$1 * cell + (freeIndex % 2) * cell * 0.4;
-          y = base.$2 * cell + (freeIndex ~/ 2) * cell * 0.4;
-        } else if (piece.onCircuit) {
-          final pos = circuitCell(
-              game.circuitIndexFor(player, piece.progress));
-          x = pos.col * cell +
-              cell * 0.09 +
-              (sub % 2) * cell * 0.45;
-          y = pos.row * cell +
-              cell * 0.09 +
-              (sub ~/ 2) * cell * 0.45;
-        } else {
-          final pos = ladderCell(player.color, piece.progress);
-          x = pos.col * cell +
-              cell * 0.09 +
-              (sub % 2) * cell * 0.45;
-          y = pos.row * cell +
-              cell * 0.09 +
-              (sub ~/ 2) * cell * 0.45;
-        }
-
         final key = '${piece.playerIndex}-${piece.id}';
+        final c = progressCenter(
+            player.color, piece.progress, piece.id, freeIdx[key] ?? 0);
+        final many = list.length > 1;
+        final d = u * (piece.isFree ? 0.42 : many ? 0.55 : 0.8);
+        var dx = 0.0, dy = 0.0;
+        if (many) {
+          dx = (sub.isEven ? -0.22 : 0.22) * u;
+          dy = (sub < 2 ? -0.22 : 0.22) * u;
+        }
         final isLegal = legalPieceKeys.contains(key);
         final isSelected = selectedKey == key;
         widgets.add(Positioned(
-          left: x,
-          top: y,
-          width: pieceSize,
-          height: pieceSize,
+          left: (c.x + 0.5) * u + dx - d / 2,
+          top: (c.y + 0.5) * u + dy - d / 2,
+          width: d,
+          height: d,
           child: GestureDetector(
+            key: ValueKey('piece-2d-$key'),
             onTap: () => onPieceTap(piece.playerIndex, piece.id),
             child: Container(
               decoration: BoxDecoration(
@@ -323,26 +117,23 @@ class BoardWidget extends StatelessWidget {
                   color: isSelected
                       ? Colors.black
                       : isLegal
-                          ? Colors.amber.shade700
+                          ? const Color(0xFFE8A33D)
                           : Colors.white,
-                  width: isSelected ? 3 : (isLegal ? 3 : 2),
+                  width: isSelected || isLegal ? 3 : 2,
                 ),
                 boxShadow: const [
                   BoxShadow(
-                      color: Colors.black38,
+                      color: Colors.black45,
                       blurRadius: 3,
                       offset: Offset(0, 1)),
                 ],
               ),
               alignment: Alignment.center,
-              child: Text(
-                '${piece.id + 1}',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: cell * 0.36,
-                ),
-              ),
+              child: Text('${piece.id + 1}',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: d * 0.42)),
             ),
           ),
         ));
@@ -350,4 +141,113 @@ class BoardWidget extends StatelessWidget {
     }
     return widgets;
   }
+}
+
+class _BoardPainter extends CustomPainter {
+  _BoardPainter(this.u);
+
+  final double u;
+
+  double e(num v) => (v + 0.5) * u;
+
+  static const _rot = [0.0, -math.pi / 2, math.pi, math.pi / 2];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = u * 0.04
+      ..color = _ink.withValues(alpha: 0.85);
+
+    void tile(double cx, double cy, double w, double h, Color fill,
+        String? label, int side, Color labelColor) {
+      const m = 0.045;
+      final r = RRect.fromRectAndRadius(
+          Rect.fromLTWH(e(cx + m), e(cy + m), (w - 2 * m) * u, (h - 2 * m) * u),
+          Radius.circular(u * 0.07));
+      canvas.drawRRect(r, Paint()..color = fill);
+      canvas.drawRRect(r, stroke);
+      if (label == null) return;
+      final tp = TextPainter(
+        text: TextSpan(
+            text: label,
+            style: TextStyle(
+                color: labelColor,
+                fontWeight: FontWeight.w800,
+                fontSize: u * (label.length > 1 ? 0.42 : 0.5))),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      canvas.save();
+      canvas.translate(e(cx + w / 2), e(cy + h / 2));
+      canvas.rotate(_rot[side]);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+    }
+
+    for (var side = 0; side < 4; side++) {
+      final color = colorFor(PlayerColor.values[side]);
+      final path = Path();
+      final pts = jailBlocks[side];
+      path.moveTo(e(pts[0][0]), e(pts[0][1]));
+      for (final p in pts.skip(1)) {
+        path.lineTo(e(p[0]), e(p[1]));
+      }
+      path.close();
+      canvas.drawPath(path, Paint()..color = _jailWood);
+      canvas.drawPath(path, stroke);
+      for (final y in yards[side]) {
+        final o = Offset(e(y[0] + 0.5), e(y[1] + 0.5));
+        canvas.drawCircle(o, u * 0.36, Paint()..color = const Color(0x473C240C));
+        canvas.drawCircle(
+            o,
+            u * 0.36,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = u * 0.05
+              ..color = color);
+      }
+      final b = sideBars[side];
+      final rect = Rect.fromLTWH(e(b[0]), e(b[1]), b[2] * u, b[3] * u);
+      canvas.drawRect(rect, Paint()..color = _markWood);
+      canvas.drawRect(rect, stroke);
+    }
+    for (var side = 0; side < 4; side++) {
+      for (var k = 0; k < 7; k++) {
+        final s = stairs[side][k];
+        tile(s[0].toDouble(), s[1].toDouble(), 1, 1, _ivory, '${k + 1}', side,
+            _ink);
+      }
+      final horiz = side == 0 || side == 2;
+      for (var k = 0; k < 7; k++) {
+        final r = safeRows[side][k];
+        final wide = k >= 1 && k <= 5;
+        final w = wide && horiz ? 1.24 : 1.0;
+        final h = wide && !horiz ? 1.24 : 1.0;
+        tile(r[0] + 0.5 - w / 2, r[1] + 0.5 - h / 2, w, h, _ivory, '${k + 1}',
+            side, _ink);
+      }
+    }
+    for (var t = 0; t < 60; t++) {
+      final c = trackCell(t);
+      final pos = t % 15;
+      final side = t ~/ 15;
+      final label = sideLabels[pos];
+      final colored = label == null || pos == 0 || pos == 9;
+      tile(c.c, c.r, 1, 1, colored ? _markWood : _ivory, label, side, _ink);
+    }
+    final o = goalOuter, i = goalInner;
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTRB(e(o.$1), e(o.$1), e(o.$2), e(o.$2)),
+            Radius.circular(u * 0.22)),
+        Paint()..color = const Color(0xFFC9A86A));
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTRB(e(i.$1), e(i.$1), e(i.$2), e(i.$2)),
+            Radius.circular(u * 0.12)),
+        Paint()..color = const Color(0xFF241708));
+  }
+
+  @override
+  bool shouldRepaint(_BoardPainter old) => old.u != u;
 }
