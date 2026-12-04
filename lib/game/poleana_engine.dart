@@ -116,6 +116,7 @@ class Move {
     required this.targetProgress,
     this.capturedPlayerIndex,
     this.capturedPieceId,
+    this.captureConsumesBothDice = false,
   });
 
   /// 1 ficha, o 2 en torre / salida en torre.
@@ -125,6 +126,8 @@ class Move {
   final int targetProgress;
   final int? capturedPlayerIndex;
   final int? capturedPieceId;
+  /// El golpe solo genera premio si la captura consumió ambos dados.
+  final bool captureConsumesBothDice;
 
   bool get isCapture => capturedPieceId != null;
 
@@ -152,10 +155,11 @@ class Move {
       steps == other.steps &&
       targetProgress == other.targetProgress &&
       pieceIds.length == other.pieceIds.length &&
-      pieceIds.every((id) => other.pieceIds.contains(id));
+      pieceIds.every((id) => other.pieceIds.contains(id)) &&
+      captureConsumesBothDice == other.captureConsumesBothDice;
 
   @override
-  int get hashCode => Object.hash(kind, steps, targetProgress, pieceIds);
+  int get hashCode => Object.hash(kind, steps, targetProgress, pieceIds, captureConsumesBothDice);
 }
 
 class PoleanaGame {
@@ -336,11 +340,15 @@ class PoleanaGame {
         }
         if (d1 == 6 && d2 == 6) {
           if (_destinationOk(player, 6)) {
+            final captured = _captureAt(player, 6);
             moves.add(Move(
               pieceIds: [jail.first.id],
               kind: MoveKind.exitSix,
               steps: 0,
               targetProgress: 6,
+              capturedPlayerIndex: captured?.playerIndex,
+              capturedPieceId: captured?.id,
+              captureConsumesBothDice: captured != null,
             ));
           }
           if (jail.length >= 2 && _destinationOk(player, 0)) {
@@ -357,7 +365,15 @@ class PoleanaGame {
 
     // --- Movimientos normales ---
     moves.addAll(_normalMoves(player, remainingDice, MoveKind.move));
-    return moves;
+
+    // Prioridad obligatoria: primero golpear, después salir y al final avanzar.
+    final captures = moves.where((m) => m.isCapture).toList();
+    if (captures.isNotEmpty) return captures;
+    final exits = moves.where((m) =>
+        m.kind == MoveKind.exitStart || m.kind == MoveKind.exitThree ||
+        m.kind == MoveKind.exitSix || m.kind == MoveKind.exitTower).toList();
+    if (exits.isNotEmpty) return exits;
+    return moves.where((m) => m.kind == MoveKind.move).toList();
   }
 
   List<Move> _normalMoves(
@@ -392,6 +408,8 @@ class PoleanaGame {
           targetProgress: target,
           capturedPlayerIndex: captured?.playerIndex,
           capturedPieceId: captured?.id,
+          captureConsumesBothDice: captured != null && kind == MoveKind.move &&
+              dice.length == 2 && steps == dice[0] + dice[1],
         ));
       }
     }
@@ -429,16 +447,14 @@ class PoleanaGame {
       final rival = players[chosen.capturedPlayerIndex!]
           .pieces[chosen.capturedPieceId!];
       rival.progress = -1;
-      pendingBonus = captureBonus;
+      if (chosen.captureConsumesBothDice) pendingBonus = captureBonus;
     }
 
     // Consumir dados (el bonus no consume dados).
     if (chosen.kind == MoveKind.bonus) {
       pendingBonus = 0;
-      // Si el bonus también comió, se genera otro bonus arriba;
-      // ese caso ya puso pendingBonus = 10 antes de limpiarlo,
-      // así que hay que reponerlo.
-      if (chosen.isCapture) pendingBonus = captureBonus;
+      // Una captura durante el avance de los 10 puntos no genera
+      // otro premio: el bonus no consume los dados originales.
     } else if (chosen.kind == MoveKind.exitStart ||
         chosen.kind == MoveKind.exitThree ||
         chosen.kind == MoveKind.exitSix ||
