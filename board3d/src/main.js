@@ -369,7 +369,10 @@ function init() {
         DEFAULT_PHI,
         fitRadius() * 0.86,
         700,
-        playerFocus(msg.player),
+        (() => {
+          const end = progressWorld(color, msg.to, msg.pieceIds[0]);
+          return new THREE.Vector3(end.x, BOARD_TOP, end.z);
+        })(),
       );
     }
   }
