@@ -87,6 +87,21 @@ void main() {
     expect(bonusMoves.every((m) => m.steps == 10), isTrue);
   });
 
+  test('doble seis: salir directo al 6 y golpear consume ambos dados y da +10', () {
+    final g = newGame();
+    // El rojo sale de cárcel directo al 6; el azul está en ese circuito.
+    g.setPieceProgressForTest(1, 0, 51);
+    g.setDiceForTest(6, 6);
+    final exitAndCapture = g.legalMoves().singleWhere(
+      (m) => m.kind == MoveKind.exitSix && m.isCapture,
+    );
+    g.applyMove(exitAndCapture);
+    expect(g.players[0].pieces[0].progress, 6);
+    expect(g.players[1].pieces[0].progress, -1);
+    expect(g.remainingDice, isEmpty);
+    expect(g.pendingBonus, PoleanaGame.captureBonus);
+  });
+
   test('capturar usando un solo dado no genera premio +10', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
