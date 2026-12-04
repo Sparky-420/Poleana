@@ -111,28 +111,32 @@ void main() {
     expect(decodeBoardEvent('{"type":"pieceTap"}'), isA<BoardUnknown>());
   });
 
-  test('textos de opciones: dado, suma, salidas, bonus y comer', () {
+  test('textos de opciones: prioridad de salidas y movimientos', () {
     final g = newGame();
-    for (var id = 1; id < 4; id++) {
-      g.setPieceProgressForTest(0, id, 20 + id * 5);
-    }
     g.setPieceProgressForTest(0, 0, 5);
     g.setDiceForTest(6, 6);
     final labels = g.legalMoves().map((m) => moveChipLabel(g, m)).toSet();
     expect(labels, contains('Salir a la casilla 6'));
     expect(labels, contains('Torre a la 0'));
-    expect(labels, contains('Mover 6 · dado'));
-    expect(labels, contains('Suma 12'));
+    expect(labels, isNot(contains('Mover 6 · dado')));
+    expect(labels, isNot(contains('Suma 12')));
 
     final g2 = newGame();
-    for (var id = 1; id < 4; id++) {
-      g2.setPieceProgressForTest(0, id, 20 + id * 5);
-    }
     g2.setPieceProgressForTest(0, 0, 5);
     g2.setDiceForTest(6, 3);
     final l2 = g2.legalMoves().map((m) => moveChipLabel(g2, m)).toSet();
-    expect(l2, contains('Salir a la casilla 3'));
-    expect(l2, contains('Suma 9'));
+    expect(l2, contains('Salir directo a la casilla 3'));
+    expect(l2, isNot(contains('Suma 9')));
+
+    final g3 = newGame();
+    for (var id = 1; id < 4; id++) {
+      g3.setPieceProgressForTest(0, id, 20 + id * 5);
+    }
+    g3.setPieceProgressForTest(0, 0, 5);
+    g3.setDiceForTest(6, 3);
+    final l3 = g3.legalMoves().map((m) => moveChipLabel(g3, m)).toSet();
+    expect(l3, contains('Mover 6 · dado'));
+    expect(l3, contains('Suma 9'));
   });
 
   test('la llamada JS es una cadena JSON segura', () {
