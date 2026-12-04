@@ -25,7 +25,10 @@ void main() {
 
   test('state incluye las 16 fichas con su progreso y los dados', () {
     final g = newGame();
+    g.setPieceProgressForTest(0, 0, 20);
+    g.setPieceProgressForTest(0, 1, 30);
     g.setPieceProgressForTest(0, 2, 10);
+    g.setPieceProgressForTest(0, 3, 40);
     g.setDiceForTest(4, 2);
     final s = encodeState(g, moves: g.legalMoves(), interactive: true);
     final pieces = s['pieces'] as List;
@@ -35,7 +38,7 @@ void main() {
     expect(s['dice'], [4, 2]);
     expect(s['current'], 0);
     expect(s['winner'], isNull);
-    // Suma 6 saca de la cárcel: las fichas en cárcel y la del circuito son legales.
+    // Sin fichas en cárcel, la ficha del circuito conserva sus movimientos.
     expect(s['legalPieces'], contains('0-2'));
   });
 
@@ -110,6 +113,9 @@ void main() {
 
   test('textos de opciones: dado, suma, salidas, bonus y comer', () {
     final g = newGame();
+    for (var id = 1; id < 4; id++) {
+      g.setPieceProgressForTest(0, id, 20 + id * 5);
+    }
     g.setPieceProgressForTest(0, 0, 5);
     g.setDiceForTest(6, 6);
     final labels = g.legalMoves().map((m) => moveChipLabel(g, m)).toSet();
@@ -119,6 +125,9 @@ void main() {
     expect(labels, contains('Suma 12'));
 
     final g2 = newGame();
+    for (var id = 1; id < 4; id++) {
+      g2.setPieceProgressForTest(0, id, 20 + id * 5);
+    }
     g2.setPieceProgressForTest(0, 0, 5);
     g2.setDiceForTest(6, 3);
     final l2 = g2.legalMoves().map((m) => moveChipLabel(g2, m)).toSet();
