@@ -153,6 +153,7 @@ void main() {
 
   test('un apilamiento ilegal de tres fichas nunca se mueve como torre', () {
     final g = newGame(players: 3);
+    g.setCurrentPlayerForTest(2);
     // Simula un estado heredado/corrupto con tres verdes en la misma casilla.
     g.setPieceProgressForTest(2, 0, 20);
     g.setPieceProgressForTest(2, 1, 20);
