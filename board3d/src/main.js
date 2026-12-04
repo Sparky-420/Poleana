@@ -444,24 +444,29 @@ function init() {
     };
   }
 
-  controls.addEventListener('start', () => {
-    userZoomed = true;
-    camTween = null;
-  });
-
   // ---------------- Toques ----------------
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let down = null;
   renderer.domElement.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY, t: performance.now() };
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), dragged: false };
+  });
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (!down || down.dragged) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+    if (moved > 10) {
+      down.dragged = true;
+      userZoomed = true;
+      camTween = null;
+    }
   });
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (!down) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
     const quick = performance.now() - down.t < 600;
+    const dragged = down.dragged || moved > 10;
     down = null;
-    if (moved > 10 || !quick) return;
+    if (dragged || !quick) return;
     const rect = renderer.domElement.getBoundingClientRect();
     ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
