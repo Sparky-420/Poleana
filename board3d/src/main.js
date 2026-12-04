@@ -254,8 +254,13 @@ function init() {
       shownDice = msg.dice.slice();
       dice.forEach((d, i) => d.quaternion.copy(orientationFor(msg.dice[i], SIDE_THETA[viewerColor] + (i ? -0.25 : 0.2))));
     }
-    if (followTurn && !userZoomed && msg.current !== lastCurrent && players[msg.current]) {
+    // El cambio de turno siempre recupera el seguimiento automático.
+    // La manipulación manual de cámara solo pausa el seguimiento durante
+    // el turno actual; nunca debe dejar la vista bloqueada para siempre.
+    if (followTurn && msg.current !== lastCurrent && players[msg.current]) {
       const active = players[msg.current];
+      userZoomed = false;
+      camTween = null;
       cameraTo(
         SIDE_THETA[active.color],
         DEFAULT_PHI,
