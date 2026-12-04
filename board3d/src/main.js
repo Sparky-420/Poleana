@@ -254,8 +254,15 @@ function init() {
       shownDice = msg.dice.slice();
       dice.forEach((d, i) => d.quaternion.copy(orientationFor(msg.dice[i], SIDE_THETA[viewerColor] + (i ? -0.25 : 0.2))));
     }
-    if (followTurn && msg.current !== lastCurrent && players[msg.current]) {
-      cameraTo(SIDE_THETA[players[msg.current].color], DEFAULT_PHI, fitRadius(), 1100);
+    if (followTurn && !userZoomed && msg.current !== lastCurrent && players[msg.current]) {
+      const active = players[msg.current];
+      cameraTo(
+        SIDE_THETA[active.color],
+        DEFAULT_PHI,
+        fitRadius() * 0.88,
+        1100,
+        playerFocus(active.index, msg.pieces || []),
+      );
     }
     lastCurrent = msg.current;
     if (msg.winner !== null && msg.winner !== undefined && !winnerShown) {
@@ -378,11 +385,27 @@ function init() {
     const off = camera.position.clone().sub(controls.target);
     return Math.atan2(off.x, off.z);
   }
-  function cameraTo(theta, phi, radius, dur) {
+
+  // Encuadra el centro real de las fichas del jugador, no solo su orientación.
+  function playerFocus(playerIndex, list = (snapshot && snapshot.pieces) || []) {
+    const owned = list.filter((pc) => pc.p === playerIndex && pc.progress >= 0 && pc.progress < FINISH);
+    const color = colorOf(playerIndex);
+    const positions = owned.map((pc) => progressWorld(color, pc.progress, pc.id));
+    if (!positions.length) {
+      const jailed = list.filter((pc) => pc.p === playerIndex && pc.progress < 0);
+      positions.push(...jailed.map((pc) => progressWorld(color, -1, pc.id)));
+    }
+    if (!positions.length) return new THREE.Vector3(0, BOARD_TOP, 0);
+    const center = positions.reduce((v, p) => v.add(new THREE.Vector3(p.x, BOARD_TOP, p.z)), new THREE.Vector3());
+    return center.multiplyScalar(1 / positions.length);
+  }
+
+  function cameraTo(theta, phi, radius, dur, target = controls.target) {
     const off = camera.position.clone().sub(controls.target);
     const sph = new THREE.Spherical().setFromVector3(off);
     if (off.lengthSq() < 0.01) {
       sph.set(radius, phi, theta);
+      controls.target.copy(target);
       camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
       camera.lookAt(controls.target);
       controls.update();
@@ -392,9 +415,17 @@ function init() {
     let dTheta = theta - sph.theta;
     while (dTheta > Math.PI) dTheta -= Math.PI * 2;
     while (dTheta < -Math.PI) dTheta += Math.PI * 2;
-    camTween = { t0: performance.now(), dur, from: { r: sph.radius, p: sph.phi, t: sph.theta }, to: { r: radius, p: phi, t: sph.theta + dTheta } };
+    camTween = {
+      t0: performance.now(), dur,
+      from: { r: sph.radius, p: sph.phi, t: sph.theta, target: controls.target.clone() },
+      to: { r: radius, p: phi, t: sph.theta + dTheta, target: target.clone() },
+    };
   }
-  controls.addEventListener('start', () => { camTween = null; });
+
+  controls.addEventListener('start', () => {
+    userZoomed = true;
+    camTween = null;
+  });
 
   // ---------------- Toques ----------------
   const ray = new THREE.Raycaster();
@@ -427,7 +458,13 @@ function init() {
   // Botones de cámara.
   const btnSide = document.getElementById('btn-my-side');
   const btnTop = document.getElementById('btn-top-view');
-  if (btnSide) btnSide.addEventListener('click', () => { userZoomed = false; }); if (btnSide) btnSide.addEventListener('click', () => cameraTo(SIDE_THETA[viewerColor], DEFAULT_PHI, fitRadius(), 800));
+  if (btnSide) btnSide.addEventListener('click', () => {
+    userZoomed = false;
+    const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
+    const color = followTurn && active ? active.color : viewerColor;
+    const target = followTurn && active ? playerFocus(active.index) : new THREE.Vector3(0, BOARD_TOP, 0);
+    cameraTo(SIDE_THETA[color], DEFAULT_PHI, fitRadius() * (followTurn ? 0.88 : 1), 850, target);
+  });
   if (btnTop) btnTop.addEventListener('click', () => cameraTo(currentTheta(), 0.13, fitRadius() * 0.92, 800));
 
   // ---------------- Bucle ----------------
@@ -455,6 +492,7 @@ function init() {
       const e = easeInOut(t);
       const f = camTween.from; const to = camTween.to;
       const sph = new THREE.Spherical(f.r + (to.r - f.r) * e, f.p + (to.p - f.p) * e, f.t + (to.t - f.t) * e);
+      controls.target.lerpVectors(f.target, to.target, e);
       camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sph));
       camera.lookAt(controls.target);
       if (t >= 1) camTween = null;
