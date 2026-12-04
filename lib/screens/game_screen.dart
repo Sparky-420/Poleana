@@ -41,8 +41,6 @@ class _GameScreenState extends State<GameScreen> {
   int _displayDie2 = 1;
   String _hint = 'Toca "Tirar los dados" para empezar.';
 
-  bool get _isLocal => game.players.every((p) => !p.isCpu);
-
   PlayerColor get _viewer => game.players
       .firstWhere((p) => !p.isCpu, orElse: () => game.players.first)
       .color;
