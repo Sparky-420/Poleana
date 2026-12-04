@@ -223,9 +223,9 @@ class _GameScreenState extends State<GameScreen> {
         await Future.delayed(const Duration(milliseconds: 700));
         if (!mounted || game.isGameOver || !game.currentPlayer.isCpu) break;
         if (game.canRoll) {
-          _cpuBusy = false;
+          // Mantener el candado durante _doRoll: _refresh() se ejecuta
+          // dentro de esa operación y no debe iniciar otro bucle de CPU.
           await _doRoll();
-          _cpuBusy = true;
         } else {
           final move = chooseCpuMove(game);
           if (move == null) {
@@ -235,9 +235,9 @@ class _GameScreenState extends State<GameScreen> {
           }
           await Future.delayed(const Duration(milliseconds: 450));
           if (!mounted || game.isGameOver) break;
-          _cpuBusy = false;
+          // _playMove también llama a _refresh(); el candado evita
+          // que ese refresh duplique la ejecución del turno de CPU.
           await _playMove(move);
-          _cpuBusy = true;
         }
       }
     } finally {
