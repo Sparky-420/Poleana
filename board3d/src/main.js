@@ -315,6 +315,16 @@ function init() {
     const color = colorOf(msg.player);
     const group = msg.pieceIds.map((id) => pieces[keyOf(msg.player, id)]).filter(Boolean);
     if (!group.length) return;
+    if (followTurn && !userZoomed) {
+      const fromPos = progressWorld(color, Math.max(0, msg.from), msg.pieceIds[0]);
+      const toPos = progressWorld(color, msg.to, msg.pieceIds[0]);
+      const focus = new THREE.Vector3(
+        (fromPos.x + toPos.x) / 2,
+        BOARD_TOP,
+        (fromPos.z + toPos.z) / 2,
+      );
+      cameraTo(SIDE_THETA[color], 0.54, fitRadius() * 0.76, 650, focus);
+    }
     group.forEach((pc) => { pc.anim = true; pc.selected = false; });
     clearMarkers();
     const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
@@ -353,6 +363,15 @@ function init() {
       flash(end.x, end.z, 0xe8a33d);
     }
     group.forEach((pc) => { pc.anim = false; pc.hold = true; });
+    if (followTurn && !userZoomed) {
+      cameraTo(
+        SIDE_THETA[color],
+        DEFAULT_PHI,
+        fitRadius() * 0.86,
+        700,
+        playerFocus(msg.player),
+      );
+    }
   }
 
   async function animateRoll(msg) {
@@ -465,7 +484,10 @@ function init() {
     const target = followTurn && active ? playerFocus(active.index) : new THREE.Vector3(0, BOARD_TOP, 0);
     cameraTo(SIDE_THETA[color], DEFAULT_PHI, fitRadius() * (followTurn ? 0.88 : 1), 850, target);
   });
-  if (btnTop) btnTop.addEventListener('click', () => cameraTo(currentTheta(), 0.13, fitRadius() * 0.92, 800));
+  if (btnTop) btnTop.addEventListener('click', () => {
+    userZoomed = true;
+    cameraTo(currentTheta(), 0.13, fitRadius() * 0.92, 800, new THREE.Vector3(0, BOARD_TOP, 0));
+  });
 
   // ---------------- Bucle ----------------
   function onResize() {
@@ -555,7 +577,14 @@ function init() {
       case 'roll': await animateRoll(msg); post({ type: 'animDone', id: msg.id }); break;
       case 'move': await animateMove(msg); post({ type: 'animDone', id: msg.id }); break;
       case 'options':
-        if (msg.followTurn !== undefined) followTurn = !!msg.followTurn;
+        if (msg.followTurn !== undefined) {
+          followTurn = !!msg.followTurn;
+          if (followTurn) {
+            userZoomed = false;
+            const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
+            if (active) cameraTo(SIDE_THETA[active.color], DEFAULT_PHI, fitRadius() * 0.88, 850, playerFocus(active.index));
+          }
+        }
         if (msg.sound !== undefined) setSound(msg.sound);
         break;
       case 'camera': if (msg.color) cameraTo(SIDE_THETA[msg.color], DEFAULT_PHI, fitRadius(), 800); break;
