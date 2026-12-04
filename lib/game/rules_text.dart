@@ -34,8 +34,10 @@ REGLAS DE LA CASA — POLEANA v1
   dorado y elige el movimiento.
 
 • Comer: caer exacto sobre una ficha rival sola, en casilla
-  NO segura, la devuelve a su cárcel. El atacante gana +10
-  con UNA sola ficha (los 10 juntos, no repartidos).
+  NO segura, la devuelve a su cárcel. En esta versión de la casa,
+  el premio de +10 solo se obtiene cuando el golpe consume los
+  dos dados en una misma jugada. Si se golpea usando un solo dado,
+  no se genera el premio.
 
 • Casillas seguras (no se puede comer ahí): la salida y la
   casilla 3 de cada lado, y las 4 esquinas 9 del circuito.
@@ -46,8 +48,9 @@ REGLAS DE LA CASA — POLEANA v1
   puede pasar por esa casilla. Una torre se mueve junta,
   con un dado o con la suma.
 
-• Orden sugerido (pista, no es obligatorio): golpear
-  (comer) > salir > avanzar.
+• Orden obligatorio de jugada: primero golpear (comer), después
+  sacar fichas de la cárcel y, solo si no hay golpe ni salida
+  disponible, avanzar fichas que ya están en el tablero.
 
 • Gana quien mete primero sus 4 fichas en la meta.
 
