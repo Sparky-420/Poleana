@@ -226,7 +226,13 @@ class PoleanaGame {
   /// Grupo (ficha sola o torre) al que pertenece [piece].
   List<Piece> groupOf(Piece piece) {
     if (piece.inJail || piece.isFree) return [piece];
-    return piecesAt(players[piece.playerIndex], piece.progress);
+    final group = piecesAt(players[piece.playerIndex], piece.progress);
+    // Una torre válida contiene exactamente dos fichas. Si una partida
+    // antigua o un estado corrupto dejó 3+ juntas, jamás moverlas como
+    // una sola unidad: cada ficha queda seleccionable individualmente
+    // para poder deshacer el apilamiento ilegal.
+    if (group.length > 2) return [piece];
+    return group;
   }
 
   bool isTower(Piece piece) => groupOf(piece).length == 2;
