@@ -135,6 +135,7 @@ void main() {
   test('salir tiene prioridad sobre avanzar cuando no hay golpe', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 10);
+    g.setPieceProgressForTest(0, 1, -1); // Otra ficha sigue en cárcel.
     g.setDiceForTest(5, 1); // suma 6: salida disponible.
     final moves = g.legalMoves();
     expect(moves.isNotEmpty, isTrue);
