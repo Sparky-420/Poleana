@@ -8,12 +8,18 @@ PoleanaGame newGame({int players = 2}) {
     PlayerColor.green,
     PlayerColor.yellow,
   ];
-  return PoleanaGame(
+  final game = PoleanaGame(
     configs: List.generate(
       players,
       (i) => PlayerConfig(name: 'J$i', color: colors[i]),
     ),
   );
+  // Ordinary movement scenarios start with three pieces already on the
+  // circuit; piece 0 remains jailed for tests that exercise jail exits.
+  game.setPieceProgressForTest(0, 1, 20);
+  game.setPieceProgressForTest(0, 2, 30);
+  game.setPieceProgressForTest(0, 3, 40);
+  return game;
 }
 
 void main() {
@@ -47,6 +53,7 @@ void main() {
 
   test('doble 6: una ficha a la 6 o dos en torre a la 0', () {
     final g = newGame();
+    g.setPieceProgressForTest(0, 1, -1);
     g.setDiceForTest(6, 6);
     final moves = g.legalMoves();
     expect(
@@ -115,15 +122,14 @@ void main() {
     expect(g.pendingBonus, 0);
   });
 
-  test('golpear tiene prioridad sobre salir de la cárcel', () {
+  test('golpear tiene prioridad sobre movimientos normales', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
     g.setPieceProgressForTest(1, 0, 51);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
-    expect(moves.isNotEmpty, isTrue);
+    expect(moves, isNotEmpty);
     expect(moves.every((m) => m.isCapture), isTrue);
-    expect(moves.any((m) => m.kind == MoveKind.exitStart), isFalse);
   });
 
   test('salir tiene prioridad sobre avanzar cuando no hay golpe', () {
@@ -246,6 +252,7 @@ void main() {
   test('si hay fichas en cárcel no se puede comer ni avanzar con otras', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(0, 1, -1); // Aún queda una ficha en cárcel.
     g.setPieceProgressForTest(1, 0, 53); // Rojo podría comer en la 8.
     g.setDiceForTest(1, 2); // No permite salida de cárcel.
     expect(g.legalMoves(), isEmpty);
@@ -254,6 +261,7 @@ void main() {
   test('si la salida de cárcel es posible tiene prioridad sobre comer', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(0, 1, -1); // Aún queda una ficha en cárcel.
     g.setPieceProgressForTest(1, 0, 51); // Rojo podría comer en la 6.
     g.setDiceForTest(5, 1);
     final moves = g.legalMoves();
