@@ -199,13 +199,15 @@ class _GameScreenState extends State<GameScreen> {
       _selectedKey = null;
     });
     final player = game.currentPlayer;
+    // El texto debe calcularse antes de consumir los dados y cambiar turno.
+    final moveLabel = moveChipLabel(game, move);
     if (_board3dActive) {
       _sendState();
       await _board.animate((id) => encodeMove(id, game, move));
     }
     if (!mounted) return;
     game.applyMove(move);
-    var text = '${player.name}: ${moveChipLabel(game, move)}';
+    var text = '${player.name}: $moveLabel';
     if (move.isCapture) text += ' ¡Comió una ficha! +10.';
     _addLog(text);
     _busy = false;
