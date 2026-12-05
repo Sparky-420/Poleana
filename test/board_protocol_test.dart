@@ -5,10 +5,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:poleana/board3d/board_protocol.dart';
 import 'package:poleana/game/poleana_engine.dart';
 
-PoleanaGame newGame([int n = 4]) => PoleanaGame(configs: [
-      for (var i = 0; i < n; i++)
-        PlayerConfig(name: 'J$i', color: PlayerColor.values[i], isCpu: i > 0),
-    ]);
+PoleanaGame newGame([int n = 4]) {
+  final game = PoleanaGame(configs: [
+    for (var i = 0; i < n; i++)
+      PlayerConfig(name: 'J$i', color: PlayerColor.values[i], isCpu: i > 0),
+  ]);
+  // Keep the active player's board populated so protocol tests exercise
+  // movement rather than the mandatory jail-exit phase.
+  game.setPieceProgressForTest(0, 1, 20);
+  game.setPieceProgressForTest(0, 2, 30);
+  game.setPieceProgressForTest(0, 3, 40);
+  return game;
+}
 
 void main() {
   test('setup lleva jugadores, colores y lado de la cámara', () {
