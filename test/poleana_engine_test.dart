@@ -243,6 +243,65 @@ void main() {
     expect(g.winnerIndex, 0);
   });
 
+  test('si hay fichas en cárcel no se puede comer ni avanzar con otras', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(1, 0, 53); // Rojo podría comer en la 8.
+    g.setDiceForTest(1, 2); // No permite salida de cárcel.
+    expect(g.legalMoves(), isEmpty);
+  });
+
+  test('si la salida de cárcel es posible tiene prioridad sobre comer', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(1, 0, 51); // Rojo podría comer en la 6.
+    g.setDiceForTest(5, 1);
+    final moves = g.legalMoves();
+    expect(moves, hasLength(1));
+    expect(moves.single.kind, MoveKind.exitStart);
+  });
+
+  test('una torre de dos puede moverse junta o desacoplar una ficha', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setPieceProgressForTest(0, 1, 10);
+    g.setPieceProgressForTest(0, 2, 30);
+    g.setPieceProgressForTest(0, 3, 40);
+    g.setDiceForTest(2, 3);
+    final moves = g.legalMoves();
+    expect(moves.any((m) => m.pieceIds.length == 2), isTrue);
+    expect(moves.any((m) => m.pieceIds.length == 1 && m.pieceIds.single == 0), isTrue);
+    expect(moves.any((m) => m.pieceIds.length == 1 && m.pieceIds.single == 1), isTrue);
+
+    final split = moves.firstWhere(
+      (m) => m.pieceIds.length == 1 && m.pieceIds.single == 0,
+    );
+    g.applyMove(split);
+    expect(g.players[0].pieces[0].progress, isNot(10));
+    expect(g.players[0].pieces[1].progress, 10);
+  });
+
+  test('una torre no puede aterrizar sobre una ficha propia y formar tres', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setPieceProgressForTest(0, 1, 10);
+    g.setPieceProgressForTest(0, 2, 13);
+    g.setPieceProgressForTest(0, 3, 30);
+    g.setDiceForTest(1, 2);
+    final moves = g.legalMoves();
+    expect(
+      moves.where((m) => m.pieceIds.length == 2 && m.targetProgress == 13),
+      isEmpty,
+    );
+  });
+
+  test('salida en torre no crea tres fichas en la casilla cero', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 2, 0);
+    g.setDiceForTest(6, 6);
+    expect(g.legalMoves().any((m) => m.kind == MoveKind.exitTower), isFalse);
+  });
+
   test('sin jugada legal el turno pasa', () {
     final g = newGame();
     // Ficha en 68, dados 2 y 3: ningún movimiento exacto.
