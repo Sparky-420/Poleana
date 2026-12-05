@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
+import 'theme/wood_theme.dart';
 
 void main() {
   runApp(const PoleanaApp());
@@ -13,17 +14,7 @@ class PoleanaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Poleana',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2E7D32),
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF2E7D32),
-          foregroundColor: Colors.white,
-        ),
-      ),
+      theme: Wood.theme(),
       home: const HomeScreen(),
     );
   }
