@@ -315,6 +315,9 @@ void main() {
     final g = newGame();
     // Ficha en 68, dados 2 y 3: ningún movimiento exacto.
     g.setPieceProgressForTest(0, 0, 68);
+    g.setPieceProgressForTest(0, 1, -1);
+    g.setPieceProgressForTest(0, 2, -1);
+    g.setPieceProgressForTest(0, 3, -1);
     g.setDiceForTest(2, 3);
     expect(g.legalMoves(), isEmpty);
     g.passTurn();
