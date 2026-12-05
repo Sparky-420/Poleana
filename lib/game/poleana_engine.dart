@@ -438,7 +438,7 @@ class PoleanaGame {
   List<Move> _normalMoves(
       Player player, List<int> dice, MoveKind kind) {
     final moves = <Move>[];
-    final seenGroups = <int>{};
+    final seenGroups = <String>{};
     for (final piece in player.pieces) {
       if (piece.inJail || piece.isFree) continue;
       // Una torre se mueve junta: un solo grupo de jugadas.
