@@ -122,6 +122,8 @@ void main() {
   test('textos de opciones: prioridad de salidas y movimientos', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
+    g.setPieceProgressForTest(0, 1, -1);
+    g.setPieceProgressForTest(0, 2, -1);
     g.setDiceForTest(6, 6);
     final labels = g.legalMoves().map((m) => moveChipLabel(g, m)).toSet();
     expect(labels, contains('Salir a la casilla 6'));
@@ -131,6 +133,7 @@ void main() {
 
     final g2 = newGame();
     g2.setPieceProgressForTest(0, 0, 5);
+    g2.setPieceProgressForTest(0, 1, -1);
     g2.setDiceForTest(6, 3);
     final l2 = g2.legalMoves().map((m) => moveChipLabel(g2, m)).toSet();
     expect(l2, contains('Salir a la casilla 3'));
