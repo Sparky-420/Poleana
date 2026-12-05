@@ -261,12 +261,15 @@ function init() {
       const active = players[msg.current];
       userZoomed = false;
       camTween = null;
+      // Cambia la orientación al lado del jugador, pero conserva
+      // el tablero completo centrado. No apuntar al promedio de sus fichas:
+      // en móviles eso desplaza el tablero fuera del encuadre.
       cameraTo(
         SIDE_THETA[active.color],
         DEFAULT_PHI,
-        fitRadius() * 0.88,
-        1100,
-        playerFocus(active.index, msg.pieces || []),
+        fitRadius() * 0.98,
+        900,
+        new THREE.Vector3(0, BOARD_TOP, 0),
       );
     }
     lastCurrent = msg.current;
@@ -320,16 +323,8 @@ function init() {
     const color = colorOf(msg.player);
     const group = msg.pieceIds.map((id) => pieces[keyOf(msg.player, id)]).filter(Boolean);
     if (!group.length) return;
-    if (followTurn && !userZoomed) {
-      const fromPos = progressWorld(color, Math.max(0, msg.from), msg.pieceIds[0]);
-      const toPos = progressWorld(color, msg.to, msg.pieceIds[0]);
-      const focus = new THREE.Vector3(
-        (fromPos.x + toPos.x) / 2,
-        BOARD_TOP,
-        (fromPos.z + toPos.z) / 2,
-      );
-      cameraTo(SIDE_THETA[color], 0.54, fitRadius() * 0.76, 650, focus);
-    }
+    // La cámara no persigue cada ficha durante el movimiento: mantiene
+    // el encuadre del turno y evita acercamientos que cortan el tablero.
     group.forEach((pc) => { pc.anim = true; pc.selected = false; });
     clearMarkers();
     const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
@@ -368,18 +363,8 @@ function init() {
       flash(end.x, end.z, 0xe8a33d);
     }
     group.forEach((pc) => { pc.anim = false; pc.hold = true; });
-    if (followTurn && !userZoomed) {
-      cameraTo(
-        SIDE_THETA[color],
-        DEFAULT_PHI,
-        fitRadius() * 0.86,
-        700,
-        (() => {
-          const end = progressWorld(color, msg.to, msg.pieceIds[0]);
-          return new THREE.Vector3(end.x, BOARD_TOP, end.z);
-        })(),
-      );
-    }
+    // El siguiente estado decidirá si cambió el turno y reorientará
+    // la cámara una sola vez, sin perder el encuadre general.
   }
 
   async function animateRoll(msg) {
