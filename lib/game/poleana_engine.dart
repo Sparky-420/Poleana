@@ -309,6 +309,59 @@ class PoleanaGame {
     if (isGameOver) return [];
     final player = currentPlayer;
 
+    // Regla obligatoria: mientras haya fichas en la cárcel, este tiro
+    // solo puede utilizarse para sacar una. No se permite comer ni avanzar
+    // con otras fichas; si la combinación no permite salir, se anula el turno.
+    final jailed = player.pieces.where((p) => p.inJail).toList();
+    if (jailed.isNotEmpty) {
+      if (remainingDice.length != 2) return [];
+      final d1 = remainingDice[0];
+      final d2 = remainingDice[1];
+      final exits = <Move>[];
+      if (d1 + d2 == 6 && _destinationOk(player, 0)) {
+        exits.add(Move(
+          pieceIds: [jailed.first.id],
+          kind: MoveKind.exitStart,
+          steps: 0,
+          targetProgress: 0,
+        ));
+      }
+      if (((d1 == 6 && d2 == 3) || (d1 == 3 && d2 == 6)) &&
+          _destinationOk(player, 3)) {
+        exits.add(Move(
+          pieceIds: [jailed.first.id],
+          kind: MoveKind.exitThree,
+          steps: 0,
+          targetProgress: 3,
+        ));
+      }
+      if (d1 == 6 && d2 == 6) {
+        if (_destinationOk(player, 6)) {
+          final captured = _captureAt(player, 6);
+          exits.add(Move(
+            pieceIds: [jailed.first.id],
+            kind: MoveKind.exitSix,
+            steps: 0,
+            targetProgress: 6,
+            capturedPlayerIndex: captured?.playerIndex,
+            capturedPieceId: captured?.id,
+            captureConsumesBothDice: captured != null,
+          ));
+        }
+        // La salida en torre ocupa exactamente dos espacios: nunca
+        // se permite añadir dos fichas sobre otra ficha en la casilla 0.
+        if (jailed.length >= 2 && piecesAt(player, 0).isEmpty) {
+          exits.add(Move(
+            pieceIds: [jailed[0].id, jailed[1].id],
+            kind: MoveKind.exitTower,
+            steps: 0,
+            targetProgress: 0,
+          ));
+        }
+      }
+      return exits;
+    }
+
     // Bonus +10 pendiente: solo jugadas de bonus con una ficha.
     if (pendingBonus > 0) {
       final bonus = _normalMoves(player, [pendingBonus], MoveKind.bonus);
@@ -390,33 +443,44 @@ class PoleanaGame {
       if (piece.inJail || piece.isFree) continue;
       // Una torre se mueve junta: un solo grupo de jugadas.
       final group = groupOf(piece);
-      final key = group.map((p) => p.id).join(',');
-      if (seenGroups.contains(key.hashCode)) continue;
-      seenGroups.add(key.hashCode);
+      // Una torre válida puede avanzar junta o desacoplarse moviendo
+      // cualquiera de sus dos integrantes por separado.
+      final candidateGroups = group.length == 2
+          ? <List<Piece>>[group, [piece]]
+          : <List<Piece>>[group];
+      for (final candidate in candidateGroups) {
+        final key = candidate.map((p) => p.id).toList()..sort();
+        final keyText = key.join(',');
+        if (!seenGroups.add(keyText)) continue;
 
-      final stepsSet = <int>{};
-      for (final d in dice) {
-        stepsSet.add(d);
-      }
-      if (kind == MoveKind.move && dice.length == 2) {
-        stepsSet.add(dice[0] + dice[1]);
-      }
-      for (final steps in stepsSet.toList()..sort()) {
-        final target = piece.progress + steps;
-        if (target > finishProgress) continue;
-        if (_pathBlockedByTower(player, piece.progress, steps)) continue;
-        if (!_destinationOk(player, target)) continue;
-        final captured = _captureAt(player, target);
-        moves.add(Move(
-          pieceIds: group.map((p) => p.id).toList(),
-          kind: kind,
-          steps: steps,
-          targetProgress: target,
-          capturedPlayerIndex: captured?.playerIndex,
-          capturedPieceId: captured?.id,
-          captureConsumesBothDice: captured != null && kind == MoveKind.move &&
-              dice.length == 2 && steps == dice[0] + dice[1],
-        ));
+        final stepsSet = <int>{...dice};
+        if (kind == MoveKind.move && dice.length == 2) {
+          stepsSet.add(dice[0] + dice[1]);
+        }
+        for (final steps in stepsSet.toList()..sort()) {
+          final target = piece.progress + steps;
+          if (target > finishProgress) continue;
+          if (_pathBlockedByTower(player, piece.progress, steps)) continue;
+          if (!_destinationOk(player, target)) continue;
+          // Una torre de dos no puede aterrizar sobre otra ficha propia:
+          // eso produciría una pila ilegal de tres.
+          if (candidate.length == 2 &&
+              target < finishProgress &&
+              piecesAt(player, target).isNotEmpty) {
+            continue;
+          }
+          final captured = _captureAt(player, target);
+          moves.add(Move(
+            pieceIds: candidate.map((p) => p.id).toList(),
+            kind: kind,
+            steps: steps,
+            targetProgress: target,
+            capturedPlayerIndex: captured?.playerIndex,
+            capturedPieceId: captured?.id,
+            captureConsumesBothDice: captured != null && kind == MoveKind.move &&
+                dice.length == 2 && steps == dice[0] + dice[1],
+          ));
+        }
       }
     }
     return moves;
