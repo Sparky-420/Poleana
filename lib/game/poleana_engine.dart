@@ -309,6 +309,16 @@ class PoleanaGame {
     if (isGameOver) return [];
     final player = currentPlayer;
 
+    // Bonus +10 pendiente: se resuelve antes de aplicar la restricción
+    // de salida de cárcel al lanzamiento original. El premio es una acción
+    // independiente y puede jugarse aunque queden otras fichas encarceladas.
+    if (pendingBonus > 0) {
+      final bonus = _normalMoves(player, [pendingBonus], MoveKind.bonus);
+      if (bonus.isNotEmpty) return bonus;
+      // Sin jugada de bonus posible: se pierde el bonus.
+      pendingBonus = 0;
+    }
+
     // Regla obligatoria: mientras haya fichas en la cárcel, este tiro
     // solo puede utilizarse para sacar una. No se permite comer ni avanzar
     // con otras fichas; si la combinación no permite salir, se anula el turno.
@@ -360,14 +370,6 @@ class PoleanaGame {
         }
       }
       return exits;
-    }
-
-    // Bonus +10 pendiente: solo jugadas de bonus con una ficha.
-    if (pendingBonus > 0) {
-      final bonus = _normalMoves(player, [pendingBonus], MoveKind.bonus);
-      if (bonus.isNotEmpty) return bonus;
-      // Sin jugada de bonus posible: se pierde el bonus.
-      pendingBonus = 0;
     }
 
     if (remainingDice.isEmpty) return [];
