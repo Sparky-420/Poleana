@@ -1,22 +1,114 @@
 import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import '../board3d/board_protocol.dart';
 import '../game/poleana_engine.dart';
-import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
 import '../widgets/board_widget.dart';
 import 'game_screen.dart';
 
-class RulesScreen extends StatelessWidget {
+class RulesScreen extends StatefulWidget {
   const RulesScreen({super.key});
+
+  @override
+  State<RulesScreen> createState() => _RulesScreenState();
+}
+
+class _RulesScreenState extends State<RulesScreen> {
+  late final WebViewController _controller;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF140D09))
+      ..setNavigationDelegate(NavigationDelegate(
+        onPageFinished: (_) {
+          if (mounted) setState(() => _loading = false);
+        },
+        onWebResourceError: (error) {
+          if (mounted && error.isForMainFrame == true) {
+            setState(() {
+              _loading = false;
+              _error = error.description;
+            });
+          }
+        },
+      ))
+      ..loadFlutterAsset('assets/guide/lecumberri.html');
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Cómo se juega')),
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
-        child: Text(rulesText,
-            style: TextStyle(fontSize: 16, height: 1.55, color: Wood.ink)),
+      appBar: AppBar(
+        title: const Text('Reglamento de Lecumberri'),
+        actions: [
+          IconButton(
+            tooltip: 'Recargar manual',
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              setState(() {
+                _loading = true;
+                _error = null;
+              });
+              _controller.reload();
+            },
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_loading)
+            const ColoredBox(
+              color: Color(0xFF140D09),
+              child: Center(
+                child: CircularProgressIndicator(color: Wood.gold),
+              ),
+            ),
+          if (_error != null)
+            ColoredBox(
+              color: const Color(0xFF140D09),
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.menu_book_outlined,
+                          color: Wood.gold, size: 42),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'No se pudo abrir el manual ilustrado.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            color: Wood.ink, fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(_error!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Wood.muted)),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          setState(() {
+                            _loading = true;
+                            _error = null;
+                          });
+                          _controller.reload();
+                        },
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -130,7 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   context,
                   MaterialPageRoute(builder: (_) => const RulesScreen()),
                 ),
-                child: const Text('Cómo se juega'),
+                child: const Text('Reglamento ilustrado · 100 situaciones'),
               ),
               const SizedBox(height: 16),
               const Text(
