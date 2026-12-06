@@ -268,13 +268,42 @@ void main() {
     expect(g.winnerIndex, 0);
   });
 
-  test('si hay fichas en cárcel no se puede comer ni avanzar con otras', () {
+  test('si no hay salida de cárcel posible, puede capturar o mover fichas activas', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
     g.setPieceProgressForTest(0, 1, -1); // Aún queda una ficha en cárcel.
-    g.setPieceProgressForTest(1, 0, 53); // Rojo podría comer en la 8.
+    g.setPieceProgressForTest(1, 0, 53); // Rojo puede capturar en la 8.
     g.setDiceForTest(1, 2); // No permite salida de cárcel.
-    expect(g.legalMoves(), isEmpty);
+    final moves = g.legalMoves();
+    expect(moves, isNotEmpty);
+    expect(moves.every((m) => m.isCapture), isTrue);
+    expect(moves.every((m) => m.pieceIds.every((id) => id != 1)), isTrue);
+  });
+
+  test('una tirada sin salida de cárcel permite mover fichas que ya están fuera', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setPieceProgressForTest(0, 1, -1);
+    g.setDiceForTest(5, 4); // No es una combinación de salida.
+    final moves = g.legalMoves();
+    expect(moves, isNotEmpty);
+    expect(moves.every((m) => m.kind == MoveKind.move), isTrue);
+    expect(moves.any((m) => m.pieceIds.contains(0)), isTrue);
+  });
+
+  test('el segundo dado sigue disponible aunque quede una ficha en cárcel', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setPieceProgressForTest(0, 1, -1);
+    g.setDiceForTest(1, 2);
+    final firstMove = g.legalMoves().firstWhere(
+      (m) => m.pieceIds.contains(0) && m.steps == 1,
+    );
+    g.applyMove(firstMove);
+    expect(g.currentPlayerIndex, 0);
+    expect(g.remainingDice, [2]);
+    expect(g.legalMoves(), isNotEmpty);
+    expect(g.legalMoves().every((m) => m.kind == MoveKind.move), isTrue);
   });
 
   test('si la salida de cárcel es posible tiene prioridad sobre comer', () {

@@ -49,12 +49,14 @@ REGLAS DE LA CASA — POLEANA v1
   con un dado o con la suma.
 
 • Prioridad obligatoria de jugada:
-  - Si tienes fichas en la cárcel, primero debes resolver una salida
-    legal con la tirada. No puedes capturar ni avanzar otras fichas
-    con ese lanzamiento.
-  - Cuando ya no tienes fichas en la cárcel, primero debes golpear
-    (comer). Si no hay captura legal, puedes sacar fichas si existe
-    una salida válida; después avanzas las fichas del tablero.
+  - Prioridad obligatoria: SACAR → PEGAR → MOVER. Si la tirada
+    permite una salida legal de la cárcel, esa salida se resuelve primero.
+  - Si la tirada no permite sacar una ficha, puedes usarla para golpear
+    (comer) o mover fichas que ya están en el tablero, aunque todavía
+    queden otras en la cárcel.
+  - Después de cada acción se recalculan los dados disponibles y las
+    jugadas legales; con los dados restantes se vuelve a aplicar la
+    prioridad PEGAR → MOVER.
   - El premio +10 de una captura se juega como acción independiente,
     incluso si quedan fichas en la cárcel.
 
