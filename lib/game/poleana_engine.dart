@@ -319,12 +319,13 @@ class PoleanaGame {
       pendingBonus = 0;
     }
 
-    // Regla obligatoria: mientras haya fichas en la cárcel, este tiro
-    // solo puede utilizarse para sacar una. No se permite comer ni avanzar
-    // con otras fichas; si la combinación no permite salir, se anula el turno.
+    // Prioridad: SACAR -> PEGAR -> MOVER.
+    // Si la tirada completa permite una salida legal, esa salida va primero
+    // y consume la combinación correspondiente. Si no hay salida posible,
+    // las fichas que ya están en el tablero sí pueden usar los dados:
+    // primero se buscarán capturas y después movimientos normales.
     final jailed = player.pieces.where((p) => p.inJail).toList();
-    if (jailed.isNotEmpty) {
-      if (remainingDice.length != 2) return [];
+    if (jailed.isNotEmpty && remainingDice.length == 2) {
       final d1 = remainingDice[0];
       final d2 = remainingDice[1];
       final exits = <Move>[];
@@ -369,7 +370,7 @@ class PoleanaGame {
           ));
         }
       }
-      return exits;
+      if (exits.isNotEmpty) return exits;
     }
 
     if (remainingDice.isEmpty) return [];
