@@ -117,9 +117,9 @@
 <div class="facts"><div><b>Situación</b><p>Una acción consumió un dado y queda otro disponible.</p></div><div><b>Jugada</b><p>Recalcular y usar solo el dado restante.</p></div><div><b>Resultado</b><p>No se reutiliza el dado consumido.</p></div></div>
 </article><article class="case" id="caso-20" data-group="02 · ORDEN SACAR → PEGAR → MOVER">
 <div class="case-head"><span class="num">020</span><span class="tag">02 · ORDEN SACAR → PEGAR → MOVER</span></div>
-<h3>Secuencia completa</h3>
+<h3>Secuencia de turnos separados</h3>
 <div class="scene"><svg viewBox="0 0 300 130" role="img" aria-label="Diagrama ilustrativo del caso 20"><defs><linearGradient id="wood19" x2="0" y2="1"><stop stop-color="#704326"/><stop offset="1" stop-color="#3b2416"/></linearGradient></defs><rect x="3" y="3" width="294" height="124" rx="13" fill="url(#wood19)" stroke="#bd9452"/><path d="M14 113 H286" stroke="#d0a766" stroke-width="3"/><path d="M14 119 H286" stroke="#8b6033" stroke-width="1"/><g transform="translate(218,14)"><rect width="27" height="27" rx="5" fill="#fff8e9" stroke="#8c6a3c"/><text x="13.5" y="18" text-anchor="middle" fill="#302117" font-size="14" font-weight="bold">2</text></g><g transform="translate(250,14)"><rect width="27" height="27" rx="5" fill="#fff8e9" stroke="#8c6a3c"/><text x="13.5" y="18" text-anchor="middle" fill="#302117" font-size="14" font-weight="bold">5</text></g><rect x="32" y="40" width="236" height="58" rx="10" fill="#2e1d13" stroke="#b68b4a"/><text x="150" y="62" fill="#f4dfb5" text-anchor="middle" font-size="12" font-weight="bold">PEGAR → MOVER</text><text x="150" y="81" fill="#d8bd88" text-anchor="middle" font-size="10">REVISAR JUGADA LEGAL</text><text x="16" y="18" fill="#e7c88e" font-size="8">POLEANA · LECUMBERRI</text></svg></div>
-<div class="facts"><div><b>Situación</b><p>La tirada permite salida, captura y movimiento posterior.</p></div><div><b>Jugada</b><p>Sacar, luego pegar, finalmente mover.</p></div><div><b>Resultado</b><p>Esta es la jerarquía de Lecumberri.</p></div></div>
+<div class="facts"><div><b>Situación</b><p>En turnos distintos, una tirada permite salir de cárcel; después, con otra tirada y sin fichas encarceladas, puede haber captura y movimiento.</p></div><div><b>Jugada</b><p>En una tirada con fichas encarceladas, resolver la salida. En una tirada posterior, sin fichas encarceladas, aplicar captura antes de movimiento.</p></div><div><b>Resultado</b><p>No se combinan salida, captura y avance normal en un mismo lanzamiento si la salida consume ambos dados.</p></div></div>
 </article></div></section><section class="chapter"><h2 class="group-title">03 · CAPTURAS Y +10</h2><div class="grid"><article class="case" id="caso-21" data-group="03 · CAPTURAS Y +10">
 <div class="case-head"><span class="num">021</span><span class="tag">03 · CAPTURAS Y +10</span></div>
 <h3>Captura con suma total</h3>
@@ -524,5 +524,24 @@
 <div class="note"><strong>Nota de versión:</strong> este manual documenta las reglas de Lecumberri confirmadas en la conversación. No sustituye la validación final de la geometría del tablero, sus conexiones ni los casos especiales que dependan de una casilla concreta. Tampoco certifica que el motor actual ya implemente todas estas reglas.</div></main><footer class="footer">POLEANA · LECUMBERRI · Manual ilustrado integrado en la aplicación</footer>
 <script>
 const q=document.getElementById('q'),f=document.getElementById('filter'),count=document.getElementById('count');
+const dieWords=[['cero',0],['uno',1],['una',1],['dos',2],['tres',3],['cuatro',4],['cinco',5],['seis',6],['siete',7],['ocho',8],['nueve',9],['diez',10]];
+function scenarioDice(card){
+ const text=card.innerText.toLowerCase();
+ const situation=(card.querySelector('.facts div p')?.innerText||'').toLowerCase();
+ const source=situation+' '+text;
+ const pairPatterns=[
+  [/cinco y uno/,5,1],[/cuatro y dos/,4,2],[/doble tres/,3,3],
+  [/seis y tres/,6,3],[/doble seis/,6,6],[/doble cinco/,5,5],
+  [/doble cuatro/,4,4],[/doble dos/,2,2],[/doble uno/,1,1],
+  [/tres y cuatro/,3,4],[/seis y dos/,6,2],[/cinco y dos/,5,2]
+ ];
+ for(const [pattern,a,b] of pairPatterns){if(pattern.test(source))return [a,b]}
+ return null;
+}
+document.querySelectorAll('.case').forEach(card=>{
+ const labels=card.querySelectorAll('.scene svg g text');
+ const dice=scenarioDice(card);
+ if(labels.length>=2){labels[0].textContent=dice?dice[0]:'—';labels[1].textContent=dice?dice[1]:'—';}
+});
 function apply(){let n=0;document.querySelectorAll('.case').forEach(card=>{const ok=(card.innerText.toLowerCase().includes(q.value.toLowerCase()))&&(!f.value||card.dataset.group===f.value);card.style.display=ok?'':'none';if(ok)n++});document.querySelectorAll('.chapter').forEach(ch=>{ch.style.display=[...ch.querySelectorAll('.case')].some(c=>c.style.display!=='none')?'':'none'});count.textContent=n+' situaciones'}q.addEventListener('input',apply);f.addEventListener('change',apply);
 </script></body></html>
