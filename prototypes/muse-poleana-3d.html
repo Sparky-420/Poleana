@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Poleana</title>
+    <style>
+      :root{
+        --ink:#f4ead6;
+        --muted:#cdbb9a;
+        --panel:#231812;
+        --panel2:#2d1f14;
+        --line:rgba(255,235,200,.14);
+        --amber:#e8a33d;
+        --amber2:#c97e1c;
+        --gold:#d8b25c;
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; overflow-x:hidden; }
+      body{
+        font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+        color:var(--ink);
+        background:
+          radial-gradient(1100px 700px at 50% -12%, rgba(122,72,32,.55), rgba(0,0,0,0) 60%),
+          repeating-linear-gradient(93deg, #251710 0 110px, #20130b 110px 220px, #281a10 220px 330px),
+          #170e07;
+        min-height:100vh;
+        -webkit-tap-highlight-color:transparent;
+      }
+      .grain{
+        position:fixed; inset:0; pointer-events:none; z-index:40; opacity:.5; mix-blend-mode:soft-light;
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+      }
+      .vignette{
+        position:fixed; inset:0; pointer-events:none; z-index:39;
+        background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(0,0,0,.6) 100%);
+      }
+      .wrap{ max-width:600px; margin:0 auto; padding:14px 12px 34px; position:relative; z-index:1; }
+      button{ font:inherit; color:inherit; touch-action:manipulation; }
+      button, [role="button"], select, summary, label.switch{ min-height:2.75rem; }
+
+      /* ---------- Setup ---------- */
+      .card{
+        background:linear-gradient(180deg, rgba(52,34,20,.96), rgba(35,24,18,.97));
+        border:1px solid var(--line);
+        border-radius:16px;
+        padding:20px 18px 22px;
+        box-shadow:0 18px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,235,200,.08);
+      }
+      .card h1{ margin:0 0 4px; font-size:2rem; letter-spacing:.04em; font-weight:800; }
+      .card .sub{ margin:0 0 18px; color:var(--muted); font-size:.95rem; line-height:1.45; }
+      .field{ margin:0 0 16px; }
+      .field > span{ display:block; font-size:.78rem; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); margin-bottom:8px; font-weight:700; }
+      .seg{ display:flex; gap:8px; flex-wrap:wrap; }
+      .seg button{
+        flex:1 1 auto; padding:10px 12px; border-radius:10px; cursor:pointer;
+        background:#1a110a; border:1px solid var(--line); color:var(--ink); font-weight:600;
+      }
+      .seg button.on{ background:linear-gradient(180deg,var(--amber),var(--amber2)); color:#241503; border-color:transparent; }
+      .colors{ display:flex; gap:10px; flex-wrap:wrap; }
+      .colorPick{
+        display:flex; flex-direction:column; align-items:center; gap:6px;
+        background:#1a110a; border:1px solid var(--line); border-radius:12px;
+        padding:10px 12px; cursor:pointer; min-width:70px; color:var(--ink); font-weight:600; font-size:.85rem;
+      }
+      .colorPick .cdot{ font-size:26px; line-height:1.2; letter-spacing:2px; }
+      .colorPick .cdot .bw{ color:#14100b; background:radial-gradient(circle at 32% 26%, #ffffff 0%, #fbf3da 30%, #ecdcb2 62%, #c9ab74 88%, #a8894f 100%); border:1.5px solid #17110a; border-radius:50%; width:34px; height:34px; display:inline-grid; place-items:center; box-shadow:0 3px 0 #7d6535, 0 6px 8px rgba(0,0,0,.55), inset 0 2px 3px rgba(255,255,255,.95), inset 0 -4px 6px rgba(101,74,28,.45); text-shadow:0 -1px 0 rgba(255,255,255,.9), 0 1px 0 rgba(255,255,255,.4), 0 2px 2px rgba(60,42,10,.5); transform:translateY(-2px); }
+      .colorPick .cdot .bb{ color:#fdf8ec; background:radial-gradient(circle at 32% 26%, #8a8172 0%, #4c4438 32%, #211c16 64%, #070605 100%); border:1.5px solid #17110a; border-radius:50%; width:34px; height:34px; display:inline-grid; place-items:center; box-shadow:0 3px 0 #000000, 0 6px 8px rgba(0,0,0,.6), inset 0 2px 3px rgba(255,255,255,.5), inset 0 -4px 6px rgba(0,0,0,.75); text-shadow:0 -1px 0 rgba(255,255,255,.35), 0 1px 0 rgba(0,0,0,.95), 0 2px 2px rgba(0,0,0,.75); transform:translateY(-2px); }
+      .colorPick.on{ border-color:var(--gold); box-shadow:0 0 0 2px rgba(216,178,92,.45); }
+      label.switch{
+        display:flex; align-items:center; gap:12px; cursor:pointer;
+        background:#1a110a; border:1px solid var(--line); border-radius:12px; padding:10px 12px;
+      }
+      label.switch input{ width:22px; height:22px; accent-color:var(--amber); flex:none; }
+      label.switch .t{ font-weight:600; }
+      label.switch .d{ display:block; font-weight:400; font-size:.82rem; color:var(--muted); margin-top:2px; line-height:1.35; }
+      .startBtn{
+        width:100%; margin-top:6px; padding:14px; border:none; border-radius:12px; cursor:pointer;
+        background:linear-gradient(180deg,var(--amber),var(--amber2)); color:#241503;
+        font-size:1.08rem; font-weight:800; letter-spacing:.02em;
+        box-shadow:0 8px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.4);
+      }
+      .startBtn:active{ transform:translateY(1px); }
+
+      /* ---------- Game chrome ---------- */
+      .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+      .turnBanner{ display:flex; align-items:center; gap:9px; font-weight:800; font-size:1.06rem; }
+      .turnBanner .tdot{ width:30px; height:30px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:19px; line-height:1; background:radial-gradient(circle at 32% 26%, #ffffff 0%, #fbf3da 30%, #ecdcb2 62%, #c9ab74 88%, #a8894f 100%); color:#14100b; border:2px solid #17110a; box-shadow:0 3px 0 #7d6535, 0 6px 8px rgba(0,0,0,.55), inset 0 2px 3px rgba(255,255,255,.95), inset 0 -4px 6px rgba(101,74,28,.45); text-shadow:0 -1px 0 rgba(255,255,255,.9), 0 2px 2px rgba(60,42,10,.5); transform:translateY(-2px); }
+      .turnBanner .who{ color:var(--muted); font-weight:600; font-size:.85rem; }
+      .topbtns{ display:flex; gap:6px; flex-wrap:wrap; }
+      .ghost{
+        background:rgba(26,17,10,.85); border:1px solid var(--line); color:var(--ink);
+        border-radius:9px; padding:8px 11px; cursor:pointer; font-weight:600; font-size:.86rem;
+      }
+      .ghost:active{ background:#2d1f14; }
+      .scoreRow{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+      .score{
+        display:flex; align-items:center; gap:6px; font-size:.8rem; font-weight:600;
+        background:rgba(26,17,10,.75); border:1px solid var(--line); border-radius:999px; padding:5px 10px; color:var(--muted);
+      }
+      .score .sdot{ width:20px; height:20px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:13px; line-height:1; background:radial-gradient(circle at 32% 26%, #ffffff 0%, #fbf3da 32%, #ecdcb2 64%, #c9ab74 90%, #a8894f 100%); color:#14100b; border:1.5px solid #17110a; box-shadow:0 2px 0 #7d6535, 0 4px 6px rgba(0,0,0,.5), inset 0 1px 2px rgba(255,255,255,.95), inset 0 -3px 4px rgba(101,74,28,.45); text-shadow:0 -1px 0 rgba(255,255,255,.9), 0 1px 1px rgba(60,42,10,.5); transform:translateY(-1px); }
+      .score.turn{ color:var(--ink); border-color:var(--gold); box-shadow:0 0 0 1px rgba(216,178,92,.5); }
+
+      /* ---------- Board ---------- */
+      .boardWrap{
+        background:linear-gradient(145deg,#5f4125,#3a2613 55%,#4e3419);
+        padding:9px; border-radius:18px;
+        box-shadow:0 22px 48px rgba(0,0,0,.6), inset 0 2px 3px rgba(255,225,170,.35), inset 0 -3px 6px rgba(0,0,0,.5);
+      }
+      .boardInner{
+        position:relative; border-radius:10px; overflow:hidden;
+        box-shadow:inset 0 0 0 2px rgba(40,26,12,.6), inset 0 0 34px rgba(90,60,20,.35);
+        aspect-ratio:1/1; background:#e8d3a0;
+      }
+      .boardInner svg{ display:block; width:100%; height:100%; }
+      #pieces{ position:absolute; inset:0; }
+      .piece{
+        position:absolute; width:8.6%; aspect-ratio:1/1; transform:translate(-50%,-50%);
+        display:grid; place-items:center; cursor:default; z-index:3;
+        transition:left .13s ease, top .13s ease;
+        touch-action:manipulation;
+        perspective:120px;
+      }
+      /* Sombra de contacto sobre el tablero: la ficha ya no va pegada, va parada */
+      .piece::before{
+        content:""; position:absolute; left:10%; right:6%; bottom:-1%;
+        height:26%; border-radius:50%; pointer-events:none;
+        background:radial-gradient(ellipse at center, rgba(20,10,2,.62) 0%, rgba(20,10,2,.34) 52%, rgba(20,10,2,0) 72%);
+        filter:blur(1.2px); transform:scaleY(.62) translateY(30%);
+      }
+      .piece .chess{
+        position:relative; width:88%; height:88%; border-radius:50%;
+        display:grid; place-items:center; line-height:1;
+        font-size:min(6.4vw,31px);
+        border:2px solid #17110a;
+        pointer-events:none; user-select:none;
+        transform:translateY(-9%) rotateX(10deg);
+        transform-style:preserve-3d;
+        filter:drop-shadow(0 1px 0 rgba(255,255,255,.22));
+      }
+      /* Brillo especular: luz que entra por arriba a la izquierda */
+      .piece .chess::before{
+        content:""; position:absolute; top:6%; left:11%; width:46%; height:30%;
+        border-radius:50%; pointer-events:none; transform:rotate(-20deg);
+        background:radial-gradient(ellipse at center, rgba(255,255,255,.85) 0%, rgba(255,255,255,.28) 46%, rgba(255,255,255,0) 72%);
+      }
+      /* Aro de la base torneada, abajo de la ficha */
+      .piece .chess::after{
+        content:""; position:absolute; left:6%; right:6%; bottom:5%; height:26%;
+        border-radius:50%; pointer-events:none;
+        border-bottom:2.5px solid rgba(20,12,4,.38);
+        box-shadow:inset 0 -5px 6px rgba(20,12,4,.28), 0 2px 2px rgba(255,255,255,.18);
+        background:radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.16) 0%, rgba(0,0,0,0) 68%);
+      }
+      .piece .chess.w{
+        background:
+          radial-gradient(circle at 32% 24%, #ffffff 0%, #fdf6de 26%, #f0dfb4 52%, #dec491 74%, #bfa065 90%, #a18147 100%);
+        color:#171208;
+        box-shadow:
+          0 5px 0 #8a6d38,
+          0 7px 0 rgba(23,17,10,.9),
+          0 11px 12px rgba(20,10,2,.55),
+          inset 0 3px 5px rgba(255,255,255,.98),
+          inset 0 -7px 9px rgba(101,74,28,.52),
+          inset 4px 0 7px rgba(255,255,255,.5),
+          inset -5px 0 8px rgba(101,74,28,.35);
+        text-shadow:
+          0 -1px 0 rgba(255,255,255,.95),
+          0 1px 0 rgba(255,255,255,.45),
+          0 2px 0 rgba(146,116,62,.55),
+          0 3px 1px rgba(90,65,20,.5),
+          0 4px 4px rgba(0,0,0,.42);
+      }
+      .piece .chess.b{
+        background:
+          radial-gradient(circle at 32% 24%, #9a9081 0%, #5d5546 28%, #322b21 54%, #1b1712 76%, #060504 100%);
+        color:#fdf6dd;
+        box-shadow:
+          0 5px 0 #000000,
+          0 7px 0 rgba(23,17,10,.95),
+          0 11px 12px rgba(20,10,2,.62),
+          inset 0 3px 5px rgba(255,255,255,.55),
+          inset 0 -7px 9px rgba(0,0,0,.82),
+          inset 4px 0 7px rgba(255,255,255,.28),
+          inset -5px 0 8px rgba(0,0,0,.6);
+        text-shadow:
+          0 -1px 0 rgba(255,255,255,.45),
+          0 1px 0 rgba(0,0,0,.98),
+          0 2px 0 rgba(0,0,0,.85),
+          0 3px 1px rgba(0,0,0,.8),
+          0 4px 4px rgba(0,0,0,.65),
+          0 0 3px rgba(0,0,0,.55);
+      }
+      .piece.can{ cursor:pointer; z-index:5; }
+      .piece.can .chess{ animation:pulse 1s ease-in-out infinite; }
+      .piece.sel .chess{ outline:3px solid var(--gold); outline-offset:1px; animation:none; transform:translateY(-16%) rotateX(10deg) scale(1.07); }
+      @keyframes pulse{
+        0%,100%{ transform:translateY(-9%) rotateX(10deg); filter:drop-shadow(0 0 0 rgba(255,214,120,0)) brightness(1); }
+        50%{ transform:translateY(-17%) rotateX(10deg) scale(1.05); filter:drop-shadow(0 0 7px rgba(255,214,120,.85)) brightness(1.07); }
+      }
+      .marker{
+        position:absolute; width:6.4%; aspect-ratio:1/1; transform:translate(-50%,-50%);
+        border-radius:50%; border:3px solid rgba(255,220,130,.95); background:rgba(255,220,130,.22);
+        z-index:4; cursor:pointer; animation:pulse2 .9s ease-in-out infinite; touch-action:manipulation;
+      }
+      @keyframes pulse2{ 0%,100%{ transform:translate(-50%,-50%) scale(1);} 50%{ transform:translate(-50%,-50%) scale(1.18);} }
+      #winOverlay{
+        position:absolute; inset:0; z-index:8; display:flex; flex-direction:column; gap:12px;
+        align-items:center; justify-content:center; text-align:center; padding:20px;
+        background:rgba(12,7,3,.82); backdrop-filter:blur(2px);
+      }
+      #winOverlay[hidden]{ display:none; }
+      #winOverlay .winTitle{ font-size:1.7rem; font-weight:800; }
+      #winOverlay .winDot{ width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:40px; line-height:1; background:radial-gradient(circle at 32% 24%, #ffffff 0%, #fdf6de 26%, #f0dfb4 52%, #dec491 74%, #bfa065 90%, #a18147 100%); color:#14100b; border:2px solid #17110a; box-shadow:0 6px 0 #8a6d38, 0 9px 0 rgba(23,17,10,.9), 0 16px 20px rgba(0,0,0,.65), inset 0 3px 5px rgba(255,255,255,.98), inset 0 -8px 10px rgba(101,74,28,.52); text-shadow:0 -1px 0 rgba(255,255,255,.95), 0 2px 0 rgba(146,116,62,.55), 0 3px 1px rgba(90,65,20,.5), 0 4px 4px rgba(0,0,0,.42); transform:translateY(-4px); }
+
+      /* ---------- Panel ---------- */
+      .panel{
+        margin-top:12px; background:linear-gradient(180deg, rgba(52,34,20,.95), rgba(35,24,18,.96));
+        border:1px solid var(--line); border-radius:14px; padding:13px 13px 15px;
+        box-shadow:0 14px 34px rgba(0,0,0,.45);
+      }
+      .diceRow{ display:flex; align-items:center; gap:12px; }
+      .die{
+        width:56px; height:56px; flex:none; border-radius:12px; padding:8px;
+        background:linear-gradient(145deg,#fffdf6,#e9e0cb);
+        box-shadow:0 5px 12px rgba(0,0,0,.5), inset 0 -3px 6px rgba(0,0,0,.12);
+        display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+      }
+      .die .pip{ width:10px; height:10px; border-radius:50%; background:#2a2019; place-self:center; visibility:hidden; }
+      .die .pip.on{ visibility:visible; }
+      .die.used{ opacity:.32; filter:grayscale(.5); }
+      .die.rolling{ animation:shake .12s linear infinite; }
+      @keyframes shake{ 0%{ transform:rotate(-5deg) translateY(0);} 50%{ transform:rotate(5deg) translateY(-3px);} 100%{ transform:rotate(-4deg) translateY(1px);} }
+      .diceInfo{ flex:1 1 auto; min-width:0; }
+      .diceInfo .sum{ font-weight:800; font-size:1rem; }
+      .diceInfo .left{ color:var(--muted); font-size:.84rem; margin-top:3px; line-height:1.4; }
+      .left .tok{
+        display:inline-block; background:#170e07; border:1px solid var(--line); border-radius:999px;
+        padding:1px 8px; margin:1px 2px 1px 0; color:var(--ink); font-weight:700; font-size:.78rem;
+      }
+      .left .tok.bonus{ border-color:var(--gold); color:var(--gold); }
+      #btnRoll{
+        flex:none; border:none; cursor:pointer; border-radius:12px; padding:14px 18px;
+        background:linear-gradient(180deg,var(--amber),var(--amber2)); color:#241503;
+        font-weight:800; font-size:1.02rem; box-shadow:0 8px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.4);
+      }
+      #btnRoll:disabled{ opacity:.38; box-shadow:none; cursor:default; }
+      #btnRoll:active:not(:disabled){ transform:translateY(1px); }
+      .chips{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+      .chips:empty{ margin-top:0; }
+      .chip{
+        border:1px solid rgba(232,163,61,.65); background:#1a110a; color:var(--ink);
+        padding:10px 14px; border-radius:999px; cursor:pointer; font-weight:700; font-size:.9rem;
+      }
+      .chip small{ color:var(--gold); font-weight:700; }
+      .chip.police{ border-color:#8fd0ff; }
+      .chip.police small{ color:#8fd0ff; }
+      .hint{ margin-top:10px; font-size:.92rem; color:var(--ink); min-height:1.25em; }
+      .hint:empty{ margin-top:0; min-height:0; }
+      .log{
+        list-style:none; margin:12px 0 0; padding:10px 12px; max-height:132px; overflow-y:auto;
+        background:rgba(15,9,4,.55); border:1px solid var(--line); border-radius:10px;
+        font-size:.84rem; line-height:1.5; color:var(--muted);
+      }
+      .log li b{ color:var(--ink); }
+      .log li:first-child{ color:var(--ink); }
+
+      /* ---------- Rules modal ---------- */
+      #rulesModal{
+        position:fixed; inset:0; z-index:50; background:rgba(8,4,2,.78);
+        display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:18px 12px;
+      }
+      #rulesModal[hidden]{ display:none; }
+      .rulesCard{
+        max-width:560px; width:100%; background:linear-gradient(180deg,#2e2013,#211610);
+        border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:0 24px 60px rgba(0,0,0,.7);
+      }
+      .rulesCard h2{ margin:0 0 6px; font-size:1.3rem; }
+      .rulesCard h3{ margin:16px 0 4px; font-size:.95rem; color:var(--gold); letter-spacing:.04em; }
+      .rulesCard p, .rulesCard li{ font-size:.9rem; line-height:1.5; color:#e8dcc4; }
+      .rulesCard ul{ margin:4px 0 0; padding-left:18px; }
+      .rulesCard .closeRow{ margin-top:18px; text-align:right; }
+      @media (prefers-reduced-motion: reduce){
+        .piece{ transition:none; }
+        .piece.can .chess, .marker, .die.rolling{ animation:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="vignette"></div>
+    <div class="grain"></div>
+    <main class="wrap">
+
+      <!-- ============ SETUP ============ -->
+      <section id="setup" class="card">
+        <h1>Poleana</h1>
+        <p class="sub">Poleana con piezas de ajedrez en 3D, como el tablero de madera: cada jugador es una pieza —peón, torre, alfil o caballo— y juega con sus 4 fichas en relieve, 2 blancas y 2 negras. Da la vuelta completa al circuito, sube la escalera en zigzag de tu esquina, cruza la zona segura 1 a 7 que va por encima de tu cárcel y mete todas en la meta del centro. No es ajedrez: solo se usan sus piezas.</p>
+
+        <div class="field">
+          <span>Modo de juego</span>
+          <div class="seg" id="segMode">
+            <button type="button" data-v="cpu" class="on">Contra la computadora</button>
+            <button type="button" data-v="local">Local · mismo dispositivo</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span>Número de jugadores</span>
+          <div class="seg" id="segCount">
+            <button type="button" data-v="2">2</button>
+            <button type="button" data-v="3">3</button>
+            <button type="button" data-v="4" class="on">4</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span id="colorLabel">Tu pieza</span>
+          <div class="colors" id="colorPick"></div>
+        </div>
+
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" id="optPolice" />
+            <span>
+              <span class="t">Policías</span>
+              <span class="d">Opcional y apagado por defecto. Un policía espera en tu casilla 3 marcada y puede comer a distancia usando un dado, sin moverse.</span>
+            </span>
+          </label>
+        </div>
+
+        <button type="button" class="startBtn" id="btnStart">Empezar partida</button>
+      </section>
+
+      <!-- ============ GAME ============ -->
+      <section id="game" hidden>
+        <div class="topbar">
+          <div class="turnBanner">
+            <span class="tdot" id="turnDot"></span>
+            <span id="turnText">Turno</span>
+            <span class="who" id="turnWho"></span>
+          </div>
+          <div class="topbtns">
+            <button type="button" class="ghost" id="btnSound">Sonido: sí</button>
+            <button type="button" class="ghost" id="btnRules">Reglas</button>
+            <button type="button" class="ghost" id="btnNew">Nueva partida</button>
+          </div>
+        </div>
+
+        <div class="scoreRow" id="scoreRow"></div>
+
+        <div class="boardWrap">
+          <div class="boardInner">
+            <svg id="boardSvg" viewBox="0 0 96 96" aria-label="Tablero de Poleana"></svg>
+            <div id="pieces"></div>
+            <div id="winOverlay" hidden>
+              <div class="winDot" id="winDot"></div>
+              <div class="winTitle" id="winText">¡Ganan los Peones!</div>
+              <button type="button" class="ghost" id="btnAgain" style="padding:12px 18px;">Jugar otra vez</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="diceRow">
+            <div class="die" id="die1" aria-label="Dado 1"></div>
+            <div class="die" id="die2" aria-label="Dado 2"></div>
+            <div class="diceInfo">
+              <div class="sum" id="sumLabel">Sin tirar</div>
+              <div class="left" id="movesLeft"></div>
+            </div>
+            <button type="button" id="btnRoll">Tirar los dados</button>
+          </div>
+          <div class="chips" id="chips"></div>
+          <div class="hint" id="hint"></div>
+          <ul class="log" id="log"></ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ RULES ============ -->
+    <div id="rulesModal" hidden>
+      <div class="rulesCard">
+        <h2>Reglas de Poleana</h2>
+        <p>Tablero cuadrado con un circuito de 60 casillas (16 por lado, con las 4 esquinas compartidas). En sentido antihorario cada lado se lee igual: esquina <b>9</b> marcada de ese lado, 10, 11, 12, 13, 14, la casilla marcada de la <b>salida</b>, 1, 2, la casilla <b>3 marcada</b> —la casilla del policía—, 4, 5, 6, 7, 8 y la esquina <b>9</b> del siguiente lado. Las casillas marcadas van sombreadas en madera oscura; las demás son de madera clara y ninguna es segura, salvo tu propia salida; las casillas 1, 2 y 3 de cada lado van metidas un escalón hacia el centro. Cada jugador es una pieza de ajedrez —peón, torre, alfil o caballo— y tiene su cárcel: el área grande de su cuadrante, marcada con el dibujo de su pieza, con una barra sombreada pegada a su lado. Por encima de la cárcel, pegada al circuito, va su zona segura blanca del 1 al 7: la casilla 1 queda justo arriba de la casilla 14, el 2 justo arriba del 1, la corrida del 2 al 6 avanza una fila más adentro (el 6 queda arriba del 7) y la casilla 7 hace esquina de vuelta para quedar justo arriba de la casilla 4. En su esquina está su escalera en zigzag de 7 casillas. Al centro hay un hueco cuadrado con marco, como bandeja de dados: ahí está la meta. Esto es Poleana, no ajedrez: las piezas de ajedrez solo son las fichas; cada jugador juega con 4 de su pieza, 2 blancas y 2 negras.</p>
+
+        <h3>Salida de la cárcel</h3>
+        <ul>
+          <li>Tus 4 fichas —2 blancas y 2 negras de tu pieza— esperan en tu cárcel, el área grande marcada con tu pieza. Una ficha solo sale si la tirada <b>suma 6</b>, si sale <b>6+6</b> o si sale <b>6+3</b>.</li>
+          <li>La salida es la <b>casilla marcada que está entre el 14 y el 1</b> de tu lado. Con 6+6 pueden salir hasta dos fichas.</li>
+          <li>Con 6+3 la ficha entra directo en su <b>casilla 3 marcada</b>, la casilla del policía (tres pasos después de la salida); las demás salidas entran en la casilla de salida.</li>
+          <li>Un 6 acompañado de otro valor que no sea 3 <b>no</b> saca ficha.</li>
+          <li>Salir es obligatorio cuando se puede. Si en la casilla de entrada hay una sola ficha rival, salir la come; si hay un bloqueo rival, no se puede salir por ahí.</li>
+        </ul>
+
+        <h3>Movimiento y dobles</h3>
+        <ul>
+          <li>Se juega con dos dados: puedes usar la <b>suma</b> en una ficha o <b>cada dado por separado</b>, en la misma ficha o en dos distintas. Hay que jugar ambos dados cuando se pueda.</li>
+          <li>Con cualquier doble vuelves a tirar, pero <b>solo si jugaste la tirada completa</b>. Si el doble no tenía ninguna jugada, pierdes el turno.</li>
+          <li>Comer por sí solo no da tirada extra.</li>
+        </ul>
+
+        <h3>Comer y bono de +10</h3>
+        <ul>
+          <li>Si caes justo sobre una sola ficha rival en el circuito, la comes y vuelve a su cárcel.</li>
+          <li>Si con los dados, el bono o la policía existe una comida legal, <b>debes comer antes</b> que hacer otra jugada.</li>
+          <li>Cada comida da un <b>bono de +10</b> que se juega en el mismo turno, junto en una sola ficha: solo o sumado a un dado. No se parte ni se guarda.</li>
+          <li>Si con ese bono o con el dado que queda comes otra vez, ganas otro +10.</li>
+        </ul>
+
+        <h3>Seguras y bloqueos</h3>
+        <ul>
+          <li>La única casilla segura del circuito es <b>tu propia salida</b> (la casilla marcada entre el 14 y el 1): ahí no te pueden comer. Los rivales pueden pasar por ella si no hay bloqueo, pero no pueden terminar su movimiento ahí. La casilla 3 marcada no protege: es la casilla del policía, no una segura.</li>
+          <li>Dos fichas del mismo jugador en una casilla del circuito forman un <b>bloqueo</b>: nadie puede pasarlo, ni su dueño, y no se puede comer. En tu salida pueden juntarse más de dos fichas tuyas y también bloquean.</li>
+          <li>En el circuito caben como máximo dos fichas del mismo jugador por casilla, salvo en tu propia salida. Pasar sobre una sola ficha rival sí está permitido.</li>
+          <li>Un bloqueo rival en tu casilla de entrada impide salir; un bloqueo en la <b>esquina 9 de tu lado</b> impide entrar a la escalera mientras dure.</li>
+          <li>En las zonas protegidas (la escalera y la fila segura sobre la cárcel) no se come, no se puede pasar a otra ficha ni compartir casilla. La meta es la excepción: guarda las 4 fichas de su dueño.</li>
+        </ul>
+
+        <h3>Policías (opcional)</h3>
+        <ul>
+          <li>El policía espera en tu <b>casilla 3 marcada</b>. En tu turno puedes gastar el valor de un dado sin usar para comer una sola ficha rival que esté exactamente a esa distancia de tu casilla 3, hacia adelante o hacia atrás sobre el circuito. Ese dado cuenta como jugado.</li>
+          <li>El policía no se mueve, así que los bloqueos intermedios no importan. No come en zonas protegidas, ni en la salida propia del rival, ni contra bloqueos. No da +10 ni tirada extra, y usa un solo dado, nunca la suma.</li>
+        </ul>
+
+        <h3>Meta</h3>
+        <ul>
+          <li>Al completar la vuelta llegas a la <b>esquina 9 de tu lado</b>: de ahí subes tu <b>escalera en zigzag</b> (sus 7 casillas) y cruzas la <b>zona segura que va por encima de tu cárcel</b> (blanca, 1 a 7: la 1 arriba de la casilla 14 y la 7 haciendo esquina arriba de la casilla 4, empezando por el extremo más cercano a tu escalera) hasta el hueco del centro.</li>
+          <li>Para entrar a la meta se necesita el <b>número exacto</b>. Si un dado o la suma se pasa de la meta, esa jugada no vale: usa otro dado u otra ficha, y si no hay otra jugada, ese dado se pierde.</li>
+          <li>Gana el primer jugador que meta sus 4 fichas.</li>
+        </ul>
+
+        <div class="closeRow">
+          <button type="button" class="ghost" id="btnCloseRules" style="padding:11px 18px;">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================= Constantes =================
+         Circuito real de 60 casillas: 16 por lado menos las 4 esquinas compartidas.
+         Sentido antihorario. Cada lado se lee: 9 (esquina, del color de ese lado),
+         10, 11, 12, 13, 14, [color: la salida], 1, 2, 3 (de color: la casilla del
+         policía), 4, 5, 6, 7, 8, 9 (esquina siguiente). Las casillas 1, 2 y 3 van
+         metidas un escalón hacia el centro, como en el tablero de madera.
+         Orden de lados antihorario: abajo Azul, derecha Amarillo, arriba Rojo, izquierda Verde.
+         prog: -1 cárcel · 0..54 circuito (54 = esquina 9 propia) · 55..61 escalera zigzag ·
+               62..68 zona segura · 69 meta (hueco central) */
+      // Jugadores = piezas de ajedrez (no es ajedrez, es Poleana):
+      // Peones, Torres, Alfiles y Caballos. Cada jugador tiene 4 fichas:
+      // las ranuras 0 y 1 son blancas y las 2 y 3 son negras.
+      var COLORS = [
+        { name:"Peones",   singular:"Peón",   white:"\u2659", black:"\u265F", main:"#e8d3a0", dark:"#17110a", light:"#ffffff" },
+        { name:"Torres",   singular:"Torre",  white:"\u2656", black:"\u265C", main:"#e8d3a0", dark:"#17110a", light:"#ffffff" },
+        { name:"Alfiles",  singular:"Alfil",  white:"\u2657", black:"\u265D", main:"#e8d3a0", dark:"#17110a", light:"#ffffff" },
+        { name:"Caballos", singular:"Caballo", white:"\u2658", black:"\u265E", main:"#e8d3a0", dark:"#17110a", light:"#ffffff" }
+      ];
+      function glyphFor(color, slot){ return slot < 2 ? COLORS[color].white : COLORS[color].black; }
+      // Casilla global (t) de la salida de cada color: su primera casilla de color (posición 6 de su lado)
+      var START = [6, 21, 36, 51];
+      var GOAL = 69;
+
+      // t: 0..59 antihorario desde la esquina inferior izquierda (9 de Azul)
+      function trackXY(t){
+        if (t < 15) return [t, 15];            // abajo: izquierda -> derecha
+        if (t < 30) return [15, 30 - t];       // derecha: abajo -> arriba
+        if (t < 45) return [45 - t, 0];        // arriba: derecha -> izquierda
+        return [0, t - 45];                    // izquierda: arriba -> abajo
+      }
+      function cellCenter(cx, cy){ return [(cx + 0.5) * 6, (cy + 0.5) * 6]; }
+      // Las casillas 1, 2 y 3 de cada lado van metidas un escalón hacia el centro
+      var JOG = 0.35;
+      function trackCellF(t){
+        var c = trackXY(t), pos = t % 15, side = Math.floor(t / 15);
+        if (pos >= 7 && pos <= 9){
+          if (side === 0) c = [c[0], c[1] - JOG];
+          else if (side === 1) c = [c[0] - JOG, c[1]];
+          else if (side === 2) c = [c[0], c[1] + JOG];
+          else c = [c[0] + JOG, c[1]];
+        }
+        return c;
+      }
+      function trackCenter(t){ var c = trackCellF(t); return cellCenter(c[0], c[1]); }
+
+      // Escaleras en zigzag: bloque 3x3 sin dos esquinas, junto a la esquina de cada jugador.
+      // La 1 está junto a la esquina del tablero y la 7 en el extremo interior, junto al centro.
+      // Las 7 casillas son del color del jugador.
+      var STAIRS = [
+        [[1,14],[1,13],[2,14],[2,13],[2,12],[3,13],[3,12]],       // Azul: abajo a la izquierda
+        [[14,14],[13,14],[14,13],[13,13],[12,13],[13,12],[12,12]], // Amarillo: abajo a la derecha
+        [[14,1],[14,2],[13,1],[13,2],[13,3],[12,2],[12,3]],        // Rojo: arriba a la derecha
+        [[1,1],[2,1],[1,2],[2,2],[3,2],[2,3],[3,3]]               // Verde: arriba a la izquierda
+      ];
+      // Zona segura blanca 1-7 por encima de la cárcel de cada jugador, pegada al circuito:
+      // la 1 queda justo arriba de la casilla 14, el 2 justo arriba del 1, la corrida 2-6
+      // avanza una fila más adentro (sus casillas son más anchas: el 6 queda arriba del 7)
+      // y la 7 hace esquina de vuelta para quedar justo arriba de la casilla 4.
+      // La 1 es el extremo más cercano a su escalera.
+      var ROWS = [
+        [[5,14],[5.1,13],[6.3,13],[7.5,13],[8.7,13],[9.9,13],[10,14]],   // Azul: izquierda -> derecha
+        [[14,10],[13,9.9],[13,8.7],[13,7.5],[13,6.3],[13,5.1],[14,5]],     // Amarillo: abajo -> arriba
+        [[10,1],[9.9,2],[8.7,2],[7.5,2],[6.3,2],[5.1,2],[5,1]],            // Rojo: derecha -> izquierda
+        [[1,5],[2,5.1],[2,6.3],[2,7.5],[2,8.7],[2,9.9],[1,10]]             // Verde: arriba -> abajo
+      ];
+      function stretchCenter(color, prog){ // prog 55..68
+        var c = prog <= 61 ? STAIRS[color][prog - 55] : ROWS[color][prog - 62];
+        return cellCenter(c[0], c[1]);
+      }
+      // Cárcel: el área grande de color de cada cuadrante; ahí esperan las 4 fichas, en cuadro.
+      var YARD = [
+        [[4,10],[5,10],[4,11],[5,11]],        // Azul
+        [[11,10],[10,10],[11,11],[10,11]],    // Amarillo
+        [[11,5],[10,5],[11,4],[10,4]],        // Rojo
+        [[4,5],[5,5],[4,4],[5,4]]             // Verde
+      ];
+      function yardCenter(color, slot){
+        var c = YARD[color][slot];
+        return cellCenter(c[0], c[1]);
+      }
+      function goalCenter(color, slot){
+        var q = [[45,51],[51,51],[51,45],[45,45]][color];
+        var m = [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]][slot];
+        return [q[0] + m[0], q[1] + m[1]];
+      }
+      function pieceBasePos(P, pc){
+        if (pc.prog < 0) return yardCenter(P.color, pc.slot);
+        if (pc.prog <= 54) return trackCenter((START[P.color] + pc.prog) % 60);
+        if (pc.prog <= 68) return stretchCenter(P.color, pc.prog);
+        return goalCenter(P.color, pc.slot);
+      }
+
+      /* ================= Estado ================= */
+      var G = null;
+      var setupSel = { mode:"cpu", count:4, color:0 };
+      var soundOn = true;
+      var audioCtx = null;
+
+      function $(id){ return document.getElementById(id); }
+      function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+      /* ================= Sonido ================= */
+      function beep(freq, dur, type, vol, when){
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t0 = audioCtx.currentTime + (when || 0);
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(vol || 0.12, t0);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(t0); o.stop(t0 + dur + 0.02);
+        } catch (e) {}
+      }
+      function sndRoll(){ beep(300, .06, "square", .05, 0); beep(380, .06, "square", .05, .07); beep(340, .06, "square", .05, .14); }
+      function sndMove(){ beep(520, .07, "sine", .1, 0); }
+      function sndExit(){ beep(660, .09, "sine", .11, 0); beep(880, .1, "sine", .09, .08); }
+      function sndCapture(){ beep(320, .12, "sawtooth", .08, 0); beep(170, .16, "sawtooth", .08, .09); }
+      function sndPolice(){ beep(740, .07, "square", .07, 0); beep(740, .07, "square", .07, .13); }
+      function sndGoal(){ beep(587, .1, "sine", .11, 0); beep(880, .12, "sine", .11, .09); }
+      function sndWin(){ [523,659,784,1046].forEach(function(f,i){ beep(f, .16, "sine", .12, i * .13); }); }
+
+      /* ================= Tablero (SVG) ================= */
+      var SVGNS = "http://www.w3.org/2000/svg";
+      function el(tag, attrs){
+        var n = document.createElementNS(SVGNS, tag);
+        for (var k in attrs) n.setAttribute(k, attrs[k]);
+        return n;
+      }
+      // Giro de los números para que se lean desde el jugador de ese lado
+      var SIDE_ROT = [0, -90, 180, 90]; // abajo, derecha, arriba, izquierda
+      function numText(cx, cy, str, size, fill, rot){
+        var c = cellCenter(cx, cy);
+        var t = el("text", { x:c[0], y:c[1], "text-anchor":"middle", "dominant-baseline":"central",
+          "font-size":size, "font-weight":"800", fill:fill });
+        if (rot) t.setAttribute("transform", "rotate(" + rot + " " + c[0] + " " + c[1] + ")");
+        t.textContent = str;
+        return t;
+      }
+      function cellRect(cx, cy, fill, inset){
+        var i = inset == null ? 0.06 : inset;
+        return el("rect", { x:cx * 6 + i, y:cy * 6 + i, width:6 - 2 * i, height:6 - 2 * i, rx:0.35,
+          fill:fill, stroke:"rgba(8,4,2,0.65)", "stroke-width":"0.32" });
+      }
+      // Rect centrado en la casilla, con tamaño en casillas (para la corrida ancha de la zona segura)
+      function cellRectC(cx, cy, wCells, hCells, fill){
+        var c = cellCenter(cx, cy), w = wCells * 6, h = hCells * 6;
+        return el("rect", { x:c[0] - w / 2 + 0.06, y:c[1] - h / 2 + 0.06, width:w - 0.12, height:h - 0.12, rx:0.35,
+          fill:fill, stroke:"rgba(8,4,2,0.65)", "stroke-width":"0.32" });
+      }
+      function buildBoard(){
+        var svg = $("boardSvg");
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        // Madera clara como el tablero real de la foto: fondo pálido,
+        // líneas y números en negro, sin bloques de color.
+        svg.appendChild(el("rect", { x:0, y:0, width:96, height:96, fill:"#ecd9a8" }));
+        for (var g = 0; g < 7; g++){
+          svg.appendChild(el("line", { x1:0, y1:8 + g * 13, x2:96, y2:8 + g * 13 + 2, stroke:"rgba(150,110,55,0.20)", "stroke-width":"1.6" }));
+        }
+
+        // Cárceles: bloques grandes de color en cada cuadrante, con una muesca
+        // en la esquina por donde baja la zona segura del vecino
+        var BLOCKS = [
+          "15.3,55.2 36,55.2 36,90 6,90 6,63.3 15.3,63.3",       // Azul (abajo a la izquierda)
+          "80.7,55.2 60,55.2 60,90 90,90 90,63.3 80.7,63.3",     // Amarillo (abajo a la derecha)
+          "80.7,40.8 60,40.8 60,6 90,6 90,32.7 80.7,32.7",       // Rojo (arriba a la derecha)
+          "15.3,40.8 36,40.8 36,6 6,6 6,32.7 15.3,32.7"          // Verde (arriba a la izquierda)
+        ];
+        for (var b = 0; b < 4; b++){
+          svg.appendChild(el("polygon", { points:BLOCKS[b], fill:"#e2c98d",
+            stroke:"#17110a", "stroke-width":"0.55", "stroke-linejoin":"round" }));
+        }
+        // Cada cárcel se marca con el dibujo grande de su pieza de ajedrez,
+        // en relieve 3D sobre la madera, como una pieza tallada y parada ahí.
+        var defs = el("defs", {});
+        var grad = el("linearGradient", { id:"pieceGrad3d", x1:"0", y1:"0", x2:"0.35", y2:"1" });
+        [["0%","#5a4a2e"],["28%","#2e2415"],["58%","#17110a"],["82%","#060504"],["100%","#000000"]].forEach(function(st){
+          grad.appendChild(el("stop", { offset:st[0], "stop-color":st[1] }));
+        });
+        defs.appendChild(grad);
+        var gradHi = el("radialGradient", { id:"pieceBase3d", cx:"0.5", cy:"0.5", r:"0.5" });
+        [["0%","0.5"],["62%","0.28"],["100%","0"]].forEach(function(st){
+          gradHi.appendChild(el("stop", { offset:st[0], "stop-color":"#140a02", "stop-opacity":st[1] }));
+        });
+        defs.appendChild(gradHi);
+        svg.appendChild(defs);
+        var YARD_ICON = [[21,73],[75,73],[75,23],[21,23]];
+        for (var yi = 0; yi < 4; yi++){
+          // Sombra de contacto de la pieza grande sobre la madera
+          svg.appendChild(el("ellipse", { cx:YARD_ICON[yi][0] + 0.4, cy:YARD_ICON[yi][1] + 6.4, rx:"7.4", ry:"2.1", fill:"url(#pieceBase3d)" }));
+          // Cara lateral / extrusión: copia corrida hacia abajo
+          var ySide = el("text", { x:YARD_ICON[yi][0], y:YARD_ICON[yi][1] + 1.15, "text-anchor":"middle", "dominant-baseline":"central",
+            "font-size":"15", fill:"#0a0704" });
+          ySide.textContent = COLORS[yi].black;
+          svg.appendChild(ySide);
+          var ySide2 = el("text", { x:YARD_ICON[yi][0], y:YARD_ICON[yi][1] + 0.55, "text-anchor":"middle", "dominant-baseline":"central",
+            "font-size":"15", fill:"#3a2d18" });
+          ySide2.textContent = COLORS[yi].black;
+          svg.appendChild(ySide2);
+          // Luz en el borde superior
+          var yHi = el("text", { x:YARD_ICON[yi][0] - 0.45, y:YARD_ICON[yi][1] - 0.55, "text-anchor":"middle", "dominant-baseline":"central",
+            "font-size":"15", fill:"rgba(255,246,214,0.5)" });
+          yHi.textContent = COLORS[yi].black;
+          svg.appendChild(yHi);
+          // Cara principal con degradado vertical
+          var yt = el("text", { x:YARD_ICON[yi][0], y:YARD_ICON[yi][1], "text-anchor":"middle", "dominant-baseline":"central",
+            "font-size":"15", fill:"url(#pieceGrad3d)", stroke:"rgba(255,240,200,0.22)", "stroke-width":"0.18" });
+          yt.textContent = COLORS[yi].black;
+          svg.appendChild(yt);
+          var yn = el("text", { x:YARD_ICON[yi][0], y:YARD_ICON[yi][1] + 9.5, "text-anchor":"middle", "dominant-baseline":"central",
+            "font-size":"3.4", "font-weight":"800", fill:"rgba(23,17,10,0.78)" });
+          yn.textContent = COLORS[yi].name.toUpperCase();
+          svg.appendChild(yn);
+        }
+        // Barra de color de cada lado, pegada al circuito, entre la casilla 1 y la 7
+        // de su zona segura (la zona segura la cruza por encima)
+        var BARS = [
+          { x:33.3, y:84, width:29.4, height:6 },   // Azul
+          { x:78, y:33.3, width:6, height:29.4 },   // Amarillo
+          { x:33.3, y:6, width:29.4, height:6 },    // Rojo
+          { x:6, y:33.3, width:6, height:29.4 }     // Verde
+        ];
+        BARS.forEach(function(r, bi){
+          svg.appendChild(el("rect", { x:r.x, y:r.y, width:r.width, height:r.height, fill:"#d9bd7f",
+            stroke:"#17110a", "stroke-width":"0.5" }));
+        });
+
+        // Escaleras en zigzag de 7: todas del color del jugador
+        for (var c = 0; c < 4; c++){
+          for (var k = 0; k < 7; k++){
+            var sc = STAIRS[c][k];
+            svg.appendChild(cellRect(sc[0], sc[1], "#f8efdb"));
+            svg.appendChild(numText(sc[0], sc[1], String(k + 1), "3.1", "#16130f", SIDE_ROT[c]));
+          }
+        }
+        // Zona segura blanca 1-7 por encima de cada cárcel, pegada al perímetro:
+        // la 1 arriba del 14, el 2 arriba del 1, la corrida 2-6 más adentro y más ancha,
+        // el 6 arriba del 7 y el 7 en esquina arriba del 4
+        for (var c2 = 0; c2 < 4; c2++){
+          for (var k2 = 0; k2 < 7; k2++){
+            var rc = ROWS[c2][k2];
+            if (k2 >= 1 && k2 <= 5){
+              var horiz = (c2 === 0 || c2 === 2);
+              svg.appendChild(cellRectC(rc[0], rc[1], horiz ? 1.24 : 1, horiz ? 1 : 1.24, "#f8efdb"));
+            } else {
+              svg.appendChild(cellRect(rc[0], rc[1], "#f8efdb"));
+            }
+            svg.appendChild(numText(rc[0], rc[1], String(k2 + 1), "3.1", "#16130f", SIDE_ROT[c2]));
+          }
+        }
+
+        // Circuito de 60: secuencia por lado 9 (esquina de color), 10, 11, 12, 13, 14,
+        // [salida de color], 1, 2, 3 (de color: el policía), 4, 5, 6, 7, 8.
+        // Las demás casillas son blancas con número negro, como en el tablero real.
+        var LABELS = ["9","10","11","12","13","14",null,"1","2","3","4","5","6","7","8"];
+        for (var t = 0; t < 60; t++){
+          var fc = trackCellF(t), pos = t % 15, side = Math.floor(t / 15), lab = LABELS[pos];
+          if (lab === null || pos === 0 || pos === 9){
+            svg.appendChild(cellRect(fc[0], fc[1], "#d9bd7f")); // esquina 9, salida y 3: marcadas en madera oscura
+            if (lab !== null) svg.appendChild(numText(fc[0], fc[1], lab, "2.9", "#16130f", SIDE_ROT[side]));
+          } else {
+            svg.appendChild(cellRect(fc[0], fc[1], "#f8efdb"));
+            svg.appendChild(numText(fc[0], fc[1], lab, "2.9", "#16130f", SIDE_ROT[side]));
+          }
+        }
+
+        // Centro: hueco cuadrado oscuro (~4x4 casillas), como el del tablero real.
+        // Ahí está la meta; el resto del centro queda negro liso.
+        svg.appendChild(el("rect", { x:35.4, y:35.4, width:25.2, height:25.2, rx:1.4, fill:"#8a6134",
+          stroke:"#17110a", "stroke-width":"0.6" }));
+        svg.appendChild(el("rect", { x:37.6, y:37.6, width:20.8, height:20.8, rx:1, fill:"#c9a86a",
+          stroke:"rgba(23,17,10,0.65)", "stroke-width":"0.45" }));
+        svg.appendChild(el("rect", { x:40.4, y:40.4, width:15.2, height:15.2, rx:0.8, fill:"#241708",
+          stroke:"rgba(0,0,0,0.6)", "stroke-width":"0.35" }));
+
+        // Marco fino dorado/ocre
+        svg.appendChild(el("rect", { x:0.7, y:0.7, width:94.6, height:94.6, fill:"none", stroke:"#17110a", "stroke-width":"1.1" }));
+        svg.appendChild(el("rect", { x:2.6, y:2.6, width:90.8, height:90.8, fill:"none", stroke:"rgba(23,17,10,0.4)", "stroke-width":"0.45" }));
+      }
+
+      /* ================= Reglas del juego ================= */
+      function occAt(t){
+        var out = [];
+        if (!G) return out;
+        G.players.forEach(function(P, pi){
+          P.pieces.forEach(function(pc, idx){
+            if (pc.prog >= 0 && pc.prog <= 54 && (START[P.color] + pc.prog) % 60 === t) out.push({ pi:pi, piece:idx });
+          });
+        });
+        return out;
+      }
+      function blockAt(t){
+        var occ = occAt(t);
+        if (occ.length < 2) return -1;
+        var col = G.players[occ[0].pi].color;
+        for (var i = 1; i < occ.length; i++) if (G.players[occ[i].pi].color !== col) return -1;
+        return col;
+      }
+      // ¿Puede la ficha moverse `steps`? Devuelve {dest, capture} o null.
+      function legalStep(pi, pieceIdx, steps){
+        var P = G.players[pi], color = P.color, from = P.pieces[pieceIdx].prog;
+        if (from < 0 || from >= GOAL) return null;
+        var dest = from + steps;
+        if (dest > GOAL) return null;
+        var s, t;
+        var lastPerim = Math.min(dest, 54);
+        for (s = from + 1; s <= lastPerim; s++){
+          t = (START[color] + s) % 60;
+          if (blockAt(t) !== -1) return null; // nadie pasa un bloqueo, ni su dueño (incluye la esquina 9 al entrar a la escalera)
+        }
+        var capture = null;
+        if (dest <= 54){
+          t = (START[color] + dest) % 60;
+          var occ = occAt(t);
+          var rivals = occ.filter(function(o){ return o.pi !== pi; });
+          var own = occ.filter(function(o){ return o.pi === pi; });
+          if (rivals.length === 1){
+            var rc = G.players[rivals[0].pi].color;
+            if (t === START[rc]) return null; // la salida propia del rival es segura
+            capture = rivals[0];
+          } else if (rivals.length > 1) return null;
+          if (own.length >= 2) return null;
+          if (rivals.length === 0 && own.length === 0){
+            for (var c = 0; c < 4; c++) if (c !== color && START[c] === t) return null; // rival no puede terminar en salida ajena
+          }
+        } else {
+          for (s = Math.max(from + 1, 55); s <= Math.min(dest, 68); s++){
+            for (var q = 0; q < 4; q++) if (q !== pieceIdx && P.pieces[q].prog === s) return null; // zona protegida: ni pasar ni compartir
+          }
+        }
+        return { dest:dest, capture:capture };
+      }
+      function exitCheck(pi, toThird){
+        var P = G.players[pi], color = P.color;
+        var destProg = toThird ? 3 : 0;
+        var t = (START[color] + destProg) % 60;
+        if (blockAt(t) !== -1) return null;
+        var occ = occAt(t);
+        var rivals = occ.filter(function(o){ return o.pi !== pi; });
+        var own = occ.filter(function(o){ return o.pi === pi; });
+        var capture = null;
+        if (rivals.length === 1) capture = rivals[0];
+        else if (rivals.length > 1) return null;
+        if (toThird && own.length >= 2) return null;
+        return { dest:destProg, capture:capture };
+      }
+
+      function genMoves(pi){
+        var P = G.players[pi], color = P.color;
+        var dice = G.dice, bonus = G.bonus;
+        var unused = [];
+        dice.forEach(function(d, i){ if (!d.used) unused.push(i); });
+        var moves = [];
+        function push(m){
+          var capKey = m.capture ? (m.capture.pi + ":" + m.capture.piece) : "";
+          var key = [m.kind, m.piece, m.steps || 0, m.useBonus ? 1 : 0, m.diceIdx.length, capKey, m.dest].join("|");
+          for (var i = 0; i < moves.length; i++) if (moves[i]._key === key) return;
+          m._key = key; moves.push(m);
+        }
+        // Movimientos normales de fichas en el tablero
+        P.pieces.forEach(function(pc, idx){
+          if (pc.prog < 0 || pc.prog >= GOAL) return;
+          unused.forEach(function(di){
+            var r = legalStep(pi, idx, dice[di].v);
+            if (r) push({ kind:"move", piece:idx, steps:dice[di].v, diceIdx:[di], useBonus:false, dest:r.dest, capture:r.capture });
+            if (bonus > 0){
+              var r2 = legalStep(pi, idx, dice[di].v + 10);
+              if (r2) push({ kind:"move", piece:idx, steps:dice[di].v + 10, diceIdx:[di], useBonus:true, dest:r2.dest, capture:r2.capture });
+            }
+          });
+          if (unused.length === 2){
+            var rs = legalStep(pi, idx, dice[0].v + dice[1].v);
+            if (rs) push({ kind:"move", piece:idx, steps:dice[0].v + dice[1].v, diceIdx:[0,1], useBonus:false, dest:rs.dest, capture:rs.capture });
+          }
+          if (bonus > 0){
+            var rb = legalStep(pi, idx, 10);
+            if (rb) push({ kind:"move", piece:idx, steps:10, diceIdx:[], useBonus:true, dest:rb.dest, capture:rb.capture });
+          }
+        });
+        // Salidas de la cárcel
+        var inBase = [];
+        P.pieces.forEach(function(pc, idx){ if (pc.prog < 0) inBase.push(idx); });
+        if (inBase.length){
+          var a = G.rollVals[0], b = G.rollVals[1];
+          if (unused.length === 2 && a + b === 6 && !(a === 6 && b === 6)){
+            inBase.forEach(function(idx){
+              var r = exitCheck(pi, false);
+              if (r) push({ kind:"exit", piece:idx, steps:0, diceIdx:[0,1], useBonus:false, dest:r.dest, capture:r.capture });
+            });
+          }
+          if (unused.length === 2 && ((a === 6 && b === 3) || (a === 3 && b === 6))){
+            inBase.forEach(function(idx){
+              var r = exitCheck(pi, true);
+              if (r) push({ kind:"exit", piece:idx, steps:0, diceIdx:[0,1], useBonus:false, dest:r.dest, capture:r.capture, toThird:true });
+            });
+          }
+          if (a === 6 && b === 6){
+            unused.forEach(function(di){
+              if (dice[di].v !== 6) return;
+              inBase.forEach(function(idx){
+                var r = exitCheck(pi, false);
+                if (r) push({ kind:"exit", piece:idx, steps:0, diceIdx:[di], useBonus:false, dest:r.dest, capture:r.capture });
+              });
+            });
+          }
+        }
+        // Policía: espera en la casilla 3 de color de su lado (tres pasos después de la salida)
+        if (G.policeOn){
+          var third = (START[color] + 3) % 60;
+          unused.forEach(function(di){
+            var v = dice[di].v;
+            [1, -1].forEach(function(dir){
+              var t = (third + dir * v + 60) % 60;
+              var occ = occAt(t);
+              if (occ.length === 1 && occ[0].pi !== pi){
+                var rc = G.players[occ[0].pi].color;
+                if (t !== START[rc]) push({ kind:"police", piece:-1, steps:0, diceIdx:[di], useBonus:false, dest:-1, capture:occ[0], target:t });
+              }
+            });
+          });
+        }
+        // Obligaciones: primero comer; si no, salir es obligatorio
+        var caps = moves.filter(function(m){ return !!m.capture; });
+        if (caps.length) return caps;
+        var exits = moves.filter(function(m){ return m.kind === "exit"; });
+        if (exits.length) return exits;
+        return moves;
+      }
+
+      /* ================= Render ================= */
+      function setPos(pc, pos){
+        pc.el.style.left = (pos[0] / 96 * 100) + "%";
+        pc.el.style.top = (pos[1] / 96 * 100) + "%";
+      }
+      function renderPieces(){
+        if (!G) return;
+        var groups = {};
+        G.players.forEach(function(P){
+          P.pieces.forEach(function(pc){
+            if (pc.prog >= 0 && pc.prog <= 54){
+              var t = (START[P.color] + pc.prog) % 60;
+              (groups[t] = groups[t] || []).push(pc);
+            } else setPos(pc, pieceBasePos(P, pc));
+          });
+        });
+        Object.keys(groups).forEach(function(key){
+          var list = groups[key], base = trackCenter(Number(key));
+          var offs = list.length === 1 ? [[0,0]] :
+            list.length === 2 ? [[-1.5,0],[1.5,0]] :
+            [[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]];
+          list.forEach(function(pc, i){
+            var o = offs[i % offs.length];
+            setPos(pc, [base[0] + o[0], base[1] + o[1]]);
+          });
+        });
+      }
+      function renderScore(){
+        var row = $("scoreRow"); row.innerHTML = "";
+        G.players.forEach(function(P, pi){
+          var d = document.createElement("div");
+          d.className = "score" + (pi === G.turn ? " turn" : "");
+          var home = P.pieces.filter(function(pc){ return pc.prog === GOAL; }).length;
+          d.innerHTML = '<span class="sdot">' + COLORS[P.color].black + '</span>' +
+            COLORS[P.color].name + " · meta " + home + "/4" + (P.cpu ? " · CPU" : "");
+          row.appendChild(d);
+        });
+        var P = G.players[G.turn];
+        $("turnDot").textContent = COLORS[P.color].black;
+        $("turnText").textContent = "Turno de " + COLORS[P.color].name;
+        $("turnWho").textContent = P.cpu ? "· computadora" : (G.mode === "cpu" ? "· tú" : "· jugador local");
+      }
+      var PIPS = { 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+      function drawDie(elm, v){
+        elm.innerHTML = "";
+        for (var i = 0; i < 9; i++){
+          var p = document.createElement("span");
+          p.className = "pip" + (v && PIPS[v].indexOf(i) >= 0 ? " on" : "");
+          elm.appendChild(p);
+        }
+      }
+      function renderDice(){
+        if (!G || !G.dice.length){ drawDie($("die1"), 0); drawDie($("die2"), 0); $("sumLabel").textContent = "Sin tirar"; $("movesLeft").innerHTML = ""; return; }
+        drawDie($("die1"), G.dice[0].v); drawDie($("die2"), G.dice[1].v);
+        $("die1").classList.toggle("used", G.dice[0].used);
+        $("die2").classList.toggle("used", G.dice[1].used);
+        $("sumLabel").textContent = "Suma: " + (G.dice[0].v + G.dice[1].v) + (G.rollVals[0] === G.rollVals[1] ? " · ¡dobles!" : "");
+        var toks = [];
+        G.dice.forEach(function(d){ if (!d.used) toks.push('<span class="tok">Dado ' + d.v + "</span>"); });
+        for (var i = 0; i < G.bonus; i++) toks.push('<span class="tok bonus">Bono +10</span>');
+        $("movesLeft").innerHTML = toks.length ? "Por jugar: " + toks.join(" ") : "Tirada jugada por completo.";
+      }
+      function log(html){
+        var ul = $("log"), li = document.createElement("li");
+        li.innerHTML = html;
+        ul.insertBefore(li, ul.firstChild);
+        while (ul.children.length > 26) ul.removeChild(ul.lastChild);
+      }
+      function nameOf(pi){ return "<b>" + COLORS[G.players[pi].color].name + "</b>"; }
+
+      function clearChips(){ $("chips").innerHTML = ""; }
+      function clearMarkers(){
+        var layer = $("pieces");
+        Array.prototype.slice.call(layer.querySelectorAll(".marker")).forEach(function(m){ m.remove(); });
+      }
+      function refreshHighlights(){
+        if (!G) return;
+        G.players.forEach(function(P, pi){
+          P.pieces.forEach(function(pc){
+            pc.el.classList.remove("can"); pc.el.classList.remove("sel");
+          });
+        });
+        clearMarkers();
+        if (G.phase !== "move" || G.players[G.turn].cpu) return;
+        var movable = {};
+        G.moves.forEach(function(m){ if (m.piece >= 0) movable[m.piece] = true; });
+        var P = G.players[G.turn];
+        Object.keys(movable).forEach(function(k){ P.pieces[Number(k)].el.classList.add("can"); });
+        if (G.selected >= 0 && P.pieces[G.selected]) P.pieces[G.selected].el.classList.add("sel");
+        if (G.selected >= 0){
+          G.moves.filter(function(m){ return m.piece === G.selected; }).forEach(function(m){
+            var pos;
+            if (m.kind === "exit") pos = trackCenter((START[P.color] + m.dest) % 60);
+            else if (m.dest <= 54) pos = trackCenter((START[P.color] + m.dest) % 60);
+            else if (m.dest <= 68) pos = stretchCenter(P.color, m.dest);
+            else pos = goalCenter(P.color, m.piece);
+            var mk = document.createElement("div");
+            mk.className = "marker";
+            mk.style.left = (pos[0] / 96 * 100) + "%";
+            mk.style.top = (pos[1] / 96 * 100) + "%";
+            mk.addEventListener("click", function(){ doMove(m); });
+            $("pieces").appendChild(mk);
+          });
+        }
+      }
+      function moveLabel(m){
+        var s;
+        if (m.kind === "police") s = "Policía come <small>dado " + G.dice[m.diceIdx[0]].v + "</small>";
+        else if (m.kind === "exit") s = m.toThird ? "Salir a la casilla 3" : "Salir de la cárcel";
+        else {
+          s = "Mover " + m.steps;
+          if (m.diceIdx.length === 2) s += " <small>suma</small>";
+          else if (m.useBonus && m.diceIdx.length === 1) s += " <small>dado " + G.dice[m.diceIdx[0]].v + " + bono</small>";
+          else if (m.useBonus) s += " <small>bono +10</small>";
+          else s += " <small>dado " + G.dice[m.diceIdx[0]].v + "</small>";
+        }
+        if (m.capture && m.kind !== "police") s += " · <small>¡come!</small>";
+        return s;
+      }
+      function renderChips(){
+        clearChips();
+        if (!G || G.phase !== "move" || G.players[G.turn].cpu) return;
+        var box = $("chips");
+        G.moves.filter(function(m){ return m.kind === "police"; }).forEach(function(m){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "chip police"; b.innerHTML = moveLabel(m);
+          b.addEventListener("click", function(){ doMove(m); });
+          box.appendChild(b);
+        });
+        if (G.selected >= 0){
+          G.moves.filter(function(m){ return m.piece === G.selected && m.kind !== "police"; }).forEach(function(m){
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "chip"; b.innerHTML = moveLabel(m);
+            b.addEventListener("click", function(){ doMove(m); });
+            box.appendChild(b);
+          });
+        }
+      }
+      function setHint(txt){ $("hint").textContent = txt || ""; }
+      function updateRollBtn(){
+        $("btnRoll").disabled = !(G && G.phase === "roll" && !G.players[G.turn].cpu);
+      }
+      function refreshAll(){
+        renderPieces(); renderScore(); renderDice(); refreshHighlights(); renderChips(); updateRollBtn();
+      }
+
+      /* ================= Flujo del turno ================= */
+      function currentIsCpu(){ return G.players[G.turn].cpu; }
+
+      function startGame(){
+        var count = setupSel.count, chosen = setupSel.color;
+        var order;
+        if (count === 2) order = [chosen, (chosen + 2) % 4];
+        else { order = []; for (var i = 0; i < count; i++) order.push((chosen + i) % 4); }
+        var layer = $("pieces"); layer.innerHTML = "";
+        G = {
+          gameId: (G ? G.gameId + 1 : 1),
+          mode: setupSel.mode,
+          policeOn: $("optPolice").checked,
+          players: order.map(function(color){
+            return {
+              color: color,
+              cpu: setupSel.mode === "cpu" && color !== chosen,
+              pieces: [0,1,2,3].map(function(slot){
+                var d = document.createElement("div");
+                d.className = "piece";
+                d.innerHTML = '<span class="chess ' + (slot < 2 ? "w" : "b") + '">' + glyphFor(color, slot) + '</span>';
+                layer.appendChild(d);
+                return { prog:-1, slot:slot, el:d };
+              })
+            };
+          }),
+          turn: 0, phase: "roll",
+          dice: [], rollVals: [0,0], bonus: 0,
+          moves: [], selected: -1, over: false
+        };
+        G.players.forEach(function(P){
+          P.pieces.forEach(function(pc){
+            pc.el.addEventListener("click", function(){ onPieceTap(P, pc); });
+          });
+        });
+        $("setup").hidden = true;
+        $("game").hidden = false;
+        $("winOverlay").hidden = true;
+        $("log").innerHTML = "";
+        log("Empieza la partida. Sale " + nameOf(0) + ".");
+        if (G.policeOn) log("Policías activadas: vigilan desde la casilla 3 marcada de cada jugador.");
+        refreshAll();
+        setHint("Turno de " + COLORS[G.players[0].color].name + ": toca «Tirar los dados».");
+        scheduleCpu();
+      }
+
+      function onPieceTap(P, pc){
+        if (!G || G.over) return;
+        if (G.phase !== "move" || currentIsCpu()) return;
+        if (G.players[G.turn] !== P) return;
+        var mine = G.moves.filter(function(m){ return m.piece === pc.slot; });
+        if (!mine.length) return;
+        if (mine.length === 1 && G.selected !== pc.slot){ doMove(mine[0]); return; }
+        G.selected = (G.selected === pc.slot) ? -1 : pc.slot;
+        sndMove();
+        refreshHighlights(); renderChips();
+        if (G.selected >= 0) setHint("Elige cómo mover la ficha de " + COLORS[P.color].name + ".");
+      }
+
+      function rollDice(){
+        if (!G || G.phase !== "roll" || G.over) return;
+        var token = G.gameId, pi = G.turn;
+        G.phase = "anim"; updateRollBtn();
+        sndRoll();
+        $("die1").classList.add("rolling"); $("die2").classList.add("rolling");
+        var ticks = 0;
+        var iv = setInterval(function(){
+          drawDie($("die1"), 1 + Math.floor(Math.random() * 6));
+          drawDie($("die2"), 1 + Math.floor(Math.random() * 6));
+          if (++ticks >= 6){
+            clearInterval(iv);
+            if (!G || G.gameId !== token) return;
+            $("die1").classList.remove("rolling"); $("die2").classList.remove("rolling");
+            var a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6);
+            G.dice = [{ v:a, used:false }, { v:b, used:false }];
+            G.rollVals = [a, b]; G.bonus = 0; G.selected = -1;
+            if (a === b) log(nameOf(pi) + " saca dobles " + a + " y " + b + ".");
+            else log(nameOf(pi) + " saca " + a + " y " + b + " (suma " + (a + b) + ").");
+            G.phase = "move";
+            afterRollOrMove();
+          }
+        }, 70);
+      }
+
+      function afterRollOrMove(){
+        if (!G || G.over) return;
+        G.moves = genMoves(G.turn);
+        G.selected = -1;
+        refreshAll();
+        var P = G.players[G.turn];
+        if (!G.moves.length){
+          setHint(P.cpu ? COLORS[P.color].name + " no tiene jugadas…" : "Sin jugadas posibles con esta tirada.");
+          var token = G.gameId;
+          setTimeout(function(){ if (G && G.gameId === token && !G.over) settleSegment(); }, P.cpu ? 500 : 1000);
+          return;
+        }
+        if (!P.cpu){
+          var mustCap = G.moves[0].capture;
+          var mustExit = !mustCap && G.moves[0].kind === "exit";
+          if (mustCap) setHint("Hay una comida obligatoria: toca la ficha iluminada o el botón de policía.");
+          else if (mustExit) setHint("Salir es obligatorio: toca una ficha de la cárcel.");
+          else setHint("Toca una ficha iluminada para moverla.");
+        } else setHint("La computadora está pensando…");
+        scheduleCpu();
+      }
+
+      function settleSegment(){
+        if (!G || G.over) return;
+        var wasDouble = G.rollVals[0] === G.rollVals[1] && G.rollVals[0] !== 0;
+        var fullPlayed = G.dice.length === 2 && G.dice[0].used && G.dice[1].used;
+        G.bonus = 0; G.moves = []; G.selected = -1;
+        if (wasDouble && fullPlayed){
+          log(nameOf(G.turn) + " jugó el doble completo y tira otra vez.");
+          G.phase = "roll"; G.dice = []; G.rollVals = [0,0];
+          refreshAll();
+          setHint("Dobles: " + COLORS[G.players[G.turn].color].name + " tira de nuevo.");
+          scheduleCpu();
+          return;
+        }
+        if (wasDouble && !fullPlayed) log(nameOf(G.turn) + " no pudo jugar el doble completo: pierde la tirada extra.");
+        G.turn = (G.turn + 1) % G.players.length;
+        G.phase = "roll"; G.dice = []; G.rollVals = [0,0];
+        refreshAll();
+        setHint("Turno de " + COLORS[G.players[G.turn].color].name + ": a tirar los dados.");
+        scheduleCpu();
+      }
+
+      function pathPositions(P, pc, from, dest){
+        var pos = [];
+        for (var s = from + 1; s <= dest; s++){
+          if (s <= 54) pos.push(trackCenter((START[P.color] + s) % 60));
+          else if (s <= 68) pos.push(stretchCenter(P.color, s));
+          else pos.push(goalCenter(P.color, pc.slot));
+        }
+        return pos;
+      }
+
+      async function doMove(m){
+        if (!G || G.over || G.phase !== "move") return;
+        var token = G.gameId, pi = G.turn, P = G.players[pi];
+        G.phase = "anim"; G.selected = -1;
+        clearChips(); clearMarkers(); refreshHighlights(); updateRollBtn();
+        m.diceIdx.forEach(function(di){ G.dice[di].used = true; });
+        if (m.useBonus) G.bonus--;
+        renderDice();
+
+        var victim = null, victimPlayer = null;
+        if (m.capture){ victimPlayer = G.players[m.capture.pi]; victim = victimPlayer.pieces[m.capture.piece]; }
+
+        if (m.kind === "police"){
+          sndPolice();
+          victim.prog = -1;
+          victim.el.style.transitionDuration = ".5s";
+          renderPieces();
+          await delay(420);
+          victim.el.style.transitionDuration = "";
+          log("La policía de " + nameOf(pi) + " come una ficha de " + nameOf(m.capture.pi) + ".");
+        } else if (m.kind === "exit"){
+          var pc = P.pieces[m.piece];
+          pc.prog = m.dest;
+          pc.el.style.transitionDuration = ".45s";
+          renderPieces();
+          sndExit();
+          await delay(430);
+          pc.el.style.transitionDuration = "";
+          if (victim){
+            victim.prog = -1; G.bonus++;
+            victim.el.style.transitionDuration = ".5s";
+            renderPieces();
+            await delay(380);
+            victim.el.style.transitionDuration = "";
+            sndCapture();
+            log(nameOf(pi) + (m.toThird ? " sale a su casilla 3 y come" : " sale y come") + " una ficha de " + nameOf(m.capture.pi) + ". Gana +10.");
+          } else {
+            log(nameOf(pi) + (m.toThird ? " saca una ficha directo a su casilla 3 marcada." : " saca una ficha a la salida."));
+          }
+        } else {
+          var pc2 = P.pieces[m.piece];
+          var from = pc2.prog;
+          var path = pathPositions(P, pc2, from, m.dest);
+          pc2.el.style.zIndex = 6;
+          for (var i = 0; i < path.length; i++){
+            setPos(pc2, path[i]);
+            sndMove();
+            await delay(path.length > 8 ? 70 : 105);
+            if (!G || G.gameId !== token) return;
+          }
+          pc2.prog = m.dest;
+          pc2.el.style.zIndex = "";
+          if (victim){
+            victim.prog = -1; G.bonus++;
+            victim.el.style.transitionDuration = ".5s";
+            renderPieces();
+            sndCapture();
+            await delay(400);
+            victim.el.style.transitionDuration = "";
+            log(nameOf(pi) + " come una ficha de " + nameOf(m.capture.pi) + " y gana un bono de +10.");
+          }
+          if (m.dest === GOAL){
+            sndGoal();
+            var home = P.pieces.filter(function(q){ return q.prog === GOAL; }).length;
+            log(nameOf(pi) + " mete una ficha en la meta (" + home + "/4).");
+          }
+        }
+        if (!G || G.gameId !== token) return;
+        renderPieces(); renderScore();
+
+        if (P.pieces.every(function(q){ return q.prog === GOAL; })){
+          G.over = true; G.phase = "over";
+          $("winDot").textContent = COLORS[P.color].black;
+          $("winText").textContent = "¡Ganan los " + COLORS[P.color].name + "!";
+          $("winOverlay").hidden = false;
+          log(nameOf(pi) + " mete sus 4 fichas y <b>gana la partida</b>.");
+          sndWin();
+          refreshAll();
+          return;
+        }
+        G.phase = "move";
+        afterRollOrMove();
+        scheduleCpu();
+      }
+
+      /* ================= CPU ================= */
+      function scoreMove(pi, m){
+        var P = G.players[pi], color = P.color;
+        var s = Math.random() * 2 + (m.steps || 0) * 0.4;
+        if (m.capture) s += (m.kind === "police") ? 88 : 100 + G.players[m.capture.pi].pieces[m.capture.piece].prog * 0.3;
+        if (m.kind === "exit") s += 72;
+        if (m.dest === GOAL) s += 82;
+        else if (m.dest >= 55) s += 32;
+        else if (m.dest >= 0){
+          var t = (START[color] + m.dest) % 60;
+          if (t === START[color]) s += 18;
+          var occ = occAt(t);
+          if (occ.length === 1 && occ[0].pi === pi) s += 22; // forma bloqueo
+          if (t !== START[color]){
+            for (var q = 0; q < G.players.length; q++){
+              if (q === pi) continue;
+              var danger = false;
+              G.players[q].pieces.forEach(function(rp){
+                if (rp.prog >= 0 && rp.prog <= 54){
+                  var rt = (START[G.players[q].color] + rp.prog) % 60;
+                  var d = (t - rt + 60) % 60;
+                  if (d >= 1 && d <= 12) danger = true;
+                }
+              });
+              if (danger) s -= 24;
+            }
+          }
+        }
+        if (m.useBonus) s += 6;
+        if (m.diceIdx.length === 2) s += 5;
+        return s;
+      }
+      function scheduleCpu(){
+        if (!G || G.over) return;
+        if (!currentIsCpu()) return;
+        var token = G.gameId;
+        setTimeout(function(){ cpuDrive(token); }, 650);
+      }
+      async function cpuDrive(token){
+        if (!G || G.gameId !== token || G.over) return;
+        if (!currentIsCpu()) return;
+        if (G.phase === "roll"){ rollDice(); return; }
+        if (G.phase === "move"){
+          if (!G.moves.length) return;
+          await delay(420);
+          if (!G || G.gameId !== token || G.over || G.phase !== "move") return;
+          var best = null, bs = -1e9;
+          G.moves.forEach(function(m){ var sc = scoreMove(G.turn, m); if (sc > bs){ bs = sc; best = m; } });
+          if (best) await doMove(best);
+        }
+      }
+
+      /* ================= Setup UI ================= */
+      function segWire(id, key, cb){
+        $(id).addEventListener("click", function(e){
+          var b = e.target.closest("button"); if (!b) return;
+          Array.prototype.forEach.call($(id).querySelectorAll("button"), function(x){ x.classList.remove("on"); });
+          b.classList.add("on");
+          setupSel[key] = key === "count" ? Number(b.dataset.v) : b.dataset.v;
+          if (cb) cb();
+        });
+      }
+      function buildColorPick(){
+        var box = $("colorPick"); box.innerHTML = "";
+        COLORS.forEach(function(c, i){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "colorPick" + (setupSel.color === i ? " on" : "");
+          b.innerHTML = '<span class="cdot"><span class="bw">' + c.white + '</span> <span class="bb">' + c.black + '</span></span>' + c.name + '<small style="color:var(--muted);font-weight:400">2 blancas · 2 negras</small>';
+          b.addEventListener("click", function(){
+            setupSel.color = i;
+            Array.prototype.forEach.call(box.querySelectorAll(".colorPick"), function(x){ x.classList.remove("on"); });
+            b.classList.add("on");
+          });
+          box.appendChild(b);
+        });
+      }
+      segWire("segMode", "mode", function(){
+        $("colorLabel").textContent = setupSel.mode === "cpu" ? "Tu pieza" : "Empieza con la pieza";
+      });
+      segWire("segCount", "count");
+      buildColorPick();
+      buildBoard();
+      drawDie($("die1"), 0); drawDie($("die2"), 0);
+
+      $("btnStart").addEventListener("click", function(){ sndExit(); startGame(); });
+      $("btnRoll").addEventListener("click", function(){ rollDice(); });
+      $("btnNew").addEventListener("click", function(){
+        if (G) G.gameId++;
+        G = null;
+        $("game").hidden = true;
+        $("setup").hidden = false;
+      });
+      $("btnAgain").addEventListener("click", function(){
+        $("game").hidden = true;
+        $("setup").hidden = false;
+        if (G) G.gameId++;
+        G = null;
+      });
+      $("btnSound").addEventListener("click", function(){
+        soundOn = !soundOn;
+        $("btnSound").textContent = "Sonido: " + (soundOn ? "sí" : "no");
+        if (soundOn) sndMove();
+      });
+      $("btnRules").addEventListener("click", function(){ $("rulesModal").hidden = false; });
+      $("btnCloseRules").addEventListener("click", function(){ $("rulesModal").hidden = true; });
+      $("rulesModal").addEventListener("click", function(e){ if (e.target === $("rulesModal")) $("rulesModal").hidden = true; });
+    </script>
+  </body>
+</html>
