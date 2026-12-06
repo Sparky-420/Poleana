@@ -109,6 +109,24 @@ void main() {
     expect(g.pendingBonus, PoleanaGame.captureBonus);
   });
 
+  test('el bonus de una salida seis que captura se conserva aunque quede otra ficha en cárcel', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 1, -1); // Otra ficha sigue en cárcel.
+    g.setPieceProgressForTest(1, 0, 51); // Circuito 6: captura al salir.
+    g.setDiceForTest(6, 6);
+
+    final exitCapture = g.legalMoves().singleWhere(
+      (m) => m.kind == MoveKind.exitSix && m.isCapture,
+    );
+    g.applyMove(exitCapture);
+
+    expect(g.pendingBonus, PoleanaGame.captureBonus);
+    final bonusMoves = g.legalMoves();
+    expect(bonusMoves, isNotEmpty);
+    expect(bonusMoves.every((m) => m.kind == MoveKind.bonus), isTrue);
+    expect(bonusMoves.every((m) => m.steps == 10), isTrue);
+  });
+
   test('capturar usando un solo dado no genera premio +10', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
