@@ -280,6 +280,17 @@ void main() {
     expect(moves.every((m) => m.pieceIds.every((id) => id != 1)), isTrue);
   });
 
+  test('una tirada sin salida de cárcel permite mover fichas que ya están fuera', () {
+    final g = newGame();
+    g.setPieceProgressForTest(0, 0, 10);
+    g.setPieceProgressForTest(0, 1, -1);
+    g.setDiceForTest(5, 4); // No es una combinación de salida.
+    final moves = g.legalMoves();
+    expect(moves, isNotEmpty);
+    expect(moves.every((m) => m.kind == MoveKind.move), isTrue);
+    expect(moves.any((m) => m.pieceIds.contains(0)), isTrue);
+  });
+
   test('el segundo dado sigue disponible aunque quede una ficha en cárcel', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 10);
