@@ -93,7 +93,13 @@ class _RulesScreenState extends State<RulesScreen> {
                           style: const TextStyle(color: Wood.muted)),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
-                        onPressed: () => _controller.reload(),
+                        onPressed: () {
+                          setState(() {
+                            _loading = true;
+                            _error = null;
+                          });
+                          _controller.reload();
+                        },
                         icon: const Icon(Icons.refresh),
                         label: const Text('Reintentar'),
                       ),
