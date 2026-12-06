@@ -47,23 +47,21 @@ cd board3d && npm install && npm run build
   demostración, que usa reglas simplificadas solo para mostrar el
   tablero.
 
-## Reglas de la casa v1
+## Reglamento de Lecumberri
 
-Están en la pantalla **"Cómo se juega"** (`lib/game/rules_text.dart`).
+La guía completa está integrada en la aplicación en **Reglamento ilustrado · 100 situaciones** y se sirve desde `assets/guide/lecumberri.html` sin requerir conexión a internet.
 
-- Circuito de 56 casillas con salida en Rojo 0, Azul 14, Verde 28 y
-  Amarillo 42.
-- Escalera de meta de 7 casillas. Para salir libre hace falta el número
-  exacto.
-- Salir de la cárcel: suma 6 a la casilla 0; 6 y 3 a la casilla 3;
-  doble 6 saca 1 ficha a la 6 o 2 fichas en torre a la 0.
-- Los dobles dan otro turno.
-- Comer exacto en una casilla no segura da +10 para una sola ficha.
-- Casillas seguras: la 0 y la 3 de cada jugador y las estrellas
-  7, 21, 35 y 49.
-- Una torre no se puede comer y no deja pasar.
-- Gana quien saca primero sus 4 fichas.
+Principios documentados:
+- Orden obligatorio: **SACAR → PEGAR → MOVER**.
+- Capturar con un solo dado no genera +10.
+- El +10 solo se obtiene cuando la captura consume la suma total de ambos dados en una sola jugada.
+- Doble seis: sacar dos fichas a cero formando torre, o sacar una ficha directamente al seis.
+- Las torres son de exactamente dos fichas propias, no se capturan ni se brincan.
+- No pueden convivir fichas rivales en una misma casilla.
+- La ruta superior es de seguridad; la inferior es el recorrido normal.
 
+Los diagramas del manual son explicativos. La geometría exacta, conexiones y casillas deben validarse contra el tablero canónico. El manual documenta la modalidad, pero no certifica por sí mismo que todas las reglas ya estén implementadas en el motor.
+ 
 ## Tests
 
 `flutter test` corre 21 tests:
