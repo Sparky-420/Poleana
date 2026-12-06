@@ -48,9 +48,15 @@ REGLAS DE LA CASA — POLEANA v1
   puede pasar por esa casilla. Una torre se mueve junta,
   con un dado o con la suma.
 
-• Orden obligatorio de jugada: primero golpear (comer), después
-  sacar fichas de la cárcel y, solo si no hay golpe ni salida
-  disponible, avanzar fichas que ya están en el tablero.
+• Prioridad obligatoria de jugada:
+  - Si tienes fichas en la cárcel, primero debes resolver una salida
+    legal con la tirada. No puedes capturar ni avanzar otras fichas
+    con ese lanzamiento.
+  - Cuando ya no tienes fichas en la cárcel, primero debes golpear
+    (comer). Si no hay captura legal, puedes sacar fichas si existe
+    una salida válida; después avanzas las fichas del tablero.
+  - El premio +10 de una captura se juega como acción independiente,
+    incluso si quedan fichas en la cárcel.
 
 • Gana quien mete primero sus 4 fichas en la meta.
 
