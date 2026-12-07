@@ -144,7 +144,19 @@ Map<String, dynamic> encodeRoll(int id, int d1, int d2) =>
 /// para conocer el progreso de salida.
 Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   final player = game.currentPlayer;
-  final from = player.pieces[move.pieceIds.first].progress;\n  final path = <Map<String, dynamic>>[];\n  if (from < 0) {\n    final pos = boardPositionFor(player, move.targetProgress);\n    path.add({'progress': pos.progress, 'color': pos.routeColor});\n  } else {\n    for (var progress = from + 1; progress <= move.targetProgress; progress++) {\n      final pos = boardPositionFor(player, progress);\n      path.add({'progress': pos.progress, 'color': pos.routeColor});\n    }\n  }\n  final start = boardPositionFor(player, from);\n  final end = boardPositionFor(player, move.targetProgress);
+  final from = player.pieces[move.pieceIds.first].progress;
+  final path = <Map<String, dynamic>>[];
+  if (from < 0) {
+    final pos = boardPositionFor(player, move.targetProgress);
+    path.add({'progress': pos.progress, 'color': pos.routeColor});
+  } else {
+    for (var progress = from + 1; progress <= move.targetProgress; progress++) {
+      final pos = boardPositionFor(player, progress);
+      path.add({'progress': pos.progress, 'color': pos.routeColor});
+    }
+  }
+  final start = boardPositionFor(player, from);
+  final end = boardPositionFor(player, move.targetProgress);
   Map<String, dynamic>? captured;
   if (move.isCapture) {
     final rival = game.players[move.capturedPlayerIndex!];
@@ -174,10 +186,6 @@ String moveChipLabel(PoleanaGame game, Move m) {
       label = 'Salir a la casilla 0';
     case MoveKind.exitThree:
       label = 'Salir a la casilla 3';
-    case MoveKind.exitSix:
-      label = 'Salir a la casilla 6';
-    case MoveKind.exitTower:
-      label = 'Torre a la 0';
     case MoveKind.bonus:
       label = 'Bonus +10';
     case MoveKind.move:
