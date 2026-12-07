@@ -50,7 +50,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
-    game = PoleanaGame(configs: widget.configs);
+    game = PoleanaGame.fromConfigs(widget.configs);
     _use3d = widget.allow3d && board3dSupported;
     _followTurn = true;
     _addLog('Empieza ${game.currentPlayer.name}.');
@@ -158,8 +158,8 @@ class _GameScreenState extends State<GameScreen> {
     });
     _sendState();
     game.rollDice();
-    final d1 = game.die1!;
-    final d2 = game.die2!;
+    final d1 = game.lastDie1!;
+    final d2 = game.lastDie2!;
     if (_board3dActive) {
       await _board.animate((id) => encodeRoll(id, d1, d2));
     } else {
@@ -298,7 +298,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _restart() {
     setState(() {
-      game = PoleanaGame(configs: widget.configs);
+      game = PoleanaGame.fromConfigs(widget.configs);
       _log.clear();
       _selectedKey = null;
       _winnerShown = false;
@@ -559,10 +559,10 @@ class _GameScreenState extends State<GameScreen> {
     final dice = game.remainingDice;
     final showDice2d = !_use3d;
     String sum;
-    if (game.die1 == null) {
+    if (game.lastDie1 == null) {
       sum = 'Sin tirar';
     } else {
-      sum = '${game.die1} + ${game.die2} = ${game.die1! + game.die2!}';
+      sum = '${game.lastDie1} + ${game.lastDie2} = ${game.lastDie1! + game.lastDie2!}';
     }
     return Container(
       margin: const EdgeInsets.fromLTRB(8, 8, 8, 8),
@@ -616,7 +616,7 @@ class _GameScreenState extends State<GameScreen> {
                 width: 150,
                 child: AmberButton(
                   key: const ValueKey('roll-dice-button'),
-                  label: _busy && game.die1 == null
+                  label: _busy && game.lastDie1 == null
                       ? 'Tirando…'
                       : 'Tirar los dados',
                   icon: Icons.casino,
