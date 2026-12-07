@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
 import '../widgets/chess_theme.dart';
+import '../widgets/player_colors.dart';
 import 'game_screen.dart';
 import 'online_screen.dart';
 
@@ -30,7 +31,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int playerCount = 2;
   bool vsCpu = true;
-  PlayerColor humanPiece = PlayerColor.red;
+  PlayerColor humanPiece = PlayerColor.blue;
 
   List<PlayerColor> get activePieces =>
       PlayerColor.values.take(playerCount).toList();
@@ -68,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onPressed: () => setState(() {
                         playerCount = n;
                         if (!activePieces.contains(humanPiece)) {
-                          humanPiece = PlayerColor.red;
+                          humanPiece = PlayerColor.blue;
                         }
                       }),
                       style: ElevatedButton.styleFrom(
@@ -109,13 +110,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             if (vsCpu) ...[
               const SizedBox(height: 20),
-              const Text('Tu pieza',
+              const Text('Tu color',
                   style:
                       TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Row(
                 children: activePieces.map((c) {
-                  final info = pieceInfoFor(c);
+                  final color = playerColorValue(c);
                   return Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -124,14 +125,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             setState(() => humanPiece = c),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: humanPiece == c
-                              ? Theme.of(context).colorScheme.primary
+                              ? color
                               : null,
                           foregroundColor:
-                              humanPiece == c ? Colors.white : null,
+                              humanPiece == c ? onPlayerColor(c) : null,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                         child: Text(
-                          '${info.glyphWhite} ${info.name}',
+                          c.label,
                           style: const TextStyle(fontSize: 14),
                         ),
                       ),
@@ -183,8 +184,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 16),
             const Text(
-              'Versión propia, desde cero. Reglas de la casa v1: '
-              'sin policías en partidas de 2-3 jugadores y sin puente.',
+              'Versión propia, desde cero. Reglamento v3.3 de '
+              'juegopoleana.com: salida y captura obligatorias, '
+              'policías opcionales.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black54),
             ),
@@ -238,8 +240,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final isHuman = !vsCpu || colors[i] == humanPiece;
       configs.add(PlayerConfig(
         name: isHuman
-            ? (vsCpu ? 'Tú (${pieceNameFor(colors[i])})' : 'Jugador ${i + 1}')
-            : 'CPU ${pieceNameFor(colors[i])}',
+            ? (vsCpu ? 'Tú (${colors[i].label})' : 'Jugador ${i + 1}')
+            : 'CPU ${colors[i].label}',
         color: colors[i],
         isCpu: !isHuman,
       ));

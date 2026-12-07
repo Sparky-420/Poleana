@@ -1,3 +1,4 @@
+// Pantalla de partida local / contra CPU — Reglamento v3.3.
 import 'dart:async';
 import 'dart:math';
 
@@ -8,6 +9,8 @@ import '../game/poleana_engine.dart';
 import '../widgets/board_widget.dart';
 import '../widgets/chess_theme.dart';
 import '../widgets/dice_widget.dart';
+import '../widgets/piece_cards.dart';
+import '../widgets/player_colors.dart';
 import 'home_screen.dart';
 
 class GameScreen extends StatefulWidget {
@@ -29,14 +32,34 @@ class _GameScreenState extends State<GameScreen> {
   int _displayDie2 = 1;
   bool _cpuBusy = false;
   bool _winnerShown = false;
+  bool _drawShown = false;
   String _hint = 'Toca "Tirar" para empezar.';
+  Timer? _clockTimer;
 
   @override
   void initState() {
     super.initState();
-    game = PoleanaGame(configs: widget.configs);
-    _addLog('Empieza ${game.currentPlayer.name}.');
-    WidgetsBinding.instance.addPostFrameCallback((_) => _runCpuTurn());
+    game = _newGame();
+    game.performFullDraw();
+    _addLog('Sorteo: empieza ${game.currentPlayer.name}.');
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _onClockTick(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showDrawResult();
+      _runCpuTurn();
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  PoleanaGame _newGame() {
+    return PoleanaGame.fromConfigs(widget.configs);
   }
 
   void _addLog(String text) {
@@ -46,6 +69,9 @@ class _GameScreenState extends State<GameScreen> {
 
   List<Move> get _legalMoves =>
       game.canRoll ? [] : game.legalMoves();
+
+  List<Move> get _policeMoves =>
+      _legalMoves.where((m) => m.kind == MoveKind.police).toList();
 
   Set<String> get _legalPieceKeys {
     final keys = <String>{};
@@ -57,18 +83,84 @@ class _GameScreenState extends State<GameScreen> {
     return keys;
   }
 
+  void _showDrawResult() {
+    if (_drawShown || !mounted) return;
+    _drawShown = true;
+    final lastRound = game.drawRounds.last;
+    final lines = <String>[];
+    for (var i = 0; i < game.players.length; i++) {
+      final dice = lastRound[i];
+      if (dice == null) continue;
+      lines.add(
+        '${game.players[i].color.label}: ${dice[0]} + ${dice[1]} = ${dice[0] + dice[1]}',
+      );
+    }
+    if (game.drawRounds.length > 1) {
+      lines.add('Hubo empate: se repitió el sorteo.');
+    }
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => AlertDialog(
+        title: const Text('Sorteo inicial'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ...lines.map((l) => Text('• $l')),
+            const SizedBox(height: 8),
+            Text(
+              'Empieza ${game.currentPlayer.name}.',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Jugar'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Reloj v3.3: cada segundo revisa si venció el plazo.
+  void _onClockTick() {
+    if (!mounted || game.isGameOver) return;
+    if (game.currentPlayer.isCpu) return;
+    if (game.clockDeadline == null) return;
+    if (!game.clockExpired) {
+      // Solo refrescar el contador.
+      setState(() {});
+      return;
+    }
+    if (game.clockIsPass) {
+      _addLog('Se acabó el tiempo para pasar: pasa el turno.');
+      game.passTurn();
+    } else {
+      final before = game.currentPlayer.errors;
+      game.expireClock();
+      _addLog(
+        'Se acabó el tiempo: ${game.players[game.currentPlayerIndex].name} '
+        'pierde el turno (error ${before + 1}).',
+      );
+    }
+    _refresh();
+  }
+
   void _refresh() {
     if (!mounted) return;
     setState(() {
       _selectedKey = null;
       if (game.isGameOver) {
         _hint = '¡${game.players[game.winnerIndex!].name} ganó!';
-      } else if (game.needsBonusMove) {
+      } else if (game.pendingBonus > 0) {
         _hint = '¡Comiste! +10 para UNA sola pieza.';
       } else if (game.canRoll) {
         _hint = 'Turno de ${game.currentPlayer.name}: tira los dados.';
       } else if (_legalMoves.isEmpty) {
-        _hint = 'Sin jugada legal.';
+        _hint = 'Sin jugada legal: pasa el turno.';
       } else {
         _hint = 'Toca una pieza con borde dorado y elige el movimiento.';
       }
@@ -89,7 +181,7 @@ class _GameScreenState extends State<GameScreen> {
         builder: (_) => AlertDialog(
           title: Text('¡${winner.name} ganó!'),
           content: Text(
-            '${winner.name} sacó sus 4 piezas de la cárcel y las llevó a la meta.',
+            '${winner.name} sacó sus 4 fichas de la cárcel y las llevó a la meta.',
           ),
           actions: [
             TextButton(
@@ -114,14 +206,17 @@ class _GameScreenState extends State<GameScreen> {
 
   void _restart() {
     setState(() {
-      game = PoleanaGame(configs: widget.configs);
+      game = _newGame();
+      game.performFullDraw();
       _log.clear();
       _selectedKey = null;
       _winnerShown = false;
+      _drawShown = false;
       _displayDie1 = 1;
       _displayDie2 = 1;
       _addLog('Nueva partida. Empieza ${game.currentPlayer.name}.');
     });
+    _showDrawResult();
     _refresh();
   }
 
@@ -143,20 +238,15 @@ class _GameScreenState extends State<GameScreen> {
     _displayDie2 = game.die2!;
     _addLog(
       '${game.currentPlayer.name} tiró $_displayDie1 y $_displayDie2'
-      '${game.lastRollWasDouble ? ' (dobles: tira de nuevo)' : ''}.',
+      '${game.lastRollWasDouble ? ' (dobles: tira de nuevo si juegas todo)' : ''}.',
     );
     setState(() => _rolling = false);
-    _refresh();
-    if (!game.isGameOver && !game.canRoll && _legalMoves.isEmpty) {
-      _addLog('Sin jugada legal, el turno pasa.');
-      _refresh();
-      await Future.delayed(const Duration(milliseconds: 1100));
-      if (!mounted || game.isGameOver || !game.canRoll) return;
-      // Solo pasar si sigue sin jugada (no se ha movido nada).
-      game.passTurn();
-      _addLog('Turno de ${game.currentPlayer.name}.');
-      _refresh();
+    // Sin jugada legal tras tirar: reloj de 20 s para pasar.
+    if (!game.isGameOver && game.legalMoves().isEmpty) {
+      game.startPassClock();
+      _addLog('Sin jugada legal: 20 s para pasar.');
     }
+    _refresh();
   }
 
   Future<void> _runCpuTurn() async {
@@ -241,6 +331,8 @@ class _GameScreenState extends State<GameScreen> {
       setState(() => _hint = 'Esa pieza no se puede mover ahora.');
       return;
     }
+    // Elegir una ficha con opción legal reinicia el reloj (v3.3).
+    game.resetActionClock();
     setState(() {
       _selectedKey = _selectedKey == key ? null : key;
     });
@@ -256,6 +348,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   Widget build(BuildContext context) {
     final current = game.currentPlayer;
+    final clockLeft = game.clockSecondsLeft;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Poleana'),
@@ -290,7 +383,8 @@ class _GameScreenState extends State<GameScreen> {
                 border: Border.all(color: WoodPalette.frame, width: 2),
               ),
               child: Text(
-                'Turno: ${current.name}  •  $_hint',
+                'Turno: ${current.name}  •  $_hint'
+                '${clockLeft != null && !game.currentPlayer.isCpu ? '  ⏱ $clockLeft s' : ''}',
                 style: const TextStyle(
                     fontSize: 16, fontWeight: FontWeight.bold),
               ),
@@ -309,6 +403,25 @@ class _GameScreenState extends State<GameScreen> {
                 DiceWidget(value: _displayDie1),
                 const SizedBox(width: 12),
                 DiceWidget(value: _displayDie2),
+                if (game.die1 != null && game.die2 != null) ...[
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade100,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.green),
+                    ),
+                    child: Text(
+                      'Suma: ${game.die1! + game.die2!}',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 16),
                 ElevatedButton(
                   onPressed: game.canRoll &&
@@ -362,6 +475,45 @@ class _GameScreenState extends State<GameScreen> {
                 }).toList(),
               ),
             ],
+            if (_policeMoves.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('Policía (casilla 3):',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _policeMoves.map((m) {
+                  return ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo.shade700,
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: () => _applyMove(m),
+                    child: Text(m.label),
+                  );
+                }).toList(),
+              ),
+            ],
+            if (!game.canRoll &&
+                _legalMoves.isEmpty &&
+                !game.currentPlayer.isCpu &&
+                !game.isGameOver) ...[
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () {
+                  game.passTurn();
+                  _addLog('Turno de ${game.currentPlayer.name}.');
+                  _refresh();
+                },
+                child: const Text('Pasar turno'),
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Text('Fichas',
+                style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            PieceCards(game: game),
             const SizedBox(height: 12),
             const Text('Registro',
                 style: TextStyle(fontWeight: FontWeight.bold)),
@@ -378,7 +530,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Pista: golpear (comer) > salir > avanzar. '
+              'Pista: la salida y la captura son obligatorias. '
               'Las piezas con borde dorado se pueden mover.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black54),
@@ -394,31 +546,39 @@ class _GameScreenState extends State<GameScreen> {
       spacing: 8,
       runSpacing: 8,
       children: game.players.map((p) {
-        final isCurrent = p.playerIndex == game.currentPlayerIndex;
-        final info = pieceInfoFor(p.color);
+        final isCurrent =
+            game.players.indexOf(p) == game.currentPlayerIndex;
+        final freeCount = p.pieces.where((pc) => pc.isFree).length;
+        final color = playerColorValue(p.color);
         return Container(
           padding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isCurrent
-                ? WoodPalette.special.withValues(alpha: 0.5)
+                ? color.withValues(alpha: 0.18)
                 : Colors.grey.shade100,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isCurrent ? WoodPalette.frame : Colors.grey.shade300,
+              color: isCurrent ? color : Colors.grey.shade300,
               width: isCurrent ? 2 : 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                info.glyphWhite,
-                style: const TextStyle(fontSize: 18, height: 1),
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.black45),
+                ),
               ),
               const SizedBox(width: 6),
               Text(
-                '${p.name}  •  libres ${p.freeCount}/4',
+                '${p.name}  •  meta $freeCount/4'
+                '${p.errors > 0 ? '  •  errores ${p.errors}' : ''}',
                 style: TextStyle(
                     fontWeight:
                         isCurrent ? FontWeight.bold : FontWeight.normal),

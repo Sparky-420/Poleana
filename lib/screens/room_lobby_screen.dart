@@ -8,9 +8,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../game/poleana_engine.dart';
 import '../online/room_service.dart';
 import '../online/room_state.dart';
 import '../widgets/chess_theme.dart';
+import '../widgets/player_colors.dart';
 import 'online_game_screen.dart';
 
 class RoomLobbyScreen extends StatefulWidget {
@@ -152,20 +154,23 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                 const SizedBox(height: 8),
                 ...room.players.map((p) {
                   final isMe = p.uid == widget.user.uid;
-                  final info = pieceInfoFor(p.color);
+                  final color = playerColorValue(p.color);
                   return Card(
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundImage: p.photoUrl != null
                             ? NetworkImage(p.photoUrl!)
                             : null,
-                        backgroundColor: WoodPalette.special,
+                        backgroundColor: color,
                         child: p.photoUrl == null
                             ? Text(
-                                info.glyphWhite,
-                                style: const TextStyle(
-                                  color: WoodPalette.ink,
+                                p.name.isNotEmpty
+                                    ? p.name[0].toUpperCase()
+                                    : '?',
+                                style: TextStyle(
+                                  color: onPlayerColor(p.color),
                                   fontSize: 24,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               )
                             : null,
@@ -174,7 +179,7 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                         '${p.name}${isMe ? ' (tú)' : ''}',
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      subtitle: Text(info.name),
+                      subtitle: Text(p.color.label),
                       trailing: p.isHost
                           ? const Chip(label: Text('Anfitrión'))
                           : null,

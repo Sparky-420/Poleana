@@ -1,8 +1,8 @@
 // Partida en línea de una sala privada.
 //
 // El estado de la partida vive en Firestore y llega por snapshots.
-// Cada cliente mantiene un motor local (las mismas reglas de la
-// casa) reconstruido desde ese estado: las jugadas se validan con
+// Cada cliente mantiene un motor local (el Reglamento v3.3)
+// reconstruido desde ese estado: las jugadas se validan con
 // el motor antes de enviarse, y las jugadas remotas se validan
 // al recibirlas (validateTransition). Si una jugada remota no
 // fuera legal, se conserva el estado anterior y se avisa.
@@ -18,6 +18,8 @@ import '../online/room_state.dart';
 import '../widgets/board_widget.dart';
 import '../widgets/chess_theme.dart';
 import '../widgets/dice_widget.dart';
+import '../widgets/piece_cards.dart';
+import '../widgets/player_colors.dart';
 
 class OnlineGameScreen extends StatefulWidget {
   const OnlineGameScreen({
@@ -279,6 +281,9 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     return _legalMoves.where((m) => m.pieceIds.contains(pieceId)).toList();
   }
 
+  List<Move> get _policeMoves =>
+      _legalMoves.where((m) => m.kind == MoveKind.police).toList();
+
   Future<void> _applyMove(Move move) async {
     final game = _game;
     final room = _room;
@@ -403,6 +408,25 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                       DiceWidget(value: _displayDie1),
                       const SizedBox(width: 12),
                       DiceWidget(value: _displayDie2),
+                      if (game.die1 != null && game.die2 != null) ...[
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade100,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.green),
+                          ),
+                          child: Text(
+                            'Suma: ${game.die1! + game.die2!}',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(width: 16),
                       ElevatedButton(
                         onPressed: _isMyTurn && game.canRoll && !_rolling
@@ -454,6 +478,41 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                       }).toList(),
                     ),
                   ],
+                  if (_policeMoves.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text('Policía (casilla 3):',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _policeMoves.map((m) {
+                        return ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.indigo.shade700,
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => _applyMove(m),
+                          child: Text(m.label),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  if (_isMyTurn &&
+                      !game.canRoll &&
+                      _legalMoves.isEmpty &&
+                      !game.isGameOver) ...[
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: _submitPass,
+                      child: const Text('Pasar turno'),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  const Text('Fichas',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  PieceCards(game: game),
                   const SizedBox(height: 12),
                   const Text('Registro',
                       style: TextStyle(fontWeight: FontWeight.bold)),
@@ -491,29 +550,35 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       children: game.players.map((p) {
         final isCurrent = p.playerIndex == game.currentPlayerIndex;
         final isMe = p.playerIndex == _myIndex;
-        final info = pieceInfoFor(p.color);
+        final color = playerColorValue(p.color);
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isCurrent
-                ? WoodPalette.special.withValues(alpha: 0.5)
+                ? color.withValues(alpha: 0.18)
                 : Colors.grey.shade100,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isCurrent ? WoodPalette.frame : Colors.grey.shade300,
+              color: isCurrent ? color : Colors.grey.shade300,
               width: isCurrent ? 2 : 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                info.glyphWhite,
-                style: const TextStyle(fontSize: 18, height: 1),
+              Container(
+                width: 14,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.black45),
+                ),
               ),
               const SizedBox(width: 6),
               Text(
-                '${p.name}${isMe ? ' (tú)' : ''}  •  libres ${p.freeCount}/4',
+                '${p.name}${isMe ? ' (tú)' : ''}  •  meta ${p.freeCount}/4'
+                '${p.errors > 0 ? '  •  errores ${p.errors}' : ''}',
                 style: TextStyle(
                     fontWeight:
                         isCurrent ? FontWeight.bold : FontWeight.normal),
