@@ -125,6 +125,9 @@ function init() {
   ringGeo.rotateX(-Math.PI / 2);
 
   const colorOf = (p) => (players[p] ? players[p].color : COLOR_KEYS[p]);
+  const boardSideColor = (color) => ({
+    blue: 'green', yellow: 'blue', red: 'red', green: 'yellow',
+  })[color] || color;
   const keyOf = (p, id) => `${p}-${id}`;
 
   function clearPieces() {
@@ -164,7 +167,7 @@ function init() {
         pickables.push(mesh);
       }
     });
-    cameraTo(SIDE_THETA[viewerColor], DEFAULT_PHI, fitRadius(), 0);
+    cameraTo(SIDE_THETA[boardSideColor(viewerColor)], DEFAULT_PHI, fitRadius(), 0);
   }
 
   // Posiciones finales de todas las fichas según el estado.
@@ -266,7 +269,7 @@ function init() {
       // el tablero completo centrado. No apuntar al promedio de sus fichas:
       // en móviles eso desplaza el tablero fuera del encuadre.
       cameraTo(
-        SIDE_THETA[active.color],
+        SIDE_THETA[boardSideColor(active.color)],
         DEFAULT_PHI,
         fitRadius() * 0.98,
         900,
@@ -486,7 +489,7 @@ function init() {
     const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
     const color = followTurn && active ? active.color : viewerColor;
     const target = followTurn && active ? playerFocus(active.index) : new THREE.Vector3(0, BOARD_TOP, 0);
-    cameraTo(SIDE_THETA[color], DEFAULT_PHI, fitRadius() * (followTurn ? 0.88 : 1), 850, target);
+    cameraTo(SIDE_THETA[boardSideColor(color)], DEFAULT_PHI, fitRadius() * (followTurn ? 0.88 : 1), 850, target);
   });
   if (btnTop) btnTop.addEventListener('click', () => {
     userZoomed = true;
@@ -591,7 +594,7 @@ function init() {
         }
         if (msg.sound !== undefined) setSound(msg.sound);
         break;
-      case 'camera': if (msg.color) cameraTo(SIDE_THETA[msg.color], DEFAULT_PHI, fitRadius(), 800); break;
+      case 'camera': if (msg.color) cameraTo(SIDE_THETA[boardSideColor(msg.color)], DEFAULT_PHI, fitRadius(), 800); break;
       default: break;
     }
   }
