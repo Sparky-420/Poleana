@@ -112,8 +112,10 @@ Map<String, dynamic> encodeState(
       targets.add({
         'move': i,
         'player': current,
-        'color': game.currentPlayer.color.name,
-        'progress': m.targetProgress,
+        'color': boardPositionFor(
+          game.currentPlayer, m.targetProgress).routeColor,
+        'progress': boardPositionFor(
+          game.currentPlayer, m.targetProgress).progress,
         'capture': m.isCapture,
       });
     }
@@ -124,7 +126,12 @@ Map<String, dynamic> encodeState(
     'pieces': [
       for (final p in game.players)
         for (final piece in p.pieces)
-          {'p': p.playerIndex, 'id': piece.id, 'progress': piece.progress},
+          {
+            'p': p.playerIndex,
+            'id': piece.id,
+            'progress': boardPositionFor(p, piece.progress).progress,
+            'routeColor': boardPositionFor(p, piece.progress).routeColor,
+          },
     ],
     'legalPieces': legal.toList(),
     'selected': interactive ? selectedKey : null,
@@ -144,17 +151,42 @@ Map<String, dynamic> encodeRoll(int id, int d1, int d2) =>
 /// para conocer el progreso de salida.
 Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   final player = game.currentPlayer;
-  final from = player.pieces[move.pieceIds.first].progress;
-  final path = <Map<String, dynamic>>[];
-  if (from < 0) {
-    final pos = boardPositionFor(player, move.targetProgress);
-    path.add({'progress': pos.progress, 'color': pos.routeColor});
-  } else {
-    for (var progress = from + 1; progress <= move.targetProgress; progress++) {
-      final pos = boardPositionFor(player, progress);
-      path.add({'progress': pos.progress, 'color': pos.routeColor});
-    }
+  if (move.pieceIds.isEmpty) {
+    return {
+      'type': 'move',
+      'id': id,
+      'player': player.playerIndex,
+      'color': player.color.name,
+      'pieceIds': move.pieceIds,
+      'from': -1,
+      'to': -1,
+      'path': <Map<String, dynamic>>[],
+      'reachesGoal': false,
+      'captured': null,
+    };
   }
+  final from = player.pieces[move.pieceIds.first].progress;
+  List<int> route;
+  if (from < 0) {
+    route = [move.targetProgress];
+  } else {
+    final branches = <int?>[null, 14, 29, 44];
+    route = [];
+    for (final branch in branches) {
+      final candidate = game.walkPath(
+        player, from, move.steps, branchAt: branch);
+      if (candidate != null && candidate.isNotEmpty &&
+          candidate.last == move.targetProgress) {
+        route = candidate;
+        break;
+      }
+    }
+    if (route.isEmpty) route = [move.targetProgress];
+  }
+  final path = route.map((progress) {
+    final pos = boardPositionFor(player, progress);
+    return {'progress': pos.progress, 'color': pos.routeColor};
+  }).toList();
   final start = boardPositionFor(player, from);
   final end = boardPositionFor(player, move.targetProgress);
   Map<String, dynamic>? captured;
@@ -172,8 +204,12 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
     'player': player.playerIndex,
     'color': player.color.name,
     'pieceIds': move.pieceIds,
-    'from': from,
-    'to': move.targetProgress,
+    'from': start.progress,
+    'fromColor': start.routeColor,
+    'to': end.progress,
+    'toColor': end.routeColor,
+    'path': path,
+    'reachesGoal': move.targetProgress == finishProgress,
     'captured': captured,
   };
 }
@@ -189,13 +225,14 @@ String moveChipLabel(PoleanaGame game, Move m) {
     case MoveKind.bonus:
       label = 'Bonus +10';
     case MoveKind.move:
+    case MoveKind.police:
       final dice = game.remainingDice;
       final isSum = dice.length == 2 &&
           m.steps == dice[0] + dice[1] &&
           !dice.contains(m.steps);
       label = isSum ? 'Suma ${m.steps}' : 'Mover ${m.steps} · dado';
   }
-  if (m.pieceIds.length == 2 && m.kind != MoveKind.exitTower) {
+  if (m.pieceIds.length == 2) {
     label += ' · torre';
   }
   if (m.isCapture) label += ' · come';
