@@ -18,6 +18,50 @@ const pieceTypeLabel = {
 
 String pieceKey(int playerIndex, int pieceId) => '$playerIndex-$pieceId';
 
+// Conversión explícita entre el progreso v3.3 y la geometría histórica 3D.
+// El color de ruta puede ser distinto al color de la ficha durante el desvío.
+class BoardPosition {
+  const BoardPosition(this.progress, this.routeColor);
+  final int progress;
+  final String routeColor;
+}
+
+int _geometryStartOffset(PlayerColor color) {
+  switch (color) {
+    case PlayerColor.red: return 0;
+    case PlayerColor.blue: return 15;
+    case PlayerColor.green: return 30;
+    case PlayerColor.yellow: return 45;
+  }
+}
+
+BoardPosition boardPositionFor(Player player, int progress) {
+  if (progress < 0) return BoardPosition(-1, player.color.name);
+  if (progress < 55) {
+    final cell = (player.color.startCell + progress -
+            _geometryStartOffset(player.color) + 60) % 60;
+    return BoardPosition(cell, player.color.name);
+  }
+  if (progress < PoleanaGame.finishProgress) {
+    return BoardPosition(55 + progress - 55, player.color.name);
+  }
+  if (progress == PoleanaGame.finishProgress) {
+    return BoardPosition(69, player.color.name);
+  }
+  final baseColor = gameDetourBaseColor(player, progress);
+  final step = (progress - 100) % 10;
+  return BoardPosition(61 + step, baseColor.name);
+}
+
+// La misma regla de base que el motor v3.3: cada bloque del desvío
+// corresponde a la siguiente base, en el orden Azul-Amarillo-Rojo-Verde.
+PlayerColor gameDetourBaseColor(Player player, int progress) {
+  final block = (progress - 100) ~/ 10;
+  final baseIndex = (player.color.index + 1 + block) %
+      PlayerColor.values.length;
+  return PlayerColor.values[baseIndex];
+}
+
 Map<String, dynamic> encodeSetup(
   PoleanaGame game, {
   required PlayerColor viewer,
@@ -100,7 +144,7 @@ Map<String, dynamic> encodeRoll(int id, int d1, int d2) =>
 /// para conocer el progreso de salida.
 Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   final player = game.currentPlayer;
-  final from = player.pieces[move.pieceIds.first].progress;
+  final from = player.pieces[move.pieceIds.first].progress;\n  final path = <Map<String, dynamic>>[];\n  if (from < 0) {\n    final pos = boardPositionFor(player, move.targetProgress);\n    path.add({'progress': pos.progress, 'color': pos.routeColor});\n  } else {\n    for (var progress = from + 1; progress <= move.targetProgress; progress++) {\n      final pos = boardPositionFor(player, progress);\n      path.add({'progress': pos.progress, 'color': pos.routeColor});\n    }\n  }\n  final start = boardPositionFor(player, from);\n  final end = boardPositionFor(player, move.targetProgress);
   Map<String, dynamic>? captured;
   if (move.isCapture) {
     final rival = game.players[move.capturedPlayerIndex!];
