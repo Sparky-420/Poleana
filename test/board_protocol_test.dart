@@ -7,7 +7,7 @@ import 'package:poleana/game/poleana_engine.dart';
 PoleanaGame newGame([int count = 4]) => PoleanaGame.fromConfigs([
   for (var i = 0; i < count; i++)
     PlayerConfig(name: 'J$i', color: PlayerColor.values[i], isCpu: i > 0),
-]);
+])..drawPending = false;
 
 void main() {
   test('setup transmite colores, jugadores y seguimiento de cámara', () {
