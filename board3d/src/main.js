@@ -126,7 +126,7 @@ function init() {
 
   const colorOf = (p) => (players[p] ? players[p].color : COLOR_KEYS[p]);
   const boardSideColor = (color) => ({
-    blue: 'green', yellow: 'blue', red: 'red', green: 'yellow',
+    blue: 'yellow', yellow: 'green', red: 'blue', green: 'red',
   })[color] || color;
   const keyOf = (p, id) => `${p}-${id}`;
 
