@@ -63,7 +63,12 @@ class _GameScreenState extends State<GameScreen> {
     if (_log.length > 40) _log.removeRange(40, _log.length);
   }
 
-  List<Move> get _legalMoves => game.canRoll ? [] : game.legalMoves();
+  List<Move> get _legalMoves => game.canRoll || game.drawPending ? [] : game.legalMoves();
+
+  int get _nextDrawPlayerIndex {
+    final round = game.drawRounds.isEmpty ? <int, List<int>>{} : game.drawRounds.last;
+    return game.drawContenders.firstWhere((i) => !round.containsKey(i));
+  }
 
   bool get _humanTurn => !game.isGameOver && !game.currentPlayer.isCpu;
 
@@ -132,6 +137,8 @@ class _GameScreenState extends State<GameScreen> {
     setState(() {
       if (game.isGameOver) {
         _hint = '¡${game.players[game.winnerIndex!].name} ganó!';
+      } else if (game.drawPending) {
+        _hint = 'Sorteo inicial: ${game.players[_nextDrawPlayerIndex].name} tira los dados.';
       } else if (game.currentPlayer.isCpu) {
         _hint = '${game.currentPlayer.name} está pensando…';
       } else if (game.needsBonusMove) {
@@ -152,12 +159,42 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _doRoll() async {
-    if (_busy || !game.canRoll || game.isGameOver) return;
+    if (_busy || (!game.canRoll && !game.drawPending) || game.isGameOver) return;
     setState(() {
       _busy = true;
       _selectedKey = null;
     });
     _sendState();
+    if (game.drawPending) {
+      final drawPlayer = game.players[_nextDrawPlayerIndex];
+      final d1 = _random.nextInt(6) + 1;
+      final d2 = _random.nextInt(6) + 1;
+      if (_board3dActive) {
+        await _board.animate((id) => encodeRoll(id, d1, d2));
+      } else {
+        for (var i = 0; i < 5; i++) {
+          if (!mounted) return;
+          setState(() {
+            _displayDie1 = _random.nextInt(6) + 1;
+            _displayDie2 = _random.nextInt(6) + 1;
+          });
+          await Future.delayed(const Duration(milliseconds: 90));
+        }
+      }
+      if (!mounted) return;
+      game.rollDraw(d1: d1, d2: d2);
+      _displayDie1 = d1;
+      _displayDie2 = d2;
+      _addLog('${drawPlayer.name} tiró $d1 y $d2 para el sorteo.');
+      if (!game.drawPending) {
+        _addLog('Sorteo ganado por ${game.currentPlayer.name}.');
+      } else if (game.drawRounds.last.isEmpty) {
+        _addLog('Empate en el sorteo; repiten los empatados.');
+      }
+      _busy = false;
+      _refresh();
+      return;
+    }
     game.rollDice();
     final d1 = game.lastDie1!;
     final d2 = game.lastDie2!;
@@ -556,11 +593,13 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _panel() {
-    final canRoll = game.canRoll && _humanTurn && !_busy;
+    final canRoll = (game.canRoll || game.drawPending) && _humanTurn && !_busy;
     final dice = game.remainingDice;
     final showDice2d = !_use3d;
     String sum;
-    if (game.lastDie1 == null) {
+    if (game.drawPending) {
+      sum = 'Sorteo inicial';
+    } else if (game.lastDie1 == null) {
       sum = 'Sin tirar';
     } else {
       sum = '${game.lastDie1} + ${game.lastDie2} = ${game.lastDie1! + game.lastDie2!}';
@@ -619,7 +658,7 @@ class _GameScreenState extends State<GameScreen> {
                   key: const ValueKey('roll-dice-button'),
                   label: _busy && game.lastDie1 == null
                       ? 'Tirando…'
-                      : 'Tirar los dados',
+                      : game.drawPending ? 'Tirar sorteo' : 'Tirar los dados',
                   icon: Icons.casino,
                   onPressed: canRoll ? _doRoll : null,
                 ),
