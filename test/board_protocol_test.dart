@@ -40,9 +40,9 @@ void main() {
     }
     final blue = game.players.firstWhere((p) => p.color == PlayerColor.blue);
     expect(boardPositionFor(blue, 101).progress, 62);
-    expect(boardPositionFor(blue, 101).routeColor, 'blue');
+    expect(boardPositionFor(blue, 101).routeColor, 'green');
     expect(boardPositionFor(blue, 111).progress, 62);
-    expect(boardPositionFor(blue, 111).routeColor, 'red');
+    expect(boardPositionFor(blue, 111).routeColor, 'blue');
   });
 
   test('state manda posiciones 3D convertidas y destinos legales', () {
@@ -59,6 +59,8 @@ void main() {
     expect(pieces, hasLength(16));
     expect(pieces.firstWhere((p) => p['p'] == 0 && p['id'] == 0)['progress'],
         58);
+    expect(pieces.firstWhere((p) => p['p'] == 0 && p['id'] == 0)['routeColor'],
+        'green');
     final targets = (state['targets'] as List);
     expect(targets, isNotEmpty);
     for (final target in targets) {
