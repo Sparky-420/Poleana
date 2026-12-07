@@ -42,7 +42,7 @@ void main() {
     final pieces = s['pieces'] as List;
     expect(pieces.length, 16);
     expect(pieces.firstWhere((p) => p['p'] == 0 && p['id'] == 2)['progress'],
-        10);
+        1);
     expect(s['dice'], [4, 2]);
     expect(s['current'], 0);
     expect(s['winner'], isNull);
@@ -69,11 +69,11 @@ void main() {
     final s =
         encodeState(g, moves: moves, interactive: true, selectedKey: '0-0');
     final targets = (s['targets'] as List).cast<Map<String, dynamic>>();
-    expect(targets.map((t) => t['progress']).toSet(), {6, 7, 8});
+    expect(targets.map((t) => t['progress']).toSet(), {57, 58, 59});
     for (final t in targets) {
       final move = moves[t['move'] as int];
       expect(move.pieceIds, contains(0));
-      expect(move.targetProgress, t['progress']);
+      expect(boardPositionFor(g.currentPlayer, move.targetProgress).progress, t['progress']);
     }
   });
 
@@ -94,17 +94,44 @@ void main() {
 
   test('move codifica salida, destino y ficha comida antes de aplicar', () {
     final g = newGame(2);
-    // Rojo en la casilla 24; Azul (inicio 15) con progreso 12 = casilla 27.
+    // Azul en progreso 24; Amarillo (inicio 21) en progreso 12.
     g.setPieceProgressForTest(0, 0, 24);
-    g.setPieceProgressForTest(1, 0, 12); // circuito 27
+    g.setPieceProgressForTest(1, 0, 12)
     g.setDiceForTest(1, 2);
     final cap = g.legalMoves().firstWhere((m) => m.isCapture);
     final msg = encodeMove(7, g, cap);
     expect(msg['type'], 'move');
     expect(msg['id'], 7);
-    expect(msg['from'], 24);
-    expect(msg['to'], 27);
-    expect(msg['captured'], {'p': 1, 'id': 0, 'color': 'blue'});
+    expect(msg['from'], 15);
+    expect(msg['to'], 18);
+    expect(msg['path'], hasLength(3));
+    expect(msg['captured'], {'p': 1, 'id': 0, 'color': 'yellow'});
+  });
+
+
+  test('adaptador v3.3 conserva circuito, recta, meta y desvíos por base', () {
+    final g = newGame(4);
+    final expectedCircuit = {
+      PlayerColor.blue: 51,
+      PlayerColor.yellow: 36,
+      PlayerColor.red: 36,
+      PlayerColor.green: 21,
+    };
+    for (final player in g.players) {
+      expect(boardPositionFor(player, 0).progress,
+          expectedCircuit[player.color]);
+      expect(boardPositionFor(player, 55).progress, 55);
+      expect(boardPositionFor(player, 60).progress, 60);
+      expect(boardPositionFor(player, 61).progress, 69);
+    }
+
+    final blue = g.players.firstWhere((p) => p.color == PlayerColor.blue);
+    final detour = boardPositionFor(blue, 101);
+    expect(detour.progress, 62);
+    expect(detour.routeColor, 'yellow');
+    final nextBase = boardPositionFor(blue, 111);
+    expect(nextBase.progress, 62);
+    expect(nextBase.routeColor, 'red');
   });
 
   test('eventos del tablero se decodifican y lo inválido no rompe', () {
