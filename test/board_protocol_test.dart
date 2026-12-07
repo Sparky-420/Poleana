@@ -23,16 +23,11 @@ void main() {
 
   test('adaptador conserva los puntos del circuito de los cuatro colores', () {
     final game = newGame();
-    const expected = {
-      PlayerColor.blue: 51,
-      PlayerColor.yellow: 36,
-      PlayerColor.red: 36,
-      PlayerColor.green: 21,
-    };
     for (final player in game.players) {
-      expect(boardPositionFor(player, 0).progress, expected[player.color]);
-      expect(boardPositionFor(player, 54).progress,
-          (expected[player.color]! + 54) % 60);
+      // La ruta 3D invierte el sentido del perímetro y alinea cada
+      // color con su lado físico: todos salen del índice visual 3.
+      expect(boardPositionFor(player, 0).progress, 3);
+      expect(boardPositionFor(player, 54).progress, 9);
     }
   });
 
@@ -45,7 +40,7 @@ void main() {
     }
     final blue = game.players.firstWhere((p) => p.color == PlayerColor.blue);
     expect(boardPositionFor(blue, 101).progress, 62);
-    expect(boardPositionFor(blue, 101).routeColor, 'yellow');
+    expect(boardPositionFor(blue, 101).routeColor, 'blue');
     expect(boardPositionFor(blue, 111).progress, 62);
     expect(boardPositionFor(blue, 111).routeColor, 'red');
   });
@@ -63,7 +58,7 @@ void main() {
     final pieces = state['pieces'] as List;
     expect(pieces, hasLength(16));
     expect(pieces.firstWhere((p) => p['p'] == 0 && p['id'] == 0)['progress'],
-        56);
+        58);
     final targets = (state['targets'] as List);
     expect(targets, isNotEmpty);
     for (final target in targets) {
