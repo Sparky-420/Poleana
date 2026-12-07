@@ -26,7 +26,7 @@ class BoardPosition {
   final String routeColor;
 }
 
-String _geometryColor(PlayerColor color) {
+String _geometryCircuitColor(PlayerColor color) {
   // El tablero físico 3D tiene Rojo abajo, Azul a la derecha,
   // Verde arriba y Amarillo a la izquierda. v3.3 numera el perímetro
   // en el sentido contrario, por eso la conversión también invierte
@@ -39,22 +39,32 @@ String _geometryColor(PlayerColor color) {
   }
 }
 
+String _geometryHomeColor(PlayerColor color) {
+  // Cárceles, rectas y metas se sitúan en las esquinas diagonales.
+  switch (color) {
+    case PlayerColor.blue: return 'yellow';
+    case PlayerColor.yellow: return 'green';
+    case PlayerColor.red: return 'blue';
+    case PlayerColor.green: return 'red';
+  }
+}
+
 BoardPosition boardPositionFor(Player player, int progress) {
-  final ownRoute = _geometryColor(player.color);
-  if (progress < 0) return BoardPosition(-1, ownRoute);
+  final circuitRoute = _geometryCircuitColor(player.color);
+  if (progress < 0) return BoardPosition(-1, _geometryHomeColor(player.color));
   if (progress < 55) {
     final displayProgress = (3 - progress + 60) % 60;
-    return BoardPosition(displayProgress, ownRoute);
+    return BoardPosition(displayProgress, circuitRoute);
   }
   if (progress < finishProgress) {
-    return BoardPosition(55 + progress - 55, ownRoute);
+    return BoardPosition(55 + progress - 55, _geometryHomeColor(player.color));
   }
   if (progress == finishProgress) {
-    return BoardPosition(69, ownRoute);
+    return BoardPosition(69, _geometryHomeColor(player.color));
   }
   final baseColor = gameDetourBaseColor(player, progress);
   final step = (progress - 100) % 10;
-  return BoardPosition(61 + step, _geometryColor(baseColor));
+  return BoardPosition(61 + step, _geometryHomeColor(baseColor));
 }
 
 // La misma regla de base que el motor v3.3: cada bloque del desvío
