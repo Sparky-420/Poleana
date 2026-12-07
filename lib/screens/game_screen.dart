@@ -70,7 +70,10 @@ class _GameScreenState extends State<GameScreen> {
     return game.drawContenders.firstWhere((i) => !round.containsKey(i));
   }
 
-  bool get _humanTurn => !game.isGameOver && !game.currentPlayer.isCpu;
+  bool get _humanTurn => !game.isGameOver &&
+      !(game.drawPending
+          ? game.players[_nextDrawPlayerIndex].isCpu
+          : game.currentPlayer.isCpu);
 
   bool get _interactive => _humanTurn && !_busy && !game.canRoll;
 
@@ -254,13 +257,19 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _runCpuTurn() async {
     if (_cpuBusy || _busy) return;
-    if (game.isGameOver || !game.currentPlayer.isCpu) return;
+    if (game.isGameOver || !(game.drawPending
+        ? game.players[_nextDrawPlayerIndex].isCpu
+        : game.currentPlayer.isCpu)) return;
     _cpuBusy = true;
     try {
-      while (mounted && !game.isGameOver && game.currentPlayer.isCpu) {
+      while (mounted && !game.isGameOver && (game.drawPending
+          ? game.players[_nextDrawPlayerIndex].isCpu
+          : game.currentPlayer.isCpu)) {
         await Future.delayed(const Duration(milliseconds: 700));
-        if (!mounted || game.isGameOver || !game.currentPlayer.isCpu) break;
-        if (game.canRoll) {
+        if (!mounted || game.isGameOver || !(game.drawPending
+            ? game.players[_nextDrawPlayerIndex].isCpu
+            : game.currentPlayer.isCpu)) break;
+        if (game.drawPending || game.canRoll) {
           // Mantener el candado durante _doRoll: _refresh() se ejecuta
           // dentro de esa operación y no debe iniciar otro bucle de CPU.
           await _doRoll();
