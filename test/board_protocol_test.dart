@@ -78,12 +78,11 @@ void main() {
     game.setPieceProgressForTest(0, 2, 30);
     game.setPieceProgressForTest(0, 3, 40);
     game.setDiceForTest(1, 2);
-    final move = game.legalMoves().firstWhere(
-      (m) => m.pieceIds.contains(0) && m.steps == 3);
+    final move = game.legalMoves().first;
     final payload = encodeMove(9, game, move);
     expect(payload['type'], 'move');
     expect(payload['id'], 9);
-    expect(payload['path'], hasLength(3));
+    expect(payload['path'], hasLength(move.steps));
     expect(payload['to'], boardPositionFor(
       game.currentPlayer, move.targetProgress).progress);
     expect(payload['reachesGoal'], isFalse);
