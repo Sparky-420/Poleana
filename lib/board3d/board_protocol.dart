@@ -129,8 +129,8 @@ Map<String, dynamic> encodeState(
     'legalPieces': legal.toList(),
     'selected': interactive ? selectedKey : null,
     'targets': targets,
-    'dice': game.die1 != null && game.die2 != null
-        ? [game.die1, game.die2]
+    'dice': game.lastDie1 != null && game.lastDie2 != null
+        ? [game.lastDie1, game.lastDie2]
         : null,
     'interactive': interactive,
     'winner': game.winnerIndex,
