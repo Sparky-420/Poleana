@@ -112,3 +112,6 @@ class PlayerToken extends StatelessWidget {
     );
   }
 }
+
+/// Alias usado por las pantallas de la app.
+Color colorFor(PlayerColor color) => playerColorValue(color);
