@@ -4,6 +4,7 @@ import '../board3d/board_protocol.dart';
 import '../game/poleana_engine.dart';
 import '../theme/wood_theme.dart';
 import '../widgets/board_widget.dart';
+import '../widgets/player_colors.dart';
 import 'game_screen.dart';
 
 class RulesScreen extends StatefulWidget {
