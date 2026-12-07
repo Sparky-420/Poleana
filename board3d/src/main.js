@@ -256,7 +256,7 @@ function init() {
     if (!rolling && Array.isArray(msg.dice) && msg.dice.length === 2 &&
         (msg.dice[0] !== shownDice[0] || msg.dice[1] !== shownDice[1])) {
       shownDice = msg.dice.slice();
-      dice.forEach((d, i) => d.quaternion.copy(orientationFor(msg.dice[i], SIDE_THETA[viewerColor] + (i ? -0.25 : 0.2))));
+      dice.forEach((d, i) => d.quaternion.copy(orientationFor(msg.dice[i], SIDE_THETA[boardSideColor(viewerColor)] + (i ? -0.25 : 0.2))));
     }
     // El cambio de turno siempre recupera el seguimiento automático.
     // La manipulación manual de cámara solo pausa el seguimiento durante
@@ -380,7 +380,7 @@ function init() {
     rolling = true;
     sfx.roll();
     const cur = snapshot && players[snapshot.current] ? players[snapshot.current].color : viewerColor;
-    const theta = followTurn ? SIDE_THETA[cur] : currentTheta();
+    const theta = followTurn ? SIDE_THETA[boardSideColor(cur)] : currentTheta();
     await rollDice(dice, [msg.d1, msg.d2], theta, () => sfx.land());
     shownDice = [msg.d1, msg.d2];
     rolling = false;
@@ -589,7 +589,7 @@ function init() {
           if (followTurn) {
             userZoomed = false;
             const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
-            if (active) cameraTo(SIDE_THETA[active.color], DEFAULT_PHI, fitRadius() * 0.88, 850, playerFocus(active.index));
+            if (active) cameraTo(SIDE_THETA[boardSideColor(active.color)], DEFAULT_PHI, fitRadius() * 0.88, 850, playerFocus(active.index));
           }
         }
         if (msg.sound !== undefined) setSound(msg.sound);
