@@ -173,14 +173,15 @@ function init() {
     const freeIdx = {};
     for (const pc of list) {
       const color = colorOf(pc.p);
+      const routeColor = pc.routeColor || color;
       let gk; let fi = 0;
       if (pc.progress < 0) gk = `j${pc.p}-${pc.id}`;
       else if (pc.progress >= FINISH) {
         fi = freeIdx[pc.p] = (freeIdx[pc.p] === undefined ? 0 : freeIdx[pc.p] + 1);
         gk = `f${pc.p}-${fi}`;
       } else if (pc.progress <= LAST_CIRCUIT) gk = `c${circuitIndexFor(color, pc.progress)}`;
-      else gk = `l${pc.p}_${pc.progress}`;
-      (groups[gk] = groups[gk] || []).push({ ...pc, color, fi });
+      else gk = `l${routeColor}_${pc.progress}`;
+      (groups[gk] = groups[gk] || []).push({ ...pc, color: routeColor, fi });
     }
     const out = {};
     for (const gk of Object.keys(groups)) {
@@ -328,16 +329,21 @@ function init() {
     group.forEach((pc) => { pc.anim = true; pc.selected = false; });
     clearMarkers();
     const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
-    const path = [];
-    if (msg.from < 0) path.push(msg.to);
-    else for (let k = msg.from + 1; k <= msg.to; k++) path.push(k);
+    const path = Array.isArray(msg.path) ? msg.path : (() => {
+      const fallback = [];
+      if (msg.from < 0) fallback.push(msg.to);
+      else for (let k = msg.from + 1; k <= msg.to; k++) fallback.push(k);
+      return fallback;
+    })();
     const stepDur = Math.max(95, Math.min(210, 2000 / path.length));
     const h = group[0].mesh.userData.height;
     for (let i = 0; i < path.length; i++) {
-      const prog = path[i];
+      const step = path[i];
+      const prog = typeof step === 'number' ? step : step.progress;
+      const routeColor = typeof step === 'number' ? color : (step.color || color);
       const last = i === path.length - 1;
       await Promise.all(group.map((pc, gi) => {
-        const pos = progressWorld(color, prog, pc.id, freeCount + gi);
+        const pos = progressWorld(routeColor, prog, pc.id, freeCount + gi);
         const stacked = group.length > 1 && prog < FINISH;
         const y = BOARD_TOP + (stacked && gi === 1 ? h * 0.95 * 0.9 : 0);
         const s = stacked ? (gi === 1 ? 0.78 : 0.95) : (prog >= FINISH ? 0.5 : 1);
@@ -346,10 +352,10 @@ function init() {
       }));
       if (msg.from < 0) sfx.exit(); else sfx.step();
     }
-    if (msg.to >= FINISH) sfx.goal();
+    if (msg.reachesGoal || msg.to >= FINISH) sfx.goal();
     if (msg.captured) {
       const cp = pieces[keyOf(msg.captured.p, msg.captured.id)];
-      const end = progressWorld(color, msg.to);
+      const end = progressWorld(msg.toColor || color, msg.to);
       flash(end.x, end.z, 0xff6a3c);
       sfx.capture();
       if (cp) {
@@ -402,7 +408,7 @@ function init() {
   function playerFocus(playerIndex, list = (snapshot && snapshot.pieces) || []) {
     const owned = list.filter((pc) => pc.p === playerIndex && pc.progress >= 0 && pc.progress < FINISH);
     const color = colorOf(playerIndex);
-    const positions = owned.map((pc) => progressWorld(color, pc.progress, pc.id));
+    const positions = owned.map((pc) => progressWorld(pc.routeColor || color, pc.progress, pc.id));
     if (!positions.length) {
       const jailed = list.filter((pc) => pc.p === playerIndex && pc.progress < 0);
       positions.push(...jailed.map((pc) => progressWorld(color, -1, pc.id)));
