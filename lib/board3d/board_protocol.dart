@@ -42,10 +42,10 @@ BoardPosition boardPositionFor(Player player, int progress) {
             _geometryStartOffset(player.color) + 60) % 60;
     return BoardPosition(cell, player.color.name);
   }
-  if (progress < PoleanaGame.finishProgress) {
+  if (progress < finishProgress) {
     return BoardPosition(55 + progress - 55, player.color.name);
   }
-  if (progress == PoleanaGame.finishProgress) {
+  if (progress == finishProgress) {
     return BoardPosition(69, player.color.name);
   }
   final baseColor = gameDetourBaseColor(player, progress);
@@ -191,7 +191,7 @@ String moveChipLabel(PoleanaGame game, Move m) {
     label += ' · torre';
   }
   if (m.isCapture) label += ' · come';
-  if (m.targetProgress == PoleanaGame.finishProgress) label += ' · ¡libre!';
+  if (m.targetProgress == finishProgress) label += ' · ¡libre!';
   return label;
 }
 
