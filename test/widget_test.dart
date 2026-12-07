@@ -22,8 +22,18 @@ void main() {
     await tester.tap(find.text('4'));
     await tester.pump();
 
-    // Con 4 jugadores, el selector de pieza muestra las 4 piezas.
-    expect(find.text('Tu pieza'), findsOneWidget);
-    expect(find.textContaining('Caballos'), findsWidgets);
+    // Con 4 jugadores, el selector de color muestra los 4 colores.
+    expect(find.text('Tu color'), findsOneWidget);
+    expect(find.text('Azul'), findsOneWidget);
+    expect(find.text('Amarillo'), findsOneWidget);
+    expect(find.text('Rojo'), findsOneWidget);
+    expect(find.text('Verde'), findsOneWidget);
+  });
+
+  testWidgets('La pantalla de inicio muestra el Reglamento v3.3',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const PoleanaApp());
+
+    expect(find.textContaining('Reglamento v3.3'), findsOneWidget);
   });
 }

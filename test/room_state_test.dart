@@ -7,6 +7,10 @@ const _configs = [
   PlayerConfig(name: 'Beto', color: PlayerColor.blue),
 ];
 
+/// Partida con el sorteo inicial ya resuelto (gana el jugador 0).
+PoleanaGame _startedGame() =>
+    PoleanaGame.fromConfigs(_configs)..completeDrawForTest(0);
+
 RoomPlayer _player(String uid, PlayerColor color, {bool isHost = false}) =>
     RoomPlayer(uid: uid, name: uid, color: color, isHost: isHost);
 
@@ -36,7 +40,7 @@ RoomState _playingRoom(PoleanaGame game,
 void main() {
   test('GameStateData: serializar y restaurar reproduce el mismo motor',
       () {
-    final game = PoleanaGame(configs: _configs);
+    final game = _startedGame();
     game.setPieceProgressForTest(0, 0, 5);
     game.setPieceProgressForTest(0, 1, 12);
     game.setPieceProgressForTest(1, 0, 50);
@@ -59,18 +63,20 @@ void main() {
   });
 
   test('GameStateData: el estado inicial es todo en la cárcel', () {
-    final data = GameStateData.fromGame(PoleanaGame(configs: _configs));
+    final data =
+        GameStateData.fromGame(PoleanaGame.fromConfigs(_configs));
     expect(data.pieces, [
       [-1, -1, -1, -1],
       [-1, -1, -1, -1],
     ]);
     expect(data.currentPlayerIndex, 0);
     expect(data.winnerIndex, isNull);
+    expect(data.drawPending, isTrue);
   });
 
   test('RoomState: serializar y leer conserva jugadores, log y versión',
       () {
-    final game = PoleanaGame(configs: _configs);
+    final game = _startedGame();
     final room = _playingRoom(
       game,
       version: 7,
@@ -106,10 +112,10 @@ void main() {
 
   test('validateTransition: empezar partida es válido', () {
     final prev = _waitingRoom(version: 1);
-    final fresh = GameStateData.fromGame(PoleanaGame(configs: _configs));
+    final game = _startedGame();
     final next = prev.copyWith(
       status: RoomStatus.playing,
-      game: fresh,
+      game: GameStateData.fromGame(game),
       lastAction: const GameAction(
         type: GameActionType.start,
         playerIndex: 0,
@@ -119,9 +125,25 @@ void main() {
     expect(validateTransition(prev, next), isTrue);
   });
 
+  test('validateTransition: empezar sin sorteo es inválido', () {
+    final prev = _waitingRoom(version: 1);
+    final game = PoleanaGame.fromConfigs(_configs);
+    // Sorteo sin resolver: no es un inicio válido.
+    final next = prev.copyWith(
+      status: RoomStatus.playing,
+      game: GameStateData.fromGame(game),
+      lastAction: const GameAction(
+        type: GameActionType.start,
+        playerIndex: 0,
+      ),
+      version: 2,
+    );
+    expect(validateTransition(prev, next), isFalse);
+  });
+
   test('validateTransition: empezar con fichas movidas es inválido', () {
     final prev = _waitingRoom(version: 1);
-    final game = PoleanaGame(configs: _configs);
+    final game = _startedGame();
     game.setPieceProgressForTest(0, 0, 5); // no es un inicio limpio
     final next = prev.copyWith(
       status: RoomStatus.playing,
@@ -136,9 +158,9 @@ void main() {
   });
 
   test('validateTransition: tirar los dados es válido', () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     final prev = _playingRoom(before, version: 2);
-    final after = PoleanaGame(configs: _configs);
+    final after = _startedGame();
     after.rollDice(d1: 3, d2: 4);
     final next = _playingRoom(
       after,
@@ -154,10 +176,10 @@ void main() {
   });
 
   test('validateTransition: una jugada legal es válida', () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     before.setDiceForTest(5, 1);
     final prev = _playingRoom(before, version: 2);
-    final after = PoleanaGame(configs: _configs);
+    final after = _startedGame();
     after.setDiceForTest(5, 1);
     final move = after
         .legalMoves()
@@ -180,24 +202,17 @@ void main() {
 
   test('validateTransition: estado alterado (ficha movida a mano) es inválido',
       () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     final prev = _playingRoom(before, version: 2);
-    final after = PoleanaGame(configs: _configs);
+    final after = _startedGame();
     after.rollDice(d1: 3, d2: 4);
     // Alguien alteró el estado: una ficha aparece en la casilla 5.
-    final tampered = GameStateData(
-      currentPlayerIndex: after.currentPlayerIndex,
-      pieces: [
-        [5, -1, -1, -1],
-        [-1, -1, -1, -1],
-      ],
-      die1: after.die1,
-      die2: after.die2,
-      remainingDice: List.of(after.remainingDice),
-      pendingBonus: after.pendingBonus,
-      lastRollWasDouble: after.lastRollWasDouble,
-      winnerIndex: after.winnerIndex,
-    );
+    final tamperedMap = GameStateData.fromGame(after).toMap();
+    tamperedMap['pieces'] = [
+      [5, -1, -1, -1],
+      [-1, -1, -1, -1],
+    ];
+    final tampered = GameStateData.fromMap(tamperedMap);
     final next = _playingRoom(
       after,
       version: 3,
@@ -212,7 +227,7 @@ void main() {
   });
 
   test('validateTransition: una jugada ilegal es inválida', () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     before.setDiceForTest(1, 2);
     final prev = _playingRoom(before, version: 2);
     // El estado "después" no importa: la acción misma es ilegal
@@ -233,9 +248,9 @@ void main() {
   });
 
   test('validateTransition: la jugada debe ser del jugador en turno', () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     final prev = _playingRoom(before, version: 2);
-    final after = PoleanaGame(configs: _configs);
+    final after = _startedGame();
     after.rollDice(d1: 3, d2: 4);
     final next = _playingRoom(
       after,
@@ -251,9 +266,9 @@ void main() {
   });
 
   test('validateTransition: salto de versión no se valida', () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     final prev = _playingRoom(before, version: 2);
-    final after = PoleanaGame(configs: _configs);
+    final after = _startedGame();
     after.rollDice(d1: 3, d2: 4);
     final next = _playingRoom(
       after,
@@ -269,10 +284,10 @@ void main() {
   });
 
   test('validateTransition: pasar el turno es válido', () {
-    final before = PoleanaGame(configs: _configs);
+    final before = _startedGame();
     before.setDiceForTest(2, 3);
     final prev = _playingRoom(before, version: 2);
-    final after = PoleanaGame(configs: _configs);
+    final after = _startedGame();
     after.setDiceForTest(2, 3);
     after.passTurn();
     final next = _playingRoom(
@@ -281,6 +296,41 @@ void main() {
       lastAction: const GameAction(
         type: GameActionType.pass,
         playerIndex: 0,
+      ),
+    );
+    expect(validateTransition(prev, next), isTrue);
+  });
+
+  test('validateTransition: jugada de policía es válida', () {
+    // Ana (Rojo, 0=36, 3=39) con policía; Beto (Azul, 0=6) en
+    // progreso 35 -> casilla 41, a 2 de la casilla 3 de Ana.
+    final before = PoleanaGame.fromConfigs(_configs, policeEnabled: true)
+      ..completeDrawForTest(0);
+    before.setPieceProgressForTest(0, 0, 10);
+    before.setPieceProgressForTest(1, 0, 35);
+    before.setDiceForTest(1, 2);
+    final prev = _playingRoom(before, version: 2);
+    final after = PoleanaGame.fromConfigs(_configs, policeEnabled: true)
+      ..completeDrawForTest(0);
+    after.setPieceProgressForTest(0, 0, 10);
+    after.setPieceProgressForTest(1, 0, 35);
+    after.setDiceForTest(1, 2);
+    final move = after
+        .legalMoves()
+        .firstWhere((m) => m.kind == MoveKind.police);
+    after.applyMove(move);
+    final next = _playingRoom(
+      after,
+      version: 3,
+      lastAction: GameAction(
+        type: GameActionType.move,
+        playerIndex: 0,
+        moveKind: move.kind,
+        pieceIds: move.pieceIds,
+        steps: move.steps,
+        targetProgress: move.targetProgress,
+        capturedPlayerIndex: move.capturedPlayerIndex,
+        capturedPieceId: move.capturedPieceId,
       ),
     );
     expect(validateTransition(prev, next), isTrue);
