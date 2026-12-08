@@ -210,6 +210,31 @@ class _GameScreenState extends State<GameScreen> {
     var text = '${player.name}: $moveLabel';
     if (move.isCapture) text += ' ¡Capturado! +10.';
     _addLog(text);
+    if (move.isCapture && !player.isCpu && mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Row(children: [
+            const Icon(Icons.local_police_rounded, color: Wood.danger),
+            const SizedBox(width: 9),
+            Text('¡Capturado!', style: woodTitleStyle.copyWith(fontSize: 23)),
+          ]),
+          content: Text(
+            game.pendingBonus > 0
+                ? 'El prisionero rival vuelve a su cárcel. Tienes una bonificación de +10 para una sola ficha.'
+                : 'El prisionero rival vuelve a su cárcel. Continúa con tu jugada.',
+            style: const TextStyle(color: Wood.muted, height: 1.45),
+          ),
+          actions: [
+            AmberButton(
+              label: 'Continuar',
+              onPressed: () => Navigator.pop(dialogContext),
+            ),
+          ],
+        ),
+      );
+    }
+    if (!mounted) return;
     _busy = false;
     _refresh();
   }
