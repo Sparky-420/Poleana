@@ -189,6 +189,7 @@ void main() {
     // Rojo en progreso 2 -> circuito 2; con 3 llegaría a 5
     // (la torre) y con 4 la cruzaría: ambas ilegales.
     g.setPieceProgressForTest(0, 0, 2);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 3);
     final moves = g.legalMoves();
     expect(moves.where((m) => m.targetProgress == 5), isEmpty);
@@ -200,6 +201,7 @@ void main() {
     g.setPieceProgressForTest(1, 0, 50);
     g.setPieceProgressForTest(1, 1, 50);
     g.setPieceProgressForTest(0, 0, 2);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
     expect(moves.any((m) => m.isCapture), isFalse);
