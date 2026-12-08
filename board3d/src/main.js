@@ -8,6 +8,7 @@ import {
 } from './geometry.js';
 import { buildBoard, BOARD_TOP } from './board.js';
 import { createPiece } from './pieces.js';
+import { createInmate, animateInmate } from './inmates.js';
 import { createDice, rollDice, orientationFor } from './dice.js';
 import { sfx, setSound } from './sound.js';
 import { startDemo } from './demo.js';
@@ -134,6 +135,7 @@ function init() {
     for (const k of Object.keys(pieces)) {
       scene.remove(pieces[k].mesh);
       scene.remove(pieces[k].ring);
+      if (pieces[k].inmate) scene.remove(pieces[k].inmate);
       delete pieces[k];
     }
     pickables.length = 0;
@@ -155,13 +157,20 @@ function init() {
         mesh.position.set(pos.x, BOARD_TOP, pos.z);
         mesh.scale.setScalar(0.86);
         mesh.traverse((o) => { o.userData.key = mesh.userData.key; });
+        // En la cárcel se muestra un reo humano animado; al salir,
+        // el personaje se sustituye por la ficha de juego tradicional.
+        const inmate = createInmate(pl.color, id + pl.index * 4);
+        inmate.position.set(pos.x, BOARD_TOP, pos.z);
+        inmate.rotation.y = Math.atan2(-pos.x, -pos.z);
+        inmate.visible = false;
+        scene.add(inmate);
         const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
           color: 0xe8a33d, transparent: true, opacity: 0, depthWrite: false,
         }));
         ring.position.set(pos.x, BOARD_TOP + 0.012, pos.z);
         scene.add(mesh); scene.add(ring);
         pieces[mesh.userData.key] = {
-          mesh, ring, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.86 },
+          mesh, ring, inmate, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.86 },
           anim: false, hold: false, legal: false, selected: false,
         };
         pickables.push(mesh);
@@ -245,12 +254,22 @@ function init() {
   function applyState(msg) {
     snapshot = msg;
     const layout = computeLayout(msg.pieces || []);
+    const stateByKey = new Map((msg.pieces || []).map((p) => [keyOf(p.p, p.id), p]));
     for (const k of Object.keys(pieces)) {
       const pc = pieces[k];
+      const state = stateByKey.get(k);
+      const jailed = !!state && state.progress < 0;
       if (layout[k]) pc.target = layout[k];
+      pc.mesh.visible = !jailed;
+      pc.inmate.visible = jailed;
       pc.hold = false;
       pc.legal = (msg.legalPieces || []).includes(k);
       pc.selected = msg.selected === k;
+      if (jailed && layout[k]) {
+        pc.inmate.position.set(layout[k].x, BOARD_TOP, layout[k].z);
+        pc.inmate.rotation.y = Math.atan2(-layout[k].x, -layout[k].z);
+      }
+      pc.ring.visible = !jailed;
     }
     buildMarkers(msg.targets);
     if (!rolling && Array.isArray(msg.dice) && msg.dice.length === 2 &&
@@ -533,6 +552,7 @@ function init() {
     const pulse = 0.5 + 0.5 * Math.sin(now / 230);
     for (const k in pieces) {
       const pc = pieces[k];
+      if (pc.inmate.visible) animateInmate(pc.inmate, now);
       const m = pc.mesh;
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
