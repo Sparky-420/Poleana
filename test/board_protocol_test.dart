@@ -64,6 +64,7 @@ void main() {
   test('destinos de la ficha elegida apuntan a la lista de jugadas', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
     final s =
@@ -80,6 +81,7 @@ void main() {
   test('chooseMove del tablero aplica la jugada correcta en el motor', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
     final s =
