@@ -326,6 +326,21 @@ void main() {
     );
   });
 
+  test('zona segura bloquea el paso sobre una ficha individual', () {
+    final g = newGame();
+    // Una ficha azul ocupa el paso 2 del desvío (102).
+    g.setPieceProgressForTest(0, 0, 102);
+    // Otra ficha intenta recorrer 101 -> 102 -> 103: no puede brincar
+    // la ficha que está en la ruta protegida, aunque sea individual.
+    g.setPieceProgressForTest(0, 1, 101);
+    g.setDiceForTest(1, 2);
+    final moves = g.legalMoves();
+    expect(
+      moves.where((m) => m.pieceIds.contains(1) && m.targetProgress == 103),
+      isEmpty,
+    );
+  });
+
   test('entrada a la recta final es obligatoria al llegar a tu 9', () {
     final g = newGame();
     // Azul en progreso 53, antes de su 9 (54).
