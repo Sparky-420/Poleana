@@ -263,10 +263,10 @@ String moveChipLabel(PoleanaGame game, Move m) {
   if (m.isCapture && m.kind != MoveKind.police) label += ' · come';
   if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
       (m.routePath?.any((p) => p >= 100) ?? false)) {
-    label += ' · desvío seguro';
+    label += ' · por arriba, seguro';
   } else if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
       m.routePath != null) {
-    label += ' · ruta directa';
+    label += ' · por abajo, con riesgo';
   }
   if (m.targetProgress == finishProgress) label += ' · ¡libre!';
   return label;
