@@ -379,7 +379,7 @@ function init() {
       sfx.capture();
       if (cp) {
         cp.anim = true;
-        const jail = progressWorld(cp.color, -1, cp.id);
+        const jail = progressWorld(msg.captured.routeColor || cp.color, -1, cp.id);
         await hop(cp.mesh, new THREE.Vector3(jail.x, BOARD_TOP, jail.z), 3.2, 720, 0.86);
         cp.anim = false; cp.hold = true;
       }
