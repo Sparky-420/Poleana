@@ -163,6 +163,18 @@ export function animateInmate(inmate, time, mode = 'idle') {
   const t = time * 0.001 + a.phase;
   // Respiración, pequeños cambios de apoyo y mirada: movimiento continuo,
   // deliberadamente discreto para no distraer durante la partida.
+  if (mode === 'signal') {
+    // El delator levanta el brazo y hace señas a la patrulla.
+    a.torso.position.y = 0.43;
+    a.headPivot.rotation.y = Math.sin(t * 4) * 0.12;
+    a.arms[0].rotation.x = -2.35;
+    a.arms[0].rotation.z = 0.62;
+    a.arms[1].rotation.x = 0.12;
+    a.arms[1].rotation.z = -0.08;
+    a.legs[0].rotation.x = 0;
+    a.legs[1].rotation.x = 0;
+    return;
+  }
   if (mode === 'cuff') {
     a.torso.position.y = 0.43;
     a.arms[0].rotation.x = -0.9;
