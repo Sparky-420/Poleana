@@ -326,7 +326,23 @@ function init() {
   async function animateMove(msg) {
     const color = colorOf(msg.player);
     const group = msg.pieceIds.map((id) => pieces[keyOf(msg.player, id)]).filter(Boolean);
-    if (!group.length) return;
+    if (!group.length) {
+      // Las policías no mueven una ficha propia: la animación recae
+      // sobre la rival que es enviada a su cárcel.
+      if (msg.kind === 'police' && msg.captured) {
+        const victim = pieces[keyOf(msg.captured.p, msg.captured.id)];
+        if (victim) {
+          victim.anim = true;
+          flash(victim.mesh.position.x, victim.mesh.position.z, 0xff6a3c);
+          sfx.capture();
+          const jail = progressWorld(msg.captured.routeColor || victim.color, -1, victim.id);
+          await hop(victim.mesh, new THREE.Vector3(jail.x, BOARD_TOP, jail.z), 3.2, 720, 0.86);
+          victim.anim = false;
+          victim.hold = true;
+        }
+      }
+      return;
+    }
     // La cámara no persigue cada ficha durante el movimiento: mantiene
     // el encuadre del turno y evita acercamientos que cortan el tablero.
     group.forEach((pc) => { pc.anim = true; pc.selected = false; });
