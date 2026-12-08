@@ -168,7 +168,7 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   if (move.kind == MoveKind.police) {
     final rival = game.players[move.capturedPlayerIndex!];
     final victim = rival.pieces[move.capturedPieceId!];
-    final victimPosition = boardPositionFor(rival, victim.progress);
+    final victimJail = boardPositionFor(rival, -1);
     return {
       'type': 'move',
       'kind': 'police',
@@ -184,7 +184,7 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
         'p': rival.playerIndex,
         'id': victim.id,
         'color': rival.color.name,
-        'routeColor': victimPosition.routeColor,
+        'routeColor': victimJail.routeColor,
       },
     };
   }
@@ -220,6 +220,7 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
       'p': rival.playerIndex,
       'id': move.capturedPieceId,
       'color': rival.color.name,
+      'routeColor': boardPositionFor(rival, -1).routeColor,
     };
   }
   return {
