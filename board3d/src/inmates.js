@@ -4,7 +4,6 @@ import * as THREE from 'three';
 const SKIN = 0xd6a078;
 const HAIR = 0x302016;
 const CLOTH = 0xe7d8b8;
-const PANTS = 0x282c34;
 const METAL = 0x9aa2a8;
 
 function material(color, roughness = 0.78, metalness = 0) {
@@ -13,7 +12,6 @@ function material(color, roughness = 0.78, metalness = 0) {
 
 const skinMat = material(SKIN);
 const hairMat = material(HAIR);
-const pantsMat = material(PANTS);
 const stripeMat = material(CLOTH);
 const shoeMat = material(0x171717);
 const eyeMat = material(0x17120f);
@@ -37,8 +35,10 @@ function limb(length, radius, mat) {
 export function createInmate(color, number = 1, role = 'inmate') {
   const root = new THREE.Group();
   const uniform = material(role === 'police' ? 0x244b78 : color);
-  const stripeEnabled = role !== 'police';
-  const darkUniform = material(new THREE.Color(color).multiplyScalar(0.58));
+  const pantsMat = material(role === 'police' ? 0x202a36 : color);
+  const outfitStyle = number % 2 === 0 ? 'stripes' : 'sweatshirt';
+  const stripeEnabled = role !== 'police' && outfitStyle === 'stripes';
+  const darkUniform = material(new THREE.Color(role === 'police' ? 0x172f4d : color).multiplyScalar(0.58));
   const torso = new THREE.Group();
   torso.position.y = 0.43;
   root.add(torso);
@@ -63,10 +63,20 @@ export function createInmate(color, number = 1, role = 'inmate') {
   }
 
   // Torso a rayas: bandas visibles desde la cámara de juego.
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.2), uniform);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.37, 0.22), uniform);
   body.castShadow = true;
   body.receiveShadow = true;
   torso.add(body);
+  // Sudadera: capucha y bolsillo frontal; uniforme alterno: franjas claras.
+  if (outfitStyle === 'sweatshirt' && role !== 'police') {
+    const hood = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 7, 14), darkUniform);
+    hood.position.set(0, 0.12, -0.105);
+    hood.rotation.x = Math.PI / 2;
+    torso.add(hood);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.075, 0.012), darkUniform);
+    pocket.position.set(0, -0.105, 0.115);
+    torso.add(pocket);
+  }
   for (let i = 0; stripeEnabled && i < 3; i++) {
     const stripe = new THREE.Mesh(
       new THREE.BoxGeometry(0.326, 0.045, 0.204),
@@ -118,15 +128,31 @@ export function createInmate(color, number = 1, role = 'inmate') {
   const head = sphere(0.145, skinMat, 16);
   head.scale.set(0.9, 1.08, 0.92);
   headPivot.add(head);
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.147, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat);
-  hair.position.y = 0.045;
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.153, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat);
+  hair.position.set(0, 0.055, -0.005);
   hair.rotation.x = -0.12;
   headPivot.add(hair);
+  // Copete lateral voluminoso, inspirado en la referencia caricaturesca.
+  const quiff = sphere(0.105, hairMat, 12);
+  quiff.scale.set(1.35, 0.58, 0.9);
+  quiff.position.set(0.055, 0.115, 0.055);
+  headPivot.add(quiff);
   for (const side of [-1, 1]) {
-    const eye = sphere(0.014, eyeMat, 8);
-    eye.position.set(side * 0.047, 0.012, 0.126);
+    const eyeWhite = sphere(0.029, material(0xfff5e8), 10);
+    eyeWhite.position.set(side * 0.05, 0.005, 0.119);
+    headPivot.add(eyeWhite);
+    const eye = sphere(0.018, eyeMat, 8);
+    eye.position.set(side * 0.05, 0.005, 0.144);
     headPivot.add(eye);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.018, 0.025), hairMat);
+    brow.position.set(side * 0.05, 0.052, 0.132);
+    brow.rotation.z = side * -0.16;
+    headPivot.add(brow);
   }
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.018, 0.018), material(0x301813));
+  mouth.position.set(0, -0.075, 0.133);
+  mouth.rotation.z = -0.08;
+  headPivot.add(mouth);
   const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 6), skinMat);
   nose.rotation.x = Math.PI / 2;
   nose.position.set(0, -0.025, 0.14);
@@ -148,6 +174,22 @@ export function createInmate(color, number = 1, role = 'inmate') {
     const brim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.12), darkUniform);
     brim.position.set(0, 0.99, 0.12);
     root.add(brim);
+    // Baliza roja y azul montada sobre la gorra policial.
+    const beaconBase = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.025, 0.07), material(0x111820, 0.35, 0.4));
+    beaconBase.position.set(0, 1.065, 0);
+    root.add(beaconBase);
+    const redBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 8), new THREE.MeshStandardMaterial({ color: 0xff1828, emissive: 0xff0010, emissiveIntensity: 2.2, roughness: 0.25 }));
+    redBeacon.position.set(-0.027, 1.09, 0);
+    root.add(redBeacon);
+    const blueBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.027, 10, 8), new THREE.MeshStandardMaterial({ color: 0x168cff, emissive: 0x006bff, emissiveIntensity: 2.2, roughness: 0.25 }));
+    blueBeacon.position.set(0.027, 1.09, 0);
+    root.add(blueBeacon);
+    const redLight = new THREE.PointLight(0xff1828, 0.7, 1.1);
+    redLight.position.copy(redBeacon.position);
+    root.add(redLight);
+    const blueLight = new THREE.PointLight(0x168cff, 0.7, 1.1);
+    blueLight.position.copy(blueBeacon.position);
+    root.add(blueLight);
   }
   root.userData.role = role;
   root.userData.animation = { torso, headPivot, arms, legs, phase: number * 1.7 };
