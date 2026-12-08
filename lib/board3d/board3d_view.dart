@@ -40,6 +40,14 @@ class Board3DController {
 
   void _complete(int id) => _pending.remove(id)?.complete();
 
+  /// Completa las esperas de animación cuando se reinicia una partida.
+  void cancelPendingAnimations() {
+    for (final c in _pending.values) {
+      if (!c.isCompleted) c.complete();
+    }
+    _pending.clear();
+  }
+
   void _reset() {
     ready = false;
     for (final c in _pending.values) {
