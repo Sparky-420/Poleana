@@ -260,7 +260,7 @@ String moveChipLabel(PoleanaGame game, Move m) {
   if (m.pieceIds.length == 2) {
     label += ' · torre';
   }
-  if (m.isCapture) label += ' · come';
+  if (m.isCapture && m.kind != MoveKind.police) label += ' · come';
   if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
       (m.routePath?.any((p) => p >= 100) ?? false)) {
     label += ' · desvío seguro';
