@@ -336,7 +336,7 @@ export function buildBoard(maxAniso, colors = ['red', 'blue', 'green', 'yellow']
     });
     shape.closePath();
     const jailGeometry = new THREE.ExtrudeGeometry(shape, {
-      depth: TILE_H, bevelEnabled: true, bevelThickness: 0.025,
+      depth: TILE_H - 0.02, bevelEnabled: true, bevelThickness: 0.025,
       bevelSize: 0.025, bevelSegments: 2, steps: 1,
     });
     jailGeometry.rotateX(-Math.PI / 2);
