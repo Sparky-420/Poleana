@@ -271,9 +271,9 @@ function init() {
       cameraTo(
         SIDE_THETA[boardSideColor(active.color)],
         DEFAULT_PHI,
-        fitRadius() * 0.92,
+        fitRadius() * 1.02,
         900,
-        playerFocus(active.index, msg.pieces || []),
+        new THREE.Vector3(0, BOARD_TOP, 0),
       );
     }
     lastCurrent = msg.current;
@@ -394,7 +394,9 @@ function init() {
   }
 
   // ---------------- Cámara ----------------
-  const DEFAULT_PHI = 0.62;
+  // Cámara a la altura de quien está sentado frente a su lado del tablero.
+  // 1.08 rad = perspectiva baja; no es la vista cenital inclinada anterior.
+  const DEFAULT_PHI = 1.08;
   let camTween = null;
   function fitRadius() {
     const aspect = root.clientWidth / Math.max(1, root.clientHeight);
@@ -491,8 +493,8 @@ function init() {
     userZoomed = false;
     const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
     const color = followTurn && active ? active.color : viewerColor;
-    const target = followTurn && active ? playerFocus(active.index) : new THREE.Vector3(0, BOARD_TOP, 0);
-    cameraTo(SIDE_THETA[boardSideColor(color)], DEFAULT_PHI, fitRadius() * (followTurn ? 0.88 : 1), 850, target);
+    const target = new THREE.Vector3(0, BOARD_TOP, 0);
+    cameraTo(SIDE_THETA[boardSideColor(color)], DEFAULT_PHI, fitRadius() * 1.02, 850, target);
   });
   if (btnTop) btnTop.addEventListener('click', () => {
     userZoomed = true;
