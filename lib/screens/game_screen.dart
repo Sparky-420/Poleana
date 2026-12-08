@@ -271,6 +271,22 @@ class _GameScreenState extends State<GameScreen> {
     }
     _addLog(text);
     _busy = false;
+    if (move.isCapture && mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: Wood.panel,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: Wood.line)),
+          icon: const Icon(Icons.local_police_rounded, color: Wood.danger, size: 38),
+          title: const Text('¡Capturado!', style: TextStyle(color: Wood.ink, fontWeight: FontWeight.w900)),
+          content: Text(move.kind == MoveKind.police
+              ? 'La policía ejecutó el derribo. El informante permanece en su casilla.'
+              : 'El prisionero rival vuelve a la cárcel. Tu prisionero permanece en el tablero.',
+              textAlign: TextAlign.center, style: const TextStyle(color: Wood.muted, height: 1.45)),
+          actions: [Center(child: AmberButton(label: 'Continuar', icon: Icons.arrow_forward, onPressed: () => Navigator.pop(dialogContext)))],
+        ),
+      );
+    }
     _refresh();
   }
 
@@ -393,12 +409,44 @@ class _GameScreenState extends State<GameScreen> {
       case 'follow':
         setState(() => _followTurn = !_followTurn);
         _board.send({'type': 'options', 'followTurn': _followTurn});
+      case 'pause':
+        _showPause();
+      case 'tutorial':
+        _showTutorial();
       case 'rules':
         Navigator.push(context,
             MaterialPageRoute(builder: (_) => const RulesScreen()));
       case 'new':
         _restart();
     }
+  }
+
+  void _showPause() {
+    showModalBottomSheet<void>(context: context, backgroundColor: Wood.panel, showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('PAUSA', style: woodLabelStyle), const SizedBox(height: 14),
+          AmberButton(label: 'Reanudar', icon: Icons.play_arrow, onPressed: () => Navigator.pop(sheetContext)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: () { Navigator.pop(sheetContext); _toggleSound(); }, icon: Icon(_sound ? Icons.volume_off : Icons.volume_up), label: Text(_sound ? 'Desactivar sonido' : 'Activar sonido')),
+          OutlinedButton.icon(onPressed: () { Navigator.pop(sheetContext); _onMenu('rules'); }, icon: const Icon(Icons.menu_book), label: const Text('Reglamento')),
+          TextButton.icon(onPressed: () { Navigator.pop(sheetContext); Navigator.pop(context); }, icon: const Icon(Icons.exit_to_app, color: Wood.danger), label: const Text('Salir al menú', style: TextStyle(color: Wood.danger))),
+        ]))),
+    );
+  }
+
+  void _showTutorial() {
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      backgroundColor: Wood.panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: Wood.line)),
+      title: const Text('Aprende jugando', style: TextStyle(color: Wood.ink, fontWeight: FontWeight.w900)),
+      content: const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _TutorialStep(number: '1', title: 'Lanza los dados', detail: 'El sorteo inicial decide quién comienza. Después, tira cuando sea tu turno.'),
+        SizedBox(height: 14), _TutorialStep(number: '2', title: 'Elige un prisionero', detail: 'Toca uno de tus personajes habilitados y selecciona una jugada legal.'),
+        SizedBox(height: 14), _TutorialStep(number: '3', title: 'Captura y escapa', detail: 'Respeta las zonas seguras, los topes y los movimientos especiales para llegar a la libertad.'),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Entendido')), AmberButton(label: 'Ver reglamento', icon: Icons.menu_book, onPressed: () { Navigator.pop(dialogContext); _onMenu('rules'); })],
+    ));
   }
 
   void _showHistory() {
@@ -542,7 +590,9 @@ class _GameScreenState extends State<GameScreen> {
                   checked: _followTurn,
                   child: const Text('Cámara sigue el turno'),
                 ),
-              const PopupMenuItem(value: 'rules', child: Text('Cómo se juega')),
+              const PopupMenuItem(value: 'pause', child: Text('Pausa y opciones')),
+              const PopupMenuItem(value: 'tutorial', child: Text('Aprende jugando')),
+              const PopupMenuItem(value: 'rules', child: Text('Reglamento completo')),
               const PopupMenuItem(value: 'new', child: Text('Nueva partida')),
             ],
           ),
@@ -874,4 +924,18 @@ class _WinDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TutorialStep extends StatelessWidget {
+  const _TutorialStep({required this.number, required this.title, required this.detail});
+  final String number, title, detail;
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    CircleAvatar(radius: 14, backgroundColor: Wood.amber, child: Text(number, style: const TextStyle(color: Wood.onAmber, fontWeight: FontWeight.w900))),
+    const SizedBox(width: 10),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: Wood.ink, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3), Text(detail, style: const TextStyle(color: Wood.muted, height: 1.35, fontSize: 13)),
+    ])),
+  ]);
 }
