@@ -16,6 +16,13 @@ PoleanaGame newGame({int players = 2}) {
   );
 }
 
+void releaseOtherPieces(PoleanaGame g, int playerIndex, {int except = 0}) {
+  const positions = [10, 20, 30, 40];
+  for (var id = 0; id < 4; id++) {
+    if (id != except) g.setPieceProgressForTest(playerIndex, id, positions[id]);
+  }
+}
+
 void main() {
   test('salir con suma 6 a la casilla 0', () {
     final g = newGame();
@@ -73,6 +80,7 @@ void main() {
     // (circuito (15+53)%60 = 8): Rojo avanza 3 y cae exacto.
     g.setPieceProgressForTest(0, 0, 5);
     g.setPieceProgressForTest(1, 0, 53);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2); // mover 3 con una ficha
     final moves = g.legalMoves();
     final capture = moves.where((m) => m.isCapture).toList();
@@ -107,6 +115,7 @@ void main() {
     g.setPieceProgressForTest(0, 0, 5);
     // Azul: circuito 6 corresponde a progreso 51.
     g.setPieceProgressForTest(1, 0, 51);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     final capture = g.legalMoves().firstWhere((m) => m.isCapture);
     expect(capture.steps, 1);
@@ -115,15 +124,13 @@ void main() {
     expect(g.pendingBonus, 0);
   });
 
-  test('golpear tiene prioridad sobre salir de la cárcel', () {
+  test('si quedan fichas en la cárcel, no se permite golpear con ese tiro', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
     g.setPieceProgressForTest(1, 0, 51);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
-    expect(moves.isNotEmpty, isTrue);
-    expect(moves.every((m) => m.isCapture), isTrue);
-    expect(moves.any((m) => m.kind == MoveKind.exitStart), isFalse);
+    expect(moves, isEmpty);
   });
 
   test('salir tiene prioridad sobre avanzar cuando no hay golpe', () {
@@ -141,6 +148,7 @@ void main() {
     g.setPieceProgressForTest(1, 0, 0);
     // Rojo en progreso 12 -> circuito 12; con 3 llega a 15.
     g.setPieceProgressForTest(0, 0, 12);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
     final toSafe = moves.where((m) => m.targetProgress == 15).toList();
@@ -200,6 +208,7 @@ void main() {
   test('meta con número exacto, y con número de más no se puede', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 68); // en escalera, falta 1
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     var moves = g.legalMoves();
     // Con 1 sí llega a 69; con 2 (68+2=70) y con 3 no.
@@ -208,6 +217,7 @@ void main() {
 
     final g2 = newGame();
     g2.setPieceProgressForTest(0, 0, 68);
+    releaseOtherPieces(g2, 0);
     g2.setDiceForTest(2, 3); // ni 2, ni 3, ni 5 llegan exacto
     moves = g2.legalMoves();
     expect(moves.where((m) => m.pieceIds.contains(0)), isEmpty);
