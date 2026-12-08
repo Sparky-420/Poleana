@@ -162,7 +162,7 @@ function init() {
         }));
         ring.position.set(pos.x, BOARD_TOP + 0.012, pos.z);
         scene.add(ring);
-        pieces[mesh.userData.key] = {
+        pieces[key] = {
           ring, inmate, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.72 },
           anim: false, hold: false, legal: false, selected: false,
         };
@@ -174,7 +174,7 @@ function init() {
     cameraTo(SIDE_THETA[boardSideColor(viewerColor)], DEFAULT_PHI, fitRadius(), 0);
   }
 
-  // Posiciones finales de todas las fichas según el estado.
+  // Posiciones finales de todos los personajes según el estado.
   function computeLayout(list) {
     const groups = {};
     const freeIdx = {};
@@ -248,11 +248,9 @@ function init() {
   function applyState(msg) {
     snapshot = msg;
     const layout = computeLayout(msg.pieces || []);
-    const stateByKey = new Map((msg.pieces || []).map((p) => [keyOf(p.p, p.id), p]));
     for (const k of Object.keys(pieces)) {
       const pc = pieces[k];
       const state = stateByKey.get(k);
-      const jailed = !!state && state.progress < 0;
       if (layout[k]) pc.target = layout[k];
       // El reo nunca se convierte en ficha: el mismo personaje ocupa
       // la posición de juego dentro y fuera de la cárcel.
