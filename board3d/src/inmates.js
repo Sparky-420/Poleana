@@ -163,6 +163,17 @@ export function animateInmate(inmate, time, mode = 'idle') {
   const t = time * 0.001 + a.phase;
   // Respiración, pequeños cambios de apoyo y mirada: movimiento continuo,
   // deliberadamente discreto para no distraer durante la partida.
+  if (mode === 'cheer') {
+    a.torso.position.y = 0.43 + Math.abs(Math.sin(t * 8)) * 0.07;
+    a.headPivot.rotation.y = Math.sin(t * 3) * 0.16;
+    a.arms[0].rotation.x = -2.45 + Math.sin(t * 8) * 0.2;
+    a.arms[1].rotation.x = -2.45 - Math.sin(t * 8) * 0.2;
+    a.arms[0].rotation.z = 0.45;
+    a.arms[1].rotation.z = -0.45;
+    a.legs[0].rotation.x = Math.sin(t * 8) * 0.28;
+    a.legs[1].rotation.x = -Math.sin(t * 8) * 0.28;
+    return;
+  }
   if (mode === 'arrest') {
     a.torso.position.y = 0.43;
     a.headPivot.rotation.y = Math.sin(t) * 0.08;
