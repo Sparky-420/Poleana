@@ -384,7 +384,7 @@ function init() {
     victim.inmate.add(cuffs);
     await tween(320, (t) => {
       police.position.y = BOARD_TOP + Math.sin(t * Math.PI * 3) * 0.025;
-      animateInmate(police, performance.now(), 'arrest');
+      animateInmate(police, performance.now(), 'cuff');
     });
     const steps = 5;
     for (let i = 1; i <= steps; i++) {
@@ -396,7 +396,7 @@ function init() {
       );
       const behind = target.clone().add(new THREE.Vector3(0.35, 0, 0.35));
       await Promise.all([
-        movePerson(victim.inmate, target, 190, 'walk'),
+        movePerson(victim.inmate, target, 190, 'escorted'),
         movePerson(police, behind, 190, 'walk'),
       ]);
     }
