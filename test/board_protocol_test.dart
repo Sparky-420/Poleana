@@ -88,6 +88,49 @@ void main() {
     expect(payload['reachesGoal'], isFalse);
   });
 
+  test('animación conserva la rama exacta elegida por el jugador', () {
+    final game = newGame(2);
+    game.setPieceProgressForTest(0, 0, 13);
+    game.setDiceForTest(1, 2);
+    final moves = game.legalMoves();
+    final direct = moves.firstWhere((m) => m.targetProgress == 16);
+    final safe = moves.firstWhere((m) => m.targetProgress == 102);
+
+    final directPayload = encodeMove(10, game, direct);
+    final safePayload = encodeMove(11, game, safe);
+    final expected = (Move move) => move.routePath!.map((progress) {
+      final p = boardPositionFor(game.currentPlayer, progress);
+      return {'progress': p.progress, 'color': p.routeColor};
+    }).toList();
+
+    expect(directPayload['path'], expected(direct));
+    expect(safePayload['path'], expected(safe));
+    expect(directPayload['path'], isNot(safePayload['path']));
+    expect(moveChipLabel(game, direct), contains('por abajo, con riesgo'));
+    expect(moveChipLabel(game, safe), contains('por arriba, seguro'));
+  });
+
+  test('policía se serializa como derribo de la ficha rival', () {
+    final game = PoleanaGame.fromConfigs([
+      const PlayerConfig(name: 'Azul', color: PlayerColor.blue),
+      const PlayerConfig(name: 'Amarillo', color: PlayerColor.yellow),
+    ], policeEnabled: true)..drawPending = false;
+    game.setPieceProgressForTest(1, 0, 50);
+    game.setPieceProgressForTest(0, 0, 10);
+    game.setDiceForTest(1, 2);
+    final move = game.legalMoves().firstWhere(
+      (m) => m.kind == MoveKind.police,
+    );
+
+    final payload = encodeMove(12, game, move);
+    expect(payload['kind'], 'police');
+    expect(payload['pieceIds'], isEmpty);
+    expect(payload['captured']['p'], 1);
+    expect(payload['captured']['id'], 0);
+    expect(payload['captured']['routeColor'], isNotEmpty);
+    expect(moveChipLabel(game, move), contains('Policía'));
+  });
+
   test('eventos del tablero decodifican tap, movimiento y animación', () {
     expect(decodeBoardEvent('{"type":"ready"}'), isA<BoardReady>());
     final tap = decodeBoardEvent('{"type":"pieceTap","p":1,"id":3}');
