@@ -180,23 +180,10 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
     };
   }
   final from = player.pieces[move.pieceIds.first].progress;
-  List<int> route;
-  if (from < 0) {
-    route = [move.targetProgress];
-  } else {
-    final branches = <int?>[null, 14, 29, 44];
-    route = [];
-    for (final branch in branches) {
-      final candidate = game.walkPath(
-        player, from, move.steps, branchAt: branch);
-      if (candidate != null && candidate.isNotEmpty &&
-          candidate.last == move.targetProgress) {
-        route = candidate;
-        break;
-      }
-    }
-    if (route.isEmpty) route = [move.targetProgress];
-  }
+  // El motor conserva la rama exacta elegida (directa o desvío).
+  // No reconstruirla por orden: dos rutas pueden llegar a estados distintos.
+  final route = move.routePath ??
+      (from < 0 ? <int>[move.targetProgress] : <int>[move.targetProgress]);
   final path = route.map((progress) {
     final pos = boardPositionFor(player, progress);
     return {'progress': pos.progress, 'color': pos.routeColor};
@@ -238,8 +225,9 @@ String moveChipLabel(PoleanaGame game, Move m) {
       label = 'Salir a la casilla 3';
     case MoveKind.bonus:
       label = 'Bonus +10';
-    case MoveKind.move:
     case MoveKind.police:
+      label = 'Policía · dado ${m.steps} · tumbar';
+    case MoveKind.move:
       final dice = game.remainingDice;
       final isSum = dice.length == 2 &&
           m.steps == dice[0] + dice[1] &&
@@ -250,6 +238,11 @@ String moveChipLabel(PoleanaGame game, Move m) {
     label += ' · torre';
   }
   if (m.isCapture) label += ' · come';
+  if (m.kind == MoveKind.move && (m.routePath?.any((p) => p >= 100) ?? false)) {
+    label += ' · desvío seguro';
+  } else if (m.kind == MoveKind.move && m.routePath != null) {
+    label += ' · ruta directa';
+  }
   if (m.targetProgress == finishProgress) label += ' · ¡libre!';
   return label;
 }
