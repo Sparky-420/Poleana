@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Paleta madera oscura + ámbar/dorado (del prototipo Muse).
+/// Sistema visual Poleana UI System: navy, azul de acción, rojo de alerta y amarillo de premio.
 class Wood {
-  static const bg = Color(0xFF120A05);
-  static const bg2 = Color(0xFF170E07);
-  static const ink = Color(0xFFF4EAD6);
-  static const muted = Color(0xFFCDBB9A);
-  static const panel = Color(0xFF231812);
-  static const panel2 = Color(0xFF2D1F14);
-  static const chipBg = Color(0xFF1A110A);
-  static const line = Color(0x24FFEBC8);
-  static const amber = Color(0xFFE8A33D);
-  static const amber2 = Color(0xFFC97E1C);
-  static const gold = Color(0xFFD8B25C);
-  static const onAmber = Color(0xFF241503);
-  static const danger = Color(0xFFFF6A3C);
+  static const bg = Color(0xFF07111F);
+  static const bg2 = Color(0xFF101B2B);
+  static const ink = Color(0xFFF4EAD8);
+  static const muted = Color(0xFFA9B6C7);
+  static const panel = Color(0xFF18283B);
+  static const panel2 = Color(0xFF101B2B);
+  static const chipBg = Color(0xFF18283B);
+  static const line = Color(0x557A91AC);
+  static const amber = Color(0xFF3388FF);
+  static const amber2 = Color(0xFF2368D8);
+  static const gold = Color(0xFFFFC928);
+  static const onAmber = Color(0xFFF4EAD8);
+  static const danger = Color(0xFFFF4D4D);
 
   static const amberGradient = LinearGradient(
     begin: Alignment.topCenter,
@@ -94,8 +94,8 @@ class WoodBackground extends StatelessWidget {
         gradient: RadialGradient(
           center: Alignment(0, -1.1),
           radius: 1.4,
-          colors: [Color(0xFF5A3418), Color(0xFF241509), Wood.bg],
-          stops: [0, 0.55, 1],
+          colors: [Color(0xFF18283B), Color(0xFF101B2B), Wood.bg],
+          stops: [0, 0.48, 1],
         ),
       ),
       child: child,
