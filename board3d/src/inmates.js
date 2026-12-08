@@ -217,6 +217,18 @@ export function animateInmate(inmate, time, mode = 'idle') {
     a.legs[1].rotation.x = 0;
     return;
   }
+  if (mode === 'order') {
+    // El policía señala el circuito y le ordena avanzar al reo elegido.
+    a.torso.position.y = 0.43;
+    a.headPivot.rotation.y = Math.sin(t * 2) * 0.05;
+    a.arms[0].rotation.x = -1.45;
+    a.arms[0].rotation.z = 0.95;
+    a.arms[1].rotation.x = 0.08;
+    a.arms[1].rotation.z = -0.08;
+    a.legs[0].rotation.x = 0;
+    a.legs[1].rotation.x = 0;
+    return;
+  }
   if (mode === 'cuff') {
     a.torso.position.y = 0.43;
     a.arms[0].rotation.x = -0.9;
