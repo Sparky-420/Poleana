@@ -3,31 +3,29 @@ import '../board3d/board_protocol.dart';
 import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
-import '../widgets/board_widget.dart';
 import 'game_screen.dart';
 
 class RulesScreen extends StatelessWidget {
   const RulesScreen({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cómo se juega')),
-      body: const SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 8, 20, 32),
-        child: Text(rulesText,
-            style: TextStyle(fontSize: 16, height: 1.55, color: Wood.ink)),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Aprende jugando')),
+    body: WoodBackground(child: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 12, 22, 32),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Cómo se juega', style: woodTitleStyle.copyWith(fontSize: 30)),
+          const SizedBox(height: 18),
+          const Text(rulesText, style: TextStyle(fontSize: 15, height: 1.6, color: Wood.ink)),
+        ]),
       ),
-    );
-  }
+    )),
+  );
 }
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.allow3d = true});
-
-  /// false en los tests: la partida usa el tablero 2D.
   final bool allow3d;
-
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -36,9 +34,11 @@ class _HomeScreenState extends State<HomeScreen> {
   int playerCount = 2;
   bool vsCpu = true;
   PlayerColor humanColor = PlayerColor.red;
+  String playerName = 'Jugador 1';
+  bool sound = true;
+  bool haptics = true;
 
-  List<PlayerColor> get activeColors =>
-      PlayerColor.values.take(playerCount).toList();
+  List<PlayerColor> get activeColors => PlayerColor.values.take(playerCount).toList();
 
   @override
   Widget build(BuildContext context) {
@@ -46,99 +46,103 @@ class _HomeScreenState extends State<HomeScreen> {
       body: WoodBackground(
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
             children: [
-              Text('Poleana',
-                  textAlign: TextAlign.center,
-                  style: woodTitleStyle.copyWith(fontSize: 48)),
-              const SizedBox(height: 4),
-              const Text(
-                'El clásico mexicano de dados y fichas, en un tablero 3D de madera.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Wood.muted, height: 1.4),
+              Row(children: [
+                _brandMark(),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
+                  const Text('EL CLÁSICO MEXICANO', style: woodLabelStyle),
+                ])),
+                _roundIcon(Icons.person_outline, 'Perfil', _showProfile),
+                const SizedBox(width: 8),
+                _roundIcon(Icons.tune_rounded, 'Opciones', _showOptions),
+              ]),
+              const SizedBox(height: 28),
+              Container(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xCC234568), Color(0xAA10243D), Color(0xCC0D1D32)],
+                  ),
+                  border: Border.all(color: const Color(0x557BA8D7)),
+                  boxShadow: const [BoxShadow(color: Color(0x332D8FEA), blurRadius: 32, offset: Offset(0, 12))],
+                ),
+                child: Column(children: [
+                  Container(
+                    width: 104, height: 104,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0x332E80C9),
+                      border: Border.all(color: const Color(0x667DBBFF), width: 1.5),
+                    ),
+                    child: const Icon(Icons.casino_rounded, size: 58, color: Wood.amber),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Tu siguiente jugada\nte espera.', textAlign: TextAlign.center,
+                    style: woodTitleStyle.copyWith(fontSize: 29, height: 1.12)),
+                  const SizedBox(height: 9),
+                  const Text('Estrategia, suerte y libertad. Reúne a tu equipo y escapa de la cárcel.',
+                    textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, height: 1.45)),
+                  const SizedBox(height: 22),
+                  AmberButton(
+                    key: const ValueKey('start-game-button'),
+                    label: 'Iniciar partida', icon: Icons.play_arrow_rounded, height: 60,
+                    onPressed: _startGame,
+                  ),
+                ]),
               ),
               const SizedBox(height: 24),
-              _card(children: [
-                const Text('JUGADORES', style: woodLabelStyle),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    for (final n in [2, 3, 4])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: _segment(
-                            key: ValueKey('players-$n-button'),
-                            label: '$n',
-                            selected: playerCount == n,
-                            onTap: () => setState(() {
-                              playerCount = n;
-                              if (!activeColors.contains(humanColor)) {
-                                humanColor = PlayerColor.red;
-                              }
-                            }),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              _sectionTitle('PREPARA TU PARTIDA'),
+              const SizedBox(height: 12),
+              _glassPanel(children: [
+                const Text('Jugadores', style: woodLabelStyle),
+                const SizedBox(height: 10),
+                Row(children: [for(final n in [2,3,4]) Expanded(child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _segment('$n', playerCount == n, () => setState(() {
+                    playerCount=n;
+                    if(!activeColors.contains(humanColor)) humanColor=PlayerColor.red;
+                  })),
+                ))]),
                 const SizedBox(height: 20),
-                const Text('MODO', style: woodLabelStyle),
-                const SizedBox(height: 8),
+                const Text('Modo de juego', style: woodLabelStyle),
+                const SizedBox(height: 10),
                 _modeButton(
                   key: const ValueKey('mode-cpu-button'),
-                  title: 'Contra la CPU',
-                  subtitle: 'Tú contra la máquina',
-                  icon: Icons.memory,
-                  selected: vsCpu,
-                  onTap: () => setState(() => vsCpu = true),
+                  title: 'Contra la CPU', subtitle: 'Juega contra oponentes controlados por la máquina',
+                  icon: Icons.smart_toy_outlined, selected: vsCpu,
+                  onTap: () => setState(() => vsCpu=true),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 9),
                 _modeButton(
                   key: const ValueKey('mode-local-button'),
-                  title: 'Local entre amigos',
-                  subtitle: 'Pasan el teléfono; la cámara gira hacia quien tira',
-                  icon: Icons.groups,
-                  selected: !vsCpu,
-                  onTap: () => setState(() => vsCpu = false),
+                  title: 'Local entre amigos', subtitle: 'Comparte el teléfono y juega por turnos',
+                  icon: Icons.groups_2_outlined, selected: !vsCpu,
+                  onTap: () => setState(() => vsCpu=false),
                 ),
-                if (vsCpu) ...[
+                if(vsCpu) ...[
                   const SizedBox(height: 20),
-                  const Text('TU COLOR Y PIEZA', style: woodLabelStyle),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final c in activeColors) _colorPick(c),
-                    ],
-                  ),
+                  const Text('TU EQUIPO', style: woodLabelStyle),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 9, runSpacing: 9, children: [for(final c in activeColors) _colorPick(c)]),
+                ] else ...[
+                  const SizedBox(height: 16),
+                  _nameField(),
                 ],
               ]),
-              const SizedBox(height: 20),
-              AmberButton(
-                key: const ValueKey('start-game-button'),
-                label: 'Jugar',
-                icon: Icons.play_arrow_rounded,
-                height: 56,
-                onPressed: _startGame,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const ValueKey('rules-button'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const RulesScreen()),
-                ),
-                child: const Text('Cómo se juega'),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Reglas de la casa v1: sin policías en partidas de 2-3 '
-                'jugadores y sin puente.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Wood.muted, fontSize: 12),
-              ),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: _secondaryAction(Icons.menu_book_outlined, 'Tutorial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesScreen())))),
+                const SizedBox(width: 10),
+                Expanded(child: _secondaryAction(Icons.leaderboard_outlined, 'Resultados', _showResults)),
+              ]),
+              const SizedBox(height: 18),
+              const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
+                textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
             ],
           ),
         ),
@@ -146,161 +150,143 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _card({required List<Widget> children}) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Wood.panel.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Wood.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
-    );
-  }
+  Widget _brandMark() => Container(
+    width: 48, height: 48,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: Wood.amberGradient,
+      boxShadow: const [BoxShadow(color: Color(0x44FFB52E), blurRadius: 16)],
+    ),
+    child: const Icon(Icons.casino_rounded, color: Wood.onAmber, size: 28),
+  );
 
-  Widget _segment({
-    required Key key,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      key: key,
-      color: selected ? Wood.amber : Wood.chipBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? Colors.transparent : Wood.line),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: SizedBox(
-          height: 48,
-          child: Center(
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: selected ? Wood.onAmber : Wood.ink)),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _roundIcon(IconData icon, String tooltip, VoidCallback action) => Material(
+    color: Wood.panel, shape: const CircleBorder(side: BorderSide(color: Wood.line)),
+    child: IconButton(tooltip: tooltip, onPressed: action, icon: Icon(icon, color: Wood.ink)),
+  );
+
+  Widget _sectionTitle(String value) => Text(value, style: woodLabelStyle.copyWith(letterSpacing: 1.8));
+
+  Widget _glassPanel({required List<Widget> children}) => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Wood.panel.withValues(alpha: .92),
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: Wood.line),
+      boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 18, offset: Offset(0,8))],
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  );
+
+  Widget _segment(String label, bool selected, VoidCallback onTap) => Material(
+    color: selected ? Wood.blue : Wood.chipBg,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: selected ? Wood.blue : Wood.line)),
+    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16),
+      child: SizedBox(height: 54, child: Center(child: Text(label,
+        style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900,
+          color: selected ? Colors.white : Wood.ink))))),
+  );
+
+  Widget _modeButton({required Key key, required String title, required String subtitle,
+    required IconData icon, required bool selected, required VoidCallback onTap}) => Material(
+    key: key,
+    color: selected ? const Color(0x334C9EFF) : Wood.chipBg,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: selected ? Wood.blue : Wood.line, width: selected ? 1.7 : 1)),
+    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(18),
+      child: Padding(padding: const EdgeInsets.all(15), child: Row(children: [
+        Container(width: 42, height: 42,
+          decoration: BoxDecoration(color: const Color(0x224C9EFF), borderRadius: BorderRadius.circular(13)),
+          child: Icon(icon, color: selected ? Wood.blue : Wood.muted)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(color: Wood.ink, fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 3),
+          Text(subtitle, style: const TextStyle(color: Wood.muted, fontSize: 12)),
+        ])),
+        Icon(selected ? Icons.check_circle : Icons.circle_outlined,
+          color: selected ? Wood.success : Wood.muted),
+      ])),
+    ),
+  );
 
   Widget _colorPick(PlayerColor c) {
-    final selected = humanColor == c;
+    final selected=humanColor==c;
     return Material(
       key: ValueKey('color-${c.name}-button'),
       color: Wood.chipBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-            color: selected ? Wood.gold : Wood.line, width: selected ? 2 : 1),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => setState(() => humanColor = c),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(
-                    color: colorFor(c), shape: BoxShape.circle),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(c.label,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, color: Wood.ink)),
-                  Text(pieceTypeLabel[c]!,
-                      style:
-                          const TextStyle(fontSize: 12, color: Wood.muted)),
-                ],
-              ),
-            ],
-          ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
+        side: BorderSide(color: selected ? colorFor(c) : Wood.line, width: selected ? 2.2 : 1)),
+      child: InkWell(onTap: () => setState(() => humanColor=c), borderRadius: BorderRadius.circular(15),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 13,height:13,decoration: BoxDecoration(color: colorFor(c),shape: BoxShape.circle)),
+            const SizedBox(width: 8),
+            Text(c.label, style: const TextStyle(color: Wood.ink,fontWeight: FontWeight.w800)),
+            if(selected) ...[const SizedBox(width:5), const Icon(Icons.check,size:15,color:Wood.success)],
+          ]),
         ),
       ),
     );
   }
 
-  Widget _modeButton({
-    required Key key,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      key: key,
-      color: selected ? Wood.amber.withValues(alpha: 0.12) : Wood.chipBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-            color: selected ? Wood.amber : Wood.line, width: selected ? 2 : 1),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Icon(icon, color: selected ? Wood.amber : Wood.muted),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Wood.ink)),
-                    const SizedBox(height: 2),
-                    Text(subtitle,
-                        style: const TextStyle(
-                            color: Wood.muted, fontSize: 13)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _nameField() => TextField(
+    onChanged: (v) => playerName=v.trim().isEmpty ? 'Jugador 1' : v.trim(),
+    style: const TextStyle(color: Wood.ink),
+    decoration: InputDecoration(
+      labelText: 'Nombre del jugador',
+      labelStyle: const TextStyle(color: Wood.muted),
+      prefixIcon: const Icon(Icons.person_outline,color:Wood.blue),
+      filled: true, fillColor: Wood.chipBg,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color:Wood.line)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color:Wood.line)),
+    ),
+  );
+
+  Widget _secondaryAction(IconData icon, String label, VoidCallback action) => OutlinedButton.icon(
+    onPressed: action, icon: Icon(icon,size:18), label: Text(label),
+    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical:15)),
+  );
 
   void _startGame() {
-    final colors = PlayerColor.values.take(playerCount).toList();
-    final configs = <PlayerConfig>[];
-    for (var i = 0; i < playerCount; i++) {
-      final isHuman = !vsCpu || colors[i] == humanColor;
+    final colors=PlayerColor.values.take(playerCount).toList();
+    final configs=<PlayerConfig>[];
+    for(var i=0;i<playerCount;i++){
+      final isHuman=!vsCpu || colors[i]==humanColor;
       configs.add(PlayerConfig(
-        name: isHuman
-            ? (vsCpu ? 'Tú (${colors[i].label})' : 'Jugador ${i + 1}')
-            : 'CPU ${colors[i].label}',
-        color: colors[i],
-        isCpu: !isHuman,
+        name: isHuman ? (vsCpu ? 'Tú (${colors[i].label})' : (i==0 ? playerName : 'Jugador ${i+1}')) : 'CPU ${colors[i].label}',
+        color: colors[i], isCpu: !isHuman,
       ));
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            GameScreen(configs: configs, allow3d: widget.allow3d),
-      ),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(configs:configs,allow3d:widget.allow3d)));
+  }
+
+  void _showOptions() {
+    showModalBottomSheet(context:context,backgroundColor:Wood.panel2,showDragHandle:true,
+      builder:(ctx)=>StatefulBuilder(builder:(ctx,setSheet)=>SafeArea(child:Padding(
+        padding:const EdgeInsets.fromLTRB(22,8,22,28),child:Column(mainAxisSize:MainAxisSize.min,children:[
+          Align(alignment:Alignment.centerLeft,child:Text('Opciones',style:woodTitleStyle.copyWith(fontSize:24))),
+          SwitchListTile(value:sound,title:const Text('Sonido'),subtitle:const Text('Efectos de dados y movimientos'),onChanged:(v){setState(()=>sound=v);setSheet(()=>sound=v);}),
+          SwitchListTile(value:haptics,title:const Text('Respuesta táctil'),subtitle:const Text('Vibración al tocar y capturar'),onChanged:(v){setState(()=>haptics=v);setSheet(()=>haptics=v);}),
+        ]),
+      ))));
+  }
+
+  void _showProfile() {
+    showDialog(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Perfil'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+        CircleAvatar(radius:32,backgroundColor:Wood.blue,child:const Icon(Icons.person,size:36,color:Colors.white)),
+        const SizedBox(height:14),Text(playerName,style:const TextStyle(fontWeight:FontWeight.w800)),
+        const SizedBox(height:6),const Text('Tus estadísticas aparecerán aquí al guardar partidas.',textAlign:TextAlign.center,style:TextStyle(color:Wood.muted)),
+      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cerrar'))],
+    ));
+  }
+
+  void _showResults() {
+    showDialog(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Resultados'),content:const Text('La clasificación se habilitará cuando exista un historial de partidas guardadas.'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Volver al menú'))],
+    ));
   }
 }
