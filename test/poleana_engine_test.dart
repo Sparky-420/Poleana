@@ -292,6 +292,13 @@ void main() {
     // Con 3 pasos, por el perímetro (16) o por el desvío (102).
     expect(moves.any((m) => m.targetProgress == 16), isTrue);
     expect(moves.any((m) => m.targetProgress == 102), isTrue);
+
+    // La interfaz debe conservar la decisión exacta, no reconstruirla
+    // después por el primer camino que coincida con el destino.
+    final direct = moves.firstWhere((m) => m.targetProgress == 16);
+    final safe = moves.firstWhere((m) => m.targetProgress == 102);
+    expect(direct.routePath, [14, 15, 16]);
+    expect(safe.routePath, [14, 101, 102]);
   });
 
   test('el desvío reingresa en tu casilla 4', () {
