@@ -208,7 +208,7 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) return;
     game.applyMove(move);
     var text = '${player.name}: $moveLabel';
-    if (move.isCapture) text += ' ¡Comió una ficha! +10.';
+    if (move.isCapture) text += ' ¡Capturado! +10.';
     _addLog(text);
     _busy = false;
     _refresh();
@@ -324,12 +324,51 @@ class _GameScreenState extends State<GameScreen> {
       case 'follow':
         setState(() => _followTurn = !_followTurn);
         _board.send({'type': 'options', 'followTurn': _followTurn});
+      case 'pause':
+        _showPause();
       case 'rules':
         Navigator.push(context,
             MaterialPageRoute(builder: (_) => const RulesScreen()));
       case 'new':
         _restart();
     }
+  }
+
+  void _showPause() {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Row(children: [
+          const Icon(Icons.pause_circle_filled, color: Wood.amber),
+          const SizedBox(width: 10),
+          Text('Pausa', style: woodTitleStyle.copyWith(fontSize: 25)),
+        ]),
+        content: const Text('La partida está detenida. Puedes reanudar o volver al menú.',
+          style: TextStyle(color: Wood.muted, height: 1.4)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _showHistory();
+            },
+            child: const Text('Historial'),
+          ),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.pop(context);
+            },
+            child: const Text('Salir'),
+          ),
+          AmberButton(
+            label: 'Reanudar',
+            icon: Icons.play_arrow_rounded,
+            onPressed: () => Navigator.pop(dialogContext),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showHistory() {
@@ -384,7 +423,7 @@ class _GameScreenState extends State<GameScreen> {
           IconButton(
             key: const ValueKey('game-back-button'),
             icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-            onPressed: () => Navigator.pop(context),
+            onPressed: _showPause,
           ),
           Expanded(
             child: AnimatedContainer(
@@ -441,6 +480,7 @@ class _GameScreenState extends State<GameScreen> {
                   checked: _followTurn,
                   child: const Text('Cámara sigue el turno'),
                 ),
+              const PopupMenuItem(value: 'pause', child: Text('Pausa')),
               const PopupMenuItem(value: 'rules', child: Text('Cómo se juega')),
               const PopupMenuItem(value: 'new', child: Text('Nueva partida')),
             ],
@@ -625,6 +665,14 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ],
           ),
+          if (_selectedMoves.any((m) => m.pieceIds.length == 2)) ...[
+            const SizedBox(height: 8),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('TORRE DE 2 · ¿CÓMO QUIERES MOVERLOS?',
+                style: TextStyle(color: Wood.gold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+            ),
+          ],
           const SizedBox(height: 10),
           SizedBox(
             height: 44,
