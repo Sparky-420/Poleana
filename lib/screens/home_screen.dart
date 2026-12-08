@@ -6,10 +6,10 @@ import 'game_screen.dart';
 import 'lobby_screen.dart';
 
 Color playerTint(PlayerColor color) => switch (color) {
-  PlayerColor.red => const Color(0xFFFF626E),
-  PlayerColor.blue => const Color(0xFF4C9EFF),
-  PlayerColor.green => const Color(0xFF43D6A0),
-  PlayerColor.yellow => const Color(0xFFFFC247),
+  PlayerColor.red => const Color(0xFFFF4B52),
+  PlayerColor.blue => const Color(0xFF3488F5),
+  PlayerColor.green => const Color(0xFF35C98B),
+  PlayerColor.yellow => const Color(0xFFFFC928),
 };
 
 class RulesScreen extends StatelessWidget {
