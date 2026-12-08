@@ -222,6 +222,7 @@ class _GameScreenState extends State<GameScreen> {
     var text = '${player.name}: $moveLabel';
     if (move.isCapture) text += ' ¡Capturado! +10.';
     _addLog(text);
+    if (move.isCapture && _haptics) HapticFeedback.mediumImpact();
     if (move.isCapture && !player.isCpu && mounted) {
       await showDialog<void>(
         context: context,
@@ -315,8 +316,9 @@ class _GameScreenState extends State<GameScreen> {
     if (!game.isGameOver || _winnerShown) return;
     _winnerShown = true;
     final winner = game.players[game.winnerIndex!];
+    final epoch = _gameEpoch;
     Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
+      if (!_isCurrentOperation(epoch)) return;
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -439,6 +441,13 @@ class _GameScreenState extends State<GameScreen> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _gameEpoch++;
+    _board.cancelPendingAnimations();
+    super.dispose();
   }
 
   // ---------------- UI ----------------
