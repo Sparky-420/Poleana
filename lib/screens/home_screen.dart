@@ -276,7 +276,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ));
     }
     Navigator.push(context,MaterialPageRoute(
-      builder:(_)=>LobbyScreen(configs:configs,allow3d:widget.allow3d),
+      builder:(_)=>LobbyScreen(configs:configs,allow3d:widget.allow3d,sound:sound,haptics:haptics),
     ));
   }
 
@@ -290,7 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
         color: colors[i], isCpu: !isHuman,
       ));
     }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(configs:configs,allow3d:widget.allow3d)));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(configs:configs,allow3d:widget.allow3d,sound:sound,haptics:haptics)));
   }
 
   void _showOptions() {
