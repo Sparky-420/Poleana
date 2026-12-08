@@ -350,11 +350,14 @@ function init() {
     });
   }
 
-  async function arrestCharacter(victim, captured) {
+  async function arrestCharacter(victim, captured, informer = null) {
     const jail = progressWorld(captured.routeColor || victim.color, -1, victim.id);
     const police = createInmate(0x244b78, captured.id + 20, 'police');
     const start = victim.inmate.position.clone();
-    police.position.set(start.x + 1.8, BOARD_TOP, start.z + 1.1);
+    // El policía entra desde el lado del jugador que dio el pitazo:
+    // la captura se representa como una delación, no como magia.
+    const signalPoint = informer ? informer.inmate.position : start;
+    police.position.set(signalPoint.x - 1.65, BOARD_TOP, signalPoint.z + 1.25);
     police.rotation.y = Math.atan2(start.x - police.position.x, start.z - police.position.z);
     scene.add(police);
     victim.motion = 'arrest';
@@ -460,7 +463,26 @@ function init() {
       sfx.capture();
       if (victim) {
         victim.anim = true;
-        await arrestCharacter(victim, msg.captured);
+        // El jugador que comió al rival se voltea y da el pitazo.
+        // Después llega la patrulla y ejecuta el arresto y traslado.
+        const informer = group[0];
+        if (informer) {
+          informer.motion = 'signal';
+          informer.inmate.rotation.y = Math.atan2(
+            victim.inmate.position.x - informer.inmate.position.x,
+            victim.inmate.position.z - informer.inmate.position.z,
+          ) + Math.PI / 2;
+          animateInmate(informer.inmate, performance.now(), 'signal');
+          await tween(620, (t) => {
+            animateInmate(informer.inmate, performance.now(), 'signal');
+            informer.inmate.position.y = BOARD_TOP + Math.sin(t * Math.PI * 2) * 0.025;
+          });
+        }
+        await arrestCharacter(victim, msg.captured, informer);
+        if (informer) {
+          informer.motion = 'idle';
+          informer.inmate.position.y = BOARD_TOP;
+        }
       }
     } else if (msg.from < 0) {
       flash(end.x, end.z, 0xe8a33d);
