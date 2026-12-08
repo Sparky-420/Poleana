@@ -8,6 +8,7 @@ import '../board3d/board3d_view.dart';
 import '../board3d/board_protocol.dart';
 import '../game/cpu_ai.dart';
 import '../game/poleana_engine.dart';
+import '../game/local_stats.dart';
 import '../theme/wood_theme.dart';
 import '../widgets/board_widget.dart';
 import '../widgets/dice_widget.dart';
@@ -316,6 +317,7 @@ class _GameScreenState extends State<GameScreen> {
     if (!game.isGameOver || _winnerShown) return;
     _winnerShown = true;
     final winner = game.players[game.winnerIndex!];
+    LocalStats.recordGame(game.players, game.winnerIndex!);
     final epoch = _gameEpoch;
     Future.delayed(const Duration(milliseconds: 900), () {
       if (!_isCurrentOperation(epoch)) return;
