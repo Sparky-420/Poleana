@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Dado con puntos, sin imágenes externas.
 class DiceWidget extends StatelessWidget {
-  const DiceWidget({super.key, required this.value, this.size = 56});
+  const DiceWidget({super.key, required this.value, this.size = 64});
 
   final int value;
   final double size;
@@ -14,10 +14,11 @@ class DiceWidget extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black26, width: 2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF0F1B2D), width: 2),
         boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2)),
+          BoxShadow(
+              color: Colors.black54, blurRadius: 8, offset: Offset(0, 4)),
         ],
       ),
       child: _pips(value),

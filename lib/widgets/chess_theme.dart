@@ -1,11 +1,11 @@
-// Tema de presentación: madera clara y piezas de ajedrez.
+// Tema de presentación: madera clara (el tablero) y colores de la página.
 //
-// Solo presentación. La identidad de cada jugador es su pieza de
-// ajedrez, no un color: Peones, Torres, Alfiles y Caballos.
-// Cada jugador tiene 4 piezas: las 2 primeras blancas y las 2
-// últimas negras, igual que en el prototipo web.
-// El motor (lib/game/) no se toca: PlayerColor sigue siendo solo
-// el hueco interno del jugador (posición de salida y cárcel).
+// Solo presentación. En el rebuild v3.3 la identidad de cada jugador
+// es su COLOR (azul/amarillo/rojo/verde, como en juegopoleana.com),
+// no una pieza de ajedrez. Las piezas de ajedrez quedan aparcadas
+// como posible skin futura: pieceInfoFor y ChessPieceToken siguen
+// aquí para eso, sin usarse en el tablero actual.
+// El motor (lib/game/) usa PlayerColor como el color del jugador.
 import 'package:flutter/material.dart';
 
 import '../game/poleana_engine.dart';
