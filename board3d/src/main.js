@@ -386,6 +386,7 @@ function init() {
       police.position.y = BOARD_TOP + Math.sin(t * Math.PI * 3) * 0.025;
       animateInmate(police, performance.now(), 'cuff');
     });
+    victim.motion = 'escorted';
     const steps = 5;
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
