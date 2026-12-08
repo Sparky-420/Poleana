@@ -867,10 +867,9 @@ class PoleanaGame {
   List<Move> _bonusMoves(Player player, int playerIndex) {
     final moves = <Move>[];
     if (pendingBonus <= 0) return moves;
-    final stepOptions = <int>{captureBonus};
-    for (final die in remainingDice) {
-      stepOptions.add(captureBonus + die);
-    }
+    // El policía ordena exactamente diez casillas; no se combina
+    // este avance con un dado restante.
+    const stepOptions = <int>{captureBonus};
     for (final piece in player.pieces) {
       if (piece.inJail || piece.isFree) continue;
       for (final steps in stepOptions) {
