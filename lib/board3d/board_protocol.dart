@@ -226,6 +226,10 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   return {
     'type': 'move',
     'kind': move.kind.name,
+    'captureBySum': move.isCapture &&
+        move.kind == MoveKind.move &&
+        game.remainingDice.length == 2 &&
+        move.steps == game.remainingDice[0] + game.remainingDice[1],
     'id': id,
     'player': player.playerIndex,
     'color': player.color.name,
