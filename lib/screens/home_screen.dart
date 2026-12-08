@@ -59,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _brandMark(),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
+                  Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
                   const Text('EL CLÁSICO MEXICANO', style: woodLabelStyle),
                 ])),
                 _roundIcon(Icons.person_outline, 'Perfil', _showProfile),
