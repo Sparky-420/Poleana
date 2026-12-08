@@ -250,7 +250,6 @@ function init() {
     const layout = computeLayout(msg.pieces || []);
     for (const k of Object.keys(pieces)) {
       const pc = pieces[k];
-      const state = stateByKey.get(k);
       if (layout[k]) pc.target = layout[k];
       // El reo nunca se convierte en ficha: el mismo personaje ocupa
       // la posición de juego dentro y fuera de la cárcel.
