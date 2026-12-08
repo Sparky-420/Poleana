@@ -209,6 +209,7 @@ class Move {
     required this.targetProgress,
     this.capturedPlayerIndex,
     this.capturedPieceId,
+    this.routePath,
   });
 
   /// Fichas propias que se mueven (vacío en jugadas de policía).
@@ -227,6 +228,9 @@ class Move {
   /// Rival tumbada por la jugada (si hay captura).
   final int? capturedPlayerIndex;
   final int? capturedPieceId;
+
+  /// Recorrido exacto elegido, paso a paso; conserva la rama del desvío.
+  final List<int>? routePath;
 
   bool get isCapture =>
       capturedPlayerIndex != null && capturedPieceId != null;
@@ -256,11 +260,15 @@ class Move {
         targetProgress != other.targetProgress ||
         pieceIds.length != other.pieceIds.length ||
         capturedPlayerIndex != other.capturedPlayerIndex ||
-        capturedPieceId != other.capturedPieceId) {
+        capturedPieceId != other.capturedPieceId ||
+        (routePath?.length ?? 0) != (other.routePath?.length ?? 0)) {
       return false;
     }
     for (var i = 0; i < pieceIds.length; i++) {
       if (pieceIds[i] != other.pieceIds[i]) return false;
+    }
+    for (var i = 0; i < (routePath?.length ?? 0); i++) {
+      if (routePath![i] != other.routePath![i]) return false;
     }
     return true;
   }
@@ -273,6 +281,7 @@ class Move {
         capturedPlayerIndex,
         capturedPieceId,
         Object.hashAll(pieceIds),
+        Object.hashAll(routePath ?? const <int>[]),
       );
 }
 
@@ -777,6 +786,7 @@ class PoleanaGame {
         targetProgress: visited.last,
         capturedPlayerIndex: capture?.$1,
         capturedPieceId: capture?.$2,
+        routePath: List<int>.unmodifiable(visited),
       ));
     }
     return moves;
@@ -872,6 +882,7 @@ class PoleanaGame {
                   targetProgress: m.targetProgress,
                   capturedPlayerIndex: m.capturedPlayerIndex,
                   capturedPieceId: m.capturedPieceId,
+                  routePath: m.routePath,
                 )));
       }
     }
