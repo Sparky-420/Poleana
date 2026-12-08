@@ -13,10 +13,12 @@ void main() {
     ));
 
     expect(find.text('Poleana'), findsOneWidget);
-    await tester.ensureVisible(find.byKey(const ValueKey('mode-local-button')));
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('mode-local-button')), 260);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('mode-local-button')));
     await tester.pump();
-    await tester.ensureVisible(find.byKey(const ValueKey('start-game-button')));
+    await tester.drag(find.byType(ListView).first, const Offset(0, 1100));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('start-game-button')));
     await tester.pumpAndSettle();
 
