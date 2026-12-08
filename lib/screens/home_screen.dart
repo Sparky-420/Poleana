@@ -52,9 +52,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: WoodBackground(
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
-            children: [
+          child: LayoutBuilder(builder: (context, constraints) {
+            if (constraints.maxWidth >= 760) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(28, 24, 20, 28),
+                      children: [
               Row(children: [
                 _brandMark(),
                 const SizedBox(width: 12),
@@ -160,12 +167,66 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 18),
               const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
                 textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
-            ],
-          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 6,
+                    child: _homeHero(),
+                  ),
+                ],
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
+              children: [
+                _homeHero(compact: true),
+                const SizedBox(height: 18),
+                _brandMark(),
+                Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
+              ],
+            );
+          }),
         ),
       ),
     );
   }
+
+  Widget _homeHero({bool compact = false}) => Container(
+    constraints: BoxConstraints(minHeight: compact ? 210 : 480),
+    margin: EdgeInsets.all(compact ? 0 : 22),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(28),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1A3552), Color(0xFF0B1B31), Color(0xFF071426)],
+      ),
+      border: Border.all(color: Wood.line),
+      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 14))],
+    ),
+    child: Stack(
+      children: [
+        Positioned(right: -30, top: -24, child: Icon(Icons.shield_rounded, size: compact ? 180 : 380, color: Color(0x143488F5))),
+        Positioned(left: 18, bottom: 18, child: Icon(Icons.casino_rounded, size: compact ? 52 : 90, color: Color(0xFF3488F5))),
+        Padding(
+          padding: EdgeInsets.all(compact ? 18 : 34),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: compact ? 24 : 44, letterSpacing: 3)),
+              const SizedBox(height: 8),
+              Text('Táctica, suerte y libertad.', style: woodTitleStyle.copyWith(fontSize: compact ? 15 : 22)),
+              const SizedBox(height: 8),
+              const Text('Cada lanzamiento abre una oportunidad. Reúne a tu equipo y encuentra la salida.',
+                style: TextStyle(color: Wood.muted, height: 1.45)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _brandMark() => Container(
     width: 48, height: 48,
