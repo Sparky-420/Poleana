@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
-import '../board3d/board_protocol.dart';
 import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
-import '../widgets/board_widget.dart';
 import 'game_screen.dart';
 import 'lobby_screen.dart';
+
+Color playerTint(PlayerColor color) => switch (color) {
+  PlayerColor.red => const Color(0xFFFF626E),
+  PlayerColor.blue => const Color(0xFF4C9EFF),
+  PlayerColor.green => const Color(0xFF43D6A0),
+  PlayerColor.yellow => const Color(0xFFFFC247),
+};
 
 class RulesScreen extends StatelessWidget {
   const RulesScreen({super.key});
@@ -229,7 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
       key: ValueKey('color-${c.name}-button'),
       color: Wood.chipBg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15),
-        side: BorderSide(color: selected ? colorFor(c) : Wood.line, width: selected ? 2.2 : 1)),
+        side: BorderSide(color: selected ? playerTint(c) : Wood.line, width: selected ? 2.2 : 1)),
       child: InkWell(onTap: () => setState(() => humanColor=c), borderRadius: BorderRadius.circular(15),
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
