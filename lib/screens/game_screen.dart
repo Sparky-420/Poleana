@@ -14,9 +14,15 @@ import '../widgets/dice_widget.dart';
 import 'home_screen.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.configs, this.allow3d = true});
+  const GameScreen({
+    super.key,
+    required this.configs,
+    this.policeEnabled = false,
+    this.allow3d = true,
+  });
 
   final List<PlayerConfig> configs;
+  final bool policeEnabled;
 
   /// Si es false se usa siempre el tablero 2D (tests y respaldo).
   final bool allow3d;
@@ -51,7 +57,10 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
-    game = PoleanaGame.fromConfigs(widget.configs);
+    game = PoleanaGame.fromConfigs(
+      widget.configs,
+      policeEnabled: widget.policeEnabled,
+    );
     _use3d = widget.allow3d && board3dSupported;
     _followTurn = true;
     _addLog('Empieza ${game.currentPlayer.name}.');
@@ -90,6 +99,12 @@ class _GameScreenState extends State<GameScreen> {
     final id = int.parse(_selectedKey!.split('-')[1]);
     return _legalMoves.where((m) => m.pieceIds.contains(id)).toList();
   }
+
+  List<Move> get _policeMoves => !_interactive
+      ? []
+      : _legalMoves.where((m) => m.kind == MoveKind.police).toList();
+
+  List<Move> get _visibleMoves => [..._selectedMoves, ..._policeMoves];
 
   // ---------------- Tablero 3D ----------------
   void _sendSetup() {
@@ -345,7 +360,10 @@ class _GameScreenState extends State<GameScreen> {
 
   void _restart() {
     setState(() {
-      game = PoleanaGame.fromConfigs(widget.configs);
+      game = PoleanaGame.fromConfigs(
+        widget.configs,
+        policeEnabled: widget.policeEnabled,
+      );
       _log.clear();
       _selectedKey = null;
       _winnerShown = false;
@@ -677,7 +695,7 @@ class _GameScreenState extends State<GameScreen> {
           const SizedBox(height: 10),
           SizedBox(
             height: 44,
-            child: _selectedMoves.isEmpty
+            child: _visibleMoves.isEmpty
                 ? Align(
                     alignment: Alignment.centerLeft,
                     child: Text(_hint,
@@ -690,7 +708,7 @@ class _GameScreenState extends State<GameScreen> {
                     key: const ValueKey('move-options'),
                     scrollDirection: Axis.horizontal,
                     children: [
-                      for (final m in _selectedMoves)
+                      for (final m in _visibleMoves)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: _moveChip(m),
