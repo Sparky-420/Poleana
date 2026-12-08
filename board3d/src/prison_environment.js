@@ -131,26 +131,16 @@ function watchTower(group,x,z) {
   lamp.position.set(x,TOP+2.1,z); group.add(lamp);
 }
 function perimeter(group) {
-  const y=TOP+0.95, h=1.9, half=7.85;
-  // Malla perimetral segmentada con postes de hormigón y montantes metálicos.
-  for(let i=0;i<=16;i++){
-    const p=-half+i*(2*half/16);
-    box(group,0.09,h,0.09,p,y,-half,concreteDark);
-    box(group,0.09,h,0.09,p,y,half,concreteDark);
-    box(group,0.09,h,0.09,-half,y,p,concreteDark);
-    box(group,0.09,h,0.09,half,y,p,concreteDark);
-    if(i<16){
-      const q=p+(2*half/16)/2;
-      box(group,0.025,h,0.025,q,y,-half,iron,false);
-      box(group,0.025,h,0.025,q,y,half,iron,false);
-      box(group,0.025,h,0.025,-half,y,q,iron,false);
-      box(group,0.025,h,0.025,half,y,q,iron,false);
-    }
-  }
-  box(group,16.1,0.08,0.08,0,TOP+1.9,-half,iron,false);
-  box(group,16.1,0.08,0.08,0,TOP+1.9,half,iron,false);
-  box(group,0.08,0.08,16.1,-half,TOP+1.9,0,iron,false);
-  box(group,0.08,0.08,16.1,half,TOP+1.9,0,iron,false);
+  // Marco bajo de nogal y filetes de latón: conserva visible todo el circuito.
+  const half = 8.12;
+  box(group, 16.55, 0.24, 0.34, 0, TOP + 0.12, -half, concreteDark);
+  box(group, 16.55, 0.24, 0.34, 0, TOP + 0.12, half, concreteDark);
+  box(group, 0.34, 0.24, 16.55, -half, TOP + 0.12, 0, concreteDark);
+  box(group, 0.34, 0.24, 16.55, half, TOP + 0.12, 0, concreteDark);
+  box(group, 16.2, 0.025, 0.035, 0, TOP + 0.255, -half, rust, false);
+  box(group, 16.2, 0.025, 0.035, 0, TOP + 0.255, half, rust, false);
+  box(group, 0.035, 0.025, 16.2, -half, TOP + 0.255, 0, rust, false);
+  box(group, 0.035, 0.025, 16.2, half, TOP + 0.255, 0, rust, false);
 }
 function centralYard(group) {
   // Patio central de cemento, drenajes y garita de vigilancia.
@@ -159,7 +149,7 @@ function centralYard(group) {
     box(group,3.65,0.018,0.025,0,TOP+0.13,i*0.9,concreteLight,false);
     box(group,0.025,0.018,3.65,i*0.9,TOP+0.13,0,concreteLight,false);
   }
-  watchTower(group,0,0);
+  // El centro queda despejado para dados y zona de meta.
   // Bancas y luminarias en el patio.
   for(const [x,z] of [[-1.35,-1.25],[1.35,1.25]]){
     box(group,0.85,0.12,0.24,x,TOP+0.25,z,rust);
@@ -221,7 +211,6 @@ export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green',
   centralYard(group);
   goal(group);
   perimeter(group);
-  // Torres en esquinas, separadas de los cuatro pabellones.
-  for(const [x,z] of [[-7.25,-7.25],[7.25,-7.25],[7.25,7.25],[-7.25,7.25]]) watchTower(group,x,z);
+  // Los cuatro pabellones ya identifican las cárceles de cada color.
   return group;
 }
