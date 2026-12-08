@@ -3,6 +3,13 @@ import '../game/poleana_engine.dart';
 import '../theme/wood_theme.dart';
 import 'game_screen.dart';
 
+Color playerTint(PlayerColor color) => switch (color) {
+  PlayerColor.red => const Color(0xFFFF626E),
+  PlayerColor.blue => const Color(0xFF4C9EFF),
+  PlayerColor.green => const Color(0xFF43D6A0),
+  PlayerColor.yellow => const Color(0xFFFFC247),
+};
+
 class LobbyScreen extends StatefulWidget {
   const LobbyScreen({super.key, required this.configs, required this.allow3d});
   final List<PlayerConfig> configs;
