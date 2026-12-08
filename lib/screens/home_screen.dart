@@ -449,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
     for(var i=0;i<playerCount;i++){
       final isHuman=!vsCpu || colors[i]==humanColor;
       configs.add(PlayerConfig(
-        name: isHuman ? (vsCpu ? 'Tú (${colors[i].label})' : (i==0 ? playerName : 'Jugador ${i+1}')) : 'CPU ${colors[i].label}',
+        name: isHuman ? (vsCpu ? playerName : (i==0 ? playerName : 'Jugador ${i+1}')) : 'CPU ${colors[i].label}',
         color: colors[i], isCpu: !isHuman,
       ));
     }
@@ -502,7 +502,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ));
           if(!mounted)return;
-          setState(()=>playerName=edited.trim().isEmpty?'Jugador 1':edited.trim());
+          final nextName=edited.trim().isEmpty?'Jugador 1':edited.trim();
+          await LocalStats.renamePlayer(playerName,nextName);
+          setState(()=>playerName=nextName);
           if(ctx.mounted)Navigator.pop(ctx);
           _showProfile();
         },child:const Text('Editar nombre')),
