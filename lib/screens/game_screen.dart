@@ -721,7 +721,7 @@ class _GameScreenState extends State<GameScreen> {
                   key: const ValueKey('roll-dice-button'),
                   label: _busy && game.lastDie1 == null
                       ? 'Tirando…'
-                      : game.drawPending ? 'Tirar sorteo' : 'Lanzar dados',
+                      : game.drawPending ? 'Tirar sorteo' : 'Tirar los dados',
                   icon: Icons.casino,
                   onPressed: canRoll ? _doRoll : null,
                 ),
