@@ -7,7 +7,7 @@ import {
   COLOR_KEYS, SIDE_THETA, FINISH, LAST_CIRCUIT, progressWorld, circuitIndexFor,
 } from './geometry.js';
 import { buildBoard, BOARD_TOP } from './board.js';
-import { createPiece } from './pieces.js';
+import { createPiece, createPolice } from './pieces.js';
 import { createDice, rollDice, orientationFor } from './dice.js';
 import { sfx, setSound } from './sound.js';
 import { startDemo } from './demo.js';
@@ -61,8 +61,8 @@ function init() {
   root.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x120a05);
-  scene.fog = new THREE.Fog(0x120a05, 70, 150);
+  scene.background = new THREE.Color(0x071426);
+  scene.fog = new THREE.Fog(0x071426, 70, 150);
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.32;
@@ -352,6 +352,14 @@ function init() {
       const end = progressWorld(color, msg.to);
       flash(end.x, end.z, 0xff6a3c);
       sfx.capture();
+      // Policía entra brevemente en escena para representar la captura.
+      const officer = createPolice();
+      officer.position.set(end.x + 1.15, BOARD_TOP, end.z + 1.0);
+      officer.rotation.y = Math.atan2(end.x - officer.position.x, end.z - officer.position.z);
+      scene.add(officer);
+      await hop(officer, new THREE.Vector3(end.x + 0.12, BOARD_TOP, end.z + 0.12), 0.12, 420, 1);
+      await tween(320, (t) => { officer.scale.setScalar(1 - t * 0.98); });
+      scene.remove(officer);
       if (cp) {
         cp.anim = true;
         const jail = progressWorld(cp.color, -1, cp.id);
@@ -522,6 +530,11 @@ function init() {
     for (const k in pieces) {
       const pc = pieces[k];
       const m = pc.mesh;
+      if (m.userData.leftArm && !pc.anim) {
+        const swing = Math.sin(now / 520 + pc.id) * 0.035;
+        m.userData.leftArm.rotation.z = -0.28 + swing;
+        m.userData.rightArm.rotation.z = 0.28 - swing;
+      }
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
         const lift = pc.selected ? 0.22 : 0;
