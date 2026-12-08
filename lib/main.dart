@@ -2,7 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'firebase_options.dart';
 import 'screens/home_screen.dart';
-import 'widgets/chess_theme.dart';
+import 'widgets/poleana_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,18 +26,7 @@ class PoleanaApp extends StatelessWidget {
     return MaterialApp(
       title: 'Poleana',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: WoodPalette.brown,
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: WoodPalette.cell,
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: WoodPalette.frame,
-          foregroundColor: Colors.white,
-        ),
-      ),
+      theme: poleanaTheme(),
       home: const HomeScreen(),
     );
   }
