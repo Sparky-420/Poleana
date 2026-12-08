@@ -11,9 +11,11 @@ Color playerTint(PlayerColor color) => switch (color) {
 };
 
 class LobbyScreen extends StatefulWidget {
-  const LobbyScreen({super.key, required this.configs, required this.allow3d});
+  const LobbyScreen({super.key, required this.configs, required this.allow3d, this.sound = true, this.haptics = true});
   final List<PlayerConfig> configs;
   final bool allow3d;
+  final bool sound;
+  final bool haptics;
   @override
   State<LobbyScreen> createState() => _LobbyScreenState();
 }
@@ -125,6 +127,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
       final p=widget.configs[i];
       configs.add(PlayerConfig(name:_names[i].text.trim().isEmpty?'Jugador ${i+1}':_names[i].text.trim(),color:p.color,isCpu:false));
     }
-    Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>GameScreen(configs:configs,allow3d:widget.allow3d)));
+    Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>GameScreen(configs:configs,allow3d:widget.allow3d,sound:widget.sound,haptics:widget.haptics)));
   }
 }
