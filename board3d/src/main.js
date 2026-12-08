@@ -157,12 +157,13 @@ function init() {
         mesh.position.set(pos.x, BOARD_TOP, pos.z);
         mesh.scale.setScalar(0.86);
         mesh.traverse((o) => { o.userData.key = mesh.userData.key; });
-        // En la cárcel se muestra un reo humano animado; al salir,
-        // el personaje se sustituye por la ficha de juego tradicional.
+        // La persona ES la ficha: permanece en el tablero durante toda
+        // la partida, también cuando corre, salta, captura o llega a meta.
         const inmate = createInmate(pl.color, id + pl.index * 4);
         inmate.position.set(pos.x, BOARD_TOP, pos.z);
         inmate.rotation.y = Math.atan2(-pos.x, -pos.z);
-        inmate.visible = false;
+        inmate.visible = true;
+        mesh.visible = false;
         scene.add(inmate);
         const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
           color: 0xe8a33d, transparent: true, opacity: 0, depthWrite: false,
@@ -173,7 +174,9 @@ function init() {
           mesh, ring, inmate, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.86 },
           anim: false, hold: false, legal: false, selected: false,
         };
-        pickables.push(mesh);
+        inmate.userData.key = mesh.userData.key;
+        inmate.traverse((o) => { o.userData.key = mesh.userData.key; });
+        pickables.push(inmate);
       }
     });
     cameraTo(SIDE_THETA[boardSideColor(viewerColor)], DEFAULT_PHI, fitRadius(), 0);
@@ -260,16 +263,21 @@ function init() {
       const state = stateByKey.get(k);
       const jailed = !!state && state.progress < 0;
       if (layout[k]) pc.target = layout[k];
-      pc.mesh.visible = !jailed;
-      pc.inmate.visible = jailed;
+      // El reo nunca se convierte en ficha: el mismo personaje ocupa
+      // la posición de juego dentro y fuera de la cárcel.
+      pc.mesh.visible = false;
+      pc.inmate.visible = true;
       pc.hold = false;
       pc.legal = (msg.legalPieces || []).includes(k);
       pc.selected = msg.selected === k;
-      if (jailed && layout[k]) {
-        pc.inmate.position.set(layout[k].x, BOARD_TOP, layout[k].z);
-        pc.inmate.rotation.y = Math.atan2(-layout[k].x, -layout[k].z);
+      if (layout[k]) {
+        pc.target = { ...layout[k], s: 0.72 };
+        if (!pc.anim) {
+          pc.inmate.position.set(layout[k].x, BOARD_TOP, layout[k].z);
+          pc.inmate.rotation.y = Math.atan2(-layout[k].x, -layout[k].z);
+        }
       }
-      pc.ring.visible = !jailed;
+      pc.ring.visible = true;
     }
     buildMarkers(msg.targets);
     if (!rolling && Array.isArray(msg.dice) && msg.dice.length === 2 &&
