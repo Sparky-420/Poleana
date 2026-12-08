@@ -34,9 +34,10 @@ function limb(length, radius, mat) {
   return mesh;
 }
 
-export function createInmate(color, number = 1) {
+export function createInmate(color, number = 1, role = 'inmate') {
   const root = new THREE.Group();
-  const uniform = material(color);
+  const uniform = material(role === 'police' ? 0x244b78 : color);
+  const stripeEnabled = role !== 'police';
   const darkUniform = material(new THREE.Color(color).multiplyScalar(0.58));
   const torso = new THREE.Group();
   torso.position.y = 0.43;
@@ -66,7 +67,7 @@ export function createInmate(color, number = 1) {
   body.castShadow = true;
   body.receiveShadow = true;
   torso.add(body);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; stripeEnabled && i < 3; i++) {
     const stripe = new THREE.Mesh(
       new THREE.BoxGeometry(0.326, 0.045, 0.204),
       stripeMat,
@@ -80,6 +81,14 @@ export function createInmate(color, number = 1) {
   );
   numberPatch.position.set(0.09, -0.015, 0.108);
   torso.add(numberPatch);
+  if (role === 'police') {
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.055, 0.215), darkUniform);
+    belt.position.y = -0.13;
+    torso.add(belt);
+    const badge = new THREE.Mesh(new THREE.CircleGeometry(0.045, 12), material(0xe3bd55, 0.3, 0.7));
+    badge.position.set(-0.085, 0.075, 0.108);
+    torso.add(badge);
+  }
 
   // Brazos articulados y esposas pequeñas.
   const arms = [];
@@ -132,6 +141,15 @@ export function createInmate(color, number = 1) {
   torso.add(idTag);
 
   root.scale.setScalar(0.72);
+  if (role === 'police') {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.075, 12), darkUniform);
+    cap.position.set(0, 1.02, 0);
+    root.add(cap);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.025, 0.12), darkUniform);
+    brim.position.set(0, 0.99, 0.12);
+    root.add(brim);
+  }
+  root.userData.role = role;
   root.userData.animation = { torso, headPivot, arms, legs, phase: number * 1.7 };
   root.traverse((o) => {
     if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
@@ -139,17 +157,33 @@ export function createInmate(color, number = 1) {
   return root;
 }
 
-export function animateInmate(inmate, time) {
+export function animateInmate(inmate, time, mode = 'idle') {
   const a = inmate.userData.animation;
   if (!a) return;
   const t = time * 0.001 + a.phase;
   // Respiración, pequeños cambios de apoyo y mirada: movimiento continuo,
   // deliberadamente discreto para no distraer durante la partida.
-  a.torso.position.y = 0.43 + Math.sin(t * 2.1) * 0.012;
-  a.headPivot.rotation.y = Math.sin(t * 0.72) * 0.18;
+  if (mode === 'arrest') {
+    a.torso.position.y = 0.43;
+    a.headPivot.rotation.y = Math.sin(t) * 0.08;
+    a.arms[0].rotation.x = -2.15;
+    a.arms[1].rotation.x = -2.15;
+    a.arms[0].rotation.z = 0.35;
+    a.arms[1].rotation.z = -0.35;
+    a.legs[0].rotation.x = 0;
+    a.legs[1].rotation.x = 0;
+    return;
+  }
+  const moving = mode === 'run' || mode === 'walk';
+  const speed = mode === 'run' ? 13 : mode === 'walk' ? 7 : 2.1;
+  const stride = mode === 'run' ? 0.78 : mode === 'walk' ? 0.48 : 0.025;
+  a.torso.position.y = 0.43 + (moving ? Math.abs(Math.sin(t * speed)) * stride * 0.08 : Math.sin(t * speed) * 0.012);
+  a.headPivot.rotation.y = Math.sin(t * (moving ? 2 : 0.72)) * (moving ? 0.06 : 0.18);
   a.headPivot.rotation.x = Math.sin(t * 1.35) * 0.035;
-  a.arms[0].rotation.x = -0.08 + Math.sin(t * 1.7) * 0.055;
-  a.arms[1].rotation.x = 0.08 - Math.sin(t * 1.7 + 0.8) * 0.055;
-  a.legs[0].rotation.x = Math.sin(t * 0.9) * 0.025;
-  a.legs[1].rotation.x = -Math.sin(t * 0.9) * 0.025;
+  a.arms[0].rotation.x = moving ? Math.sin(t * speed) * stride : -0.08 + Math.sin(t * 1.7) * 0.055;
+  a.arms[1].rotation.x = moving ? -Math.sin(t * speed) * stride : 0.08 - Math.sin(t * 1.7 + 0.8) * 0.055;
+  a.arms[0].rotation.z = 0;
+  a.arms[1].rotation.z = 0;
+  a.legs[0].rotation.x = moving ? -Math.sin(t * speed) * stride : Math.sin(t * 0.9) * 0.025;
+  a.legs[1].rotation.x = moving ? Math.sin(t * speed) * stride : -Math.sin(t * 0.9) * 0.025;
 }
