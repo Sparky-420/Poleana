@@ -14,7 +14,7 @@ function part(group, geometry, material, x, y, z, rx=0, ry=0, rz=0) {
   m.castShadow=true; m.receiveShadow=true; group.add(m);
   return m;
 }
-function capsule(radius,length,material) {
+function capsule(radius,length) {
   return new THREE.CapsuleGeometry(radius,length,4,8);
 }
 function makePerson(uniformColor, police=false) {
@@ -26,10 +26,10 @@ function makePerson(uniformColor, police=false) {
   // Zapatos y piernas.
   part(root,new THREE.BoxGeometry(0.19,0.12,0.31),dark,-0.13,0.12,0.035);
   part(root,new THREE.BoxGeometry(0.19,0.12,0.31),dark,0.13,0.12,0.035);
-  part(root,capsule(0.095,0.25,dark),-0.13,0.34,0);
-  part(root,capsule(0.095,0.25,dark),0.13,0.34,0);
+  part(root,capsule(0.095,0.25),dark,-0.13,0.34,0);
+  part(root,capsule(0.095,0.25),dark,0.13,0.34,0);
   // Torso y uniforme.
-  part(root,capsule(0.22,0.34,uniform),0,0.72,0);
+  part(root,capsule(0.22,0.34),uniform,0,0.72,0);
   // Franjas de uniforme de prisionero.
   if(!police){
     for(const y of [0.62,0.77,0.91]){
@@ -42,8 +42,8 @@ function makePerson(uniformColor, police=false) {
     part(root,new THREE.TorusGeometry(0.205,0.025,6,24),dark,0,0.56,0).rotation.x=Math.PI/2;
   }
   // Brazos articulados en pose relajada.
-  const leftArm=part(root,capsule(0.075,0.28,uniform),-0.29,0.73,0,0,0,-0.28);
-  const rightArm=part(root,capsule(0.075,0.28,uniform),0.29,0.73,0,0,0,0.28);
+  const leftArm=part(root,capsule(0.075,0.28),uniform,-0.29,0.73,0,0,0,-0.28);
+  const rightArm=part(root,capsule(0.075,0.28),uniform,0.29,0.73,0,0,0,0.28);
   part(root,new THREE.SphereGeometry(0.075,12,10),skin,-0.34,0.51,0.02);
   part(root,new THREE.SphereGeometry(0.075,12,10),skin,0.34,0.51,0.02);
   // Cabeza, orejas, rostro y cabello.
