@@ -14,39 +14,13 @@ const TOP = PRISON_BOARD_TOP;
 function mat(color, roughness = 0.88, metalness = 0.02) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
-// Textura procedural de nogal: veta discreta, sin depender de imágenes externas.
-function woodMat(base, light, dark) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createLinearGradient(0, 0, 512, 512);
-  gradient.addColorStop(0, light);
-  gradient.addColorStop(0.48, base);
-  gradient.addColorStop(1, dark);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 150; i++) {
-    const y = Math.random() * 512;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.bezierCurveTo(140, y + Math.random() * 12 - 6, 360, y + Math.random() * 12 - 6, 512, y + Math.random() * 8 - 4);
-    ctx.strokeStyle = i % 5 === 0 ? 'rgba(35,16,8,.20)' : 'rgba(255,210,150,.055)';
-    ctx.lineWidth = i % 7 === 0 ? 2 : 1;
-    ctx.stroke();
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1.4, 1.4);
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.68, metalness: 0.025 });
-}
-const concrete = woodMat('#754326', '#9b6339', '#452414');
-const concreteLight = woodMat('#a66b3e', '#c58a55', '#704326');
-const concreteDark = woodMat('#382016', '#5b321e', '#21120d');
-const asphalt = woodMat('#241710', '#3a2518', '#140d09');
-const iron = new THREE.MeshStandardMaterial({ color: 0x252b35, roughness: 0.38, metalness: 0.78 });
-const rust = new THREE.MeshStandardMaterial({ color: 0x98703b, roughness: 0.38, metalness: 0.68 });
-const fadedWhite = mat(0xe2d4b9);
+const concrete = mat(0x777873);
+const concreteLight = mat(0xaaa99e);
+const concreteDark = mat(0x414541);
+const asphalt = mat(0x343936);
+const iron = new THREE.MeshStandardMaterial({ color: 0x252b2b, roughness: 0.42, metalness: 0.72 });
+const rust = new THREE.MeshStandardMaterial({ color: 0x704b36, roughness: 0.68, metalness: 0.35 });
+const fadedWhite = mat(0xd6d0bd);
 const accent = COLOR_KEYS.map((k) => mat(COLOR_HEX[k], 0.72));
 
 function box(group, w, h, d, x, y, z, material, cast = true) {
@@ -131,16 +105,26 @@ function watchTower(group,x,z) {
   lamp.position.set(x,TOP+2.1,z); group.add(lamp);
 }
 function perimeter(group) {
-  // Marco bajo de nogal y filetes de latón: conserva visible todo el circuito.
-  const half = 8.12;
-  box(group, 16.55, 0.24, 0.34, 0, TOP + 0.12, -half, concreteDark);
-  box(group, 16.55, 0.24, 0.34, 0, TOP + 0.12, half, concreteDark);
-  box(group, 0.34, 0.24, 16.55, -half, TOP + 0.12, 0, concreteDark);
-  box(group, 0.34, 0.24, 16.55, half, TOP + 0.12, 0, concreteDark);
-  box(group, 16.2, 0.025, 0.035, 0, TOP + 0.255, -half, rust, false);
-  box(group, 16.2, 0.025, 0.035, 0, TOP + 0.255, half, rust, false);
-  box(group, 0.035, 0.025, 16.2, -half, TOP + 0.255, 0, rust, false);
-  box(group, 0.035, 0.025, 16.2, half, TOP + 0.255, 0, rust, false);
+  const y=TOP+0.95, h=1.9, half=7.85;
+  // Malla perimetral segmentada con postes de hormigón y montantes metálicos.
+  for(let i=0;i<=16;i++){
+    const p=-half+i*(2*half/16);
+    box(group,0.09,h,0.09,p,y,-half,concreteDark);
+    box(group,0.09,h,0.09,p,y,half,concreteDark);
+    box(group,0.09,h,0.09,-half,y,p,concreteDark);
+    box(group,0.09,h,0.09,half,y,p,concreteDark);
+    if(i<16){
+      const q=p+(2*half/16)/2;
+      box(group,0.025,h,0.025,q,y,-half,iron,false);
+      box(group,0.025,h,0.025,q,y,half,iron,false);
+      box(group,0.025,h,0.025,-half,y,q,iron,false);
+      box(group,0.025,h,0.025,half,y,q,iron,false);
+    }
+  }
+  box(group,16.1,0.08,0.08,0,TOP+1.9,-half,iron,false);
+  box(group,16.1,0.08,0.08,0,TOP+1.9,half,iron,false);
+  box(group,0.08,0.08,16.1,-half,TOP+1.9,0,iron,false);
+  box(group,0.08,0.08,16.1,half,TOP+1.9,0,iron,false);
 }
 function centralYard(group) {
   // Patio central de cemento, drenajes y garita de vigilancia.
@@ -149,7 +133,7 @@ function centralYard(group) {
     box(group,3.65,0.018,0.025,0,TOP+0.13,i*0.9,concreteLight,false);
     box(group,0.025,0.018,3.65,i*0.9,TOP+0.13,0,concreteLight,false);
   }
-  // El centro queda despejado para dados y zona de meta.
+  watchTower(group,0,0);
   // Bancas y luminarias en el patio.
   for(const [x,z] of [[-1.35,-1.25],[1.35,1.25]]){
     box(group,0.85,0.12,0.24,x,TOP+0.25,z,rust);
@@ -198,10 +182,10 @@ function goal(group) {
 
 export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green','yellow']) {
   const group=new THREE.Group();
-  // Plataforma principal de nogal con cantos oscuros y superficie de juego.
+  // La antigua tabla de madera desaparece: plataforma de hormigón armado.
   box(group,17.2,1.0,17.2,0,0,0,concreteDark);
   box(group,16.85,0.08,16.85,0,TOP+0.04,0,concrete);
-  // Juntas del entablado y marcas discretas de circulación.
+  // Juntas de losas, desgaste y franjas de circulación.
   for(let i=-7;i<=7;i++){
     box(group,16.2,0.012,0.018,0,TOP+0.09,i,concreteDark,false);
     box(group,0.018,0.012,16.2,i,TOP+0.09,0,concreteDark,false);
@@ -211,6 +195,7 @@ export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green',
   centralYard(group);
   goal(group);
   perimeter(group);
-  // Los cuatro pabellones ya identifican las cárceles de cada color.
+  // Torres en esquinas, separadas de los cuatro pabellones.
+  for(const [x,z] of [[-7.25,-7.25],[7.25,-7.25],[7.25,7.25],[-7.25,7.25]]) watchTower(group,x,z);
   return group;
 }
