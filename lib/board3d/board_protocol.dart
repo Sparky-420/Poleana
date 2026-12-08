@@ -26,29 +26,14 @@ class BoardPosition {
   final String routeColor;
 }
 
-String _geometryCircuitColor(PlayerColor color) {
-  // Correspondencia entre los colores del motor y los lados físicos
-  // del tablero 16x16: Azul arriba, Rojo a la derecha,
-  // Amarillo abajo y Verde a la izquierda.
-  switch (color) {
-    case PlayerColor.blue: return 'green';
-    case PlayerColor.yellow: return 'red';
-    case PlayerColor.red: return 'yellow';
-    case PlayerColor.green: return 'blue';
-  }
-}
+// geometry.js ya define los lados físicos como:
+// rojo abajo, azul izquierda, verde arriba y amarillo derecha.
+// Por tanto, el progreso del circuito debe conservar el color del jugador.
+String _geometryCircuitColor(PlayerColor color) => color.name;
 
-String _geometryHomeColor(PlayerColor color) {
-  // Cada reo conserva su propia recta, escalera y meta:
-  // Azul arriba-izquierda, Rojo arriba-derecha,
-  // Amarillo abajo-derecha y Verde abajo-izquierda.
-  switch (color) {
-    case PlayerColor.blue: return 'blue';
-    case PlayerColor.yellow: return 'yellow';
-    case PlayerColor.red: return 'green';
-    case PlayerColor.green: return 'red';
-  }
-}
+// Las escaleras, zonas seguras y metas usan la misma asignación de lados
+// que el circuito. Solo los desvíos cambian temporalmente de color.
+String _geometryHomeColor(PlayerColor color) => color.name;
 
 BoardPosition boardPositionFor(Player player, int progress) {
   final circuitRoute = _geometryCircuitColor(player.color);
