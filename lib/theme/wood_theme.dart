@@ -1,46 +1,53 @@
 import 'package:flutter/material.dart';
 
-/// Paleta madera oscura + ámbar/dorado (del prototipo Muse).
+/// Sistema visual Poleana basado en el diseño de Canva:
+/// navy profundo, paneles de vidrio, tipografía clara y acentos por estado.
 class Wood {
-  static const bg = Color(0xFF120A05);
-  static const bg2 = Color(0xFF170E07);
-  static const ink = Color(0xFFF4EAD6);
-  static const muted = Color(0xFFCDBB9A);
-  static const panel = Color(0xFF231812);
-  static const panel2 = Color(0xFF2D1F14);
-  static const chipBg = Color(0xFF1A110A);
-  static const line = Color(0x24FFEBC8);
-  static const amber = Color(0xFFE8A33D);
-  static const amber2 = Color(0xFFC97E1C);
-  static const gold = Color(0xFFD8B25C);
-  static const onAmber = Color(0xFF241503);
-  static const danger = Color(0xFFFF6A3C);
+  static const bg = Color(0xFF071426);
+  static const bg2 = Color(0xFF0B1B31);
+  static const ink = Color(0xFFF3F6FC);
+  static const muted = Color(0xFFA9B8CC);
+  static const panel = Color(0xCC142943);
+  static const panel2 = Color(0xFF1A3452);
+  static const chipBg = Color(0xFF10243B);
+  static const line = Color(0x3D9AB1CC);
+  static const amber = Color(0xFFFFC247);
+  static const amber2 = Color(0xFFDF9826);
+  static const gold = Color(0xFFFFD36B);
+  static const onAmber = Color(0xFF172338);
+  static const danger = Color(0xFFFF5C68);
+  static const success = Color(0xFF43D6A0);
+  static const blue = Color(0xFF4C9EFF);
+  static const red = Color(0xFFFF626E);
+  static const yellow = Color(0xFFFFC247);
+  static const green = Color(0xFF43D6A0);
 
   static const amberGradient = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [amber, amber2],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFD36B), Color(0xFFFFB52E)],
   );
 
   static ThemeData theme() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: amber,
+      seedColor: blue,
       brightness: Brightness.dark,
     ).copyWith(
-      primary: amber,
-      onPrimary: onAmber,
-      secondary: gold,
-      surface: panel,
+      primary: blue,
+      onPrimary: Colors.white,
+      secondary: amber,
+      surface: panel2,
       onSurface: ink,
+      error: danger,
     );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: bg2,
       dialogTheme: DialogThemeData(
-        backgroundColor: panel,
+        backgroundColor: panel2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(24),
           side: const BorderSide(color: line),
         ),
       ),
@@ -54,20 +61,20 @@ class Wood {
         style: ElevatedButton.styleFrom(
           backgroundColor: amber,
           foregroundColor: onAmber,
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(56, 56),
           textStyle: const TextStyle(fontWeight: FontWeight.w800),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: ink,
-          minimumSize: const Size(48, 48),
+          minimumSize: const Size(56, 56),
           side: const BorderSide(color: line),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
           ),
         ),
       ),
@@ -77,14 +84,19 @@ class Wood {
         behavior: SnackBarBehavior.floating,
       ),
       popupMenuTheme: const PopupMenuThemeData(color: panel2),
+      cardTheme: CardThemeData(
+        color: panel,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: line),
+        ),
+      ),
     );
   }
 }
 
-/// Fondo de mesa de madera con luz cálida y viñeta.
 class WoodBackground extends StatelessWidget {
   const WoodBackground({super.key, required this.child});
-
   final Widget child;
 
   @override
@@ -92,27 +104,50 @@ class WoodBackground extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: RadialGradient(
-          center: Alignment(0, -1.1),
-          radius: 1.4,
-          colors: [Color(0xFF5A3418), Color(0xFF241509), Wood.bg],
-          stops: [0, 0.55, 1],
+          center: Alignment(-0.7, -1.0),
+          radius: 1.5,
+          colors: [Color(0xFF183A5C), Color(0xFF0B1B31), Wood.bg],
+          stops: [0, 0.48, 1],
         ),
       ),
-      child: child,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _AmbientGlowPainter()),
+            ),
+          ),
+          child,
+        ],
+      ),
     );
   }
 }
 
-/// Botón principal ámbar con degradado.
+class _AmbientGlowPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..shader = RadialGradient(
+        colors: [const Color(0x224C9EFF), Colors.transparent],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.width * .9, size.height * .18),
+        radius: size.width * .72,
+      ));
+    canvas.drawRect(Offset.zero & size, p);
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class AmberButton extends StatelessWidget {
   const AmberButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.height = 52,
+    this.height = 56,
     this.icon,
   });
-
   final String label;
   final VoidCallback? onPressed;
   final double height;
@@ -123,25 +158,20 @@ class AmberButton extends StatelessWidget {
     final enabled = onPressed != null;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 180),
-      opacity: enabled ? 1 : 0.45,
+      opacity: enabled ? 1 : 0.42,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: Wood.amberGradient,
-          borderRadius: BorderRadius.circular(14),
+          gradient: enabled ? Wood.amberGradient : null,
+          color: enabled ? null : Wood.panel2,
+          borderRadius: BorderRadius.circular(18),
           boxShadow: enabled
-              ? const [
-                  BoxShadow(
-                    color: Color(0x66E8A33D),
-                    blurRadius: 16,
-                    offset: Offset(0, 4),
-                  ),
-                ]
+              ? const [BoxShadow(color: Color(0x44FFB52E), blurRadius: 22, offset: Offset(0, 7))]
               : null,
         ),
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(18),
             onTap: onPressed,
             child: SizedBox(
               height: height,
@@ -150,19 +180,13 @@ class AmberButton extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, color: Wood.onAmber, size: 20),
-                    const SizedBox(width: 8),
+                    Icon(icon, color: Wood.onAmber, size: 22),
+                    const SizedBox(width: 9),
                   ],
                   Flexible(
-                    child: Text(
-                      label,
+                    child: Text(label,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Wood.onAmber,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
+                      style: const TextStyle(color: Wood.onAmber, fontWeight: FontWeight.w900, fontSize: 16)),
                   ),
                 ],
               ),
@@ -175,15 +199,13 @@ class AmberButton extends StatelessWidget {
 }
 
 const woodTitleStyle = TextStyle(
-  fontFamily: 'serif',
-  fontWeight: FontWeight.w800,
+  fontWeight: FontWeight.w900,
   color: Wood.ink,
-  letterSpacing: 0.5,
+  letterSpacing: 0.2,
 );
-
 const woodLabelStyle = TextStyle(
-  color: Wood.gold,
+  color: Wood.muted,
   fontSize: 12,
-  fontWeight: FontWeight.w700,
-  letterSpacing: 1.6,
+  fontWeight: FontWeight.w800,
+  letterSpacing: 1.5,
 );
