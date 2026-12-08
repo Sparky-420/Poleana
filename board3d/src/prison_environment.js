@@ -183,7 +183,7 @@ function goal(group) {
 export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green','yellow']) {
   const group=new THREE.Group();
   // La antigua tabla de madera desaparece: plataforma de hormigón armado.
-  box(group,17.2,0.5,17.2,0,0,0,concreteDark);
+  box(group,17.2,1.0,17.2,0,0,0,concreteDark);
   box(group,16.85,0.08,16.85,0,TOP+0.04,0,concrete);
   // Juntas de losas, desgaste y franjas de circulación.
   for(let i=-7;i<=7;i++){
