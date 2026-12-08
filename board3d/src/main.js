@@ -7,7 +7,6 @@ import {
   COLOR_KEYS, SIDE_THETA, FINISH, LAST_CIRCUIT, progressWorld, circuitIndexFor,
 } from './geometry.js';
 import { buildBoard, BOARD_TOP } from './board.js';
-import { createPiece } from './pieces.js';
 import { createInmate, animateInmate } from './inmates.js';
 import { createDice, rollDice, orientationFor } from './dice.js';
 import { sfx, setSound } from './sound.js';
@@ -133,7 +132,6 @@ function init() {
 
   function clearPieces() {
     for (const k of Object.keys(pieces)) {
-      scene.remove(pieces[k].mesh);
       scene.remove(pieces[k].ring);
       if (pieces[k].inmate) scene.remove(pieces[k].inmate);
       delete pieces[k];
@@ -151,31 +149,25 @@ function init() {
     lastCurrent = -1;
     players.forEach((pl) => {
       for (let id = 0; id < 4; id++) {
-        const mesh = createPiece(pl.color);
-        mesh.userData.key = keyOf(pl.index, id);
+        const key = keyOf(pl.index, id);
         const pos = progressWorld(pl.color, -1, id);
-        mesh.position.set(pos.x, BOARD_TOP, pos.z);
-        mesh.scale.setScalar(0.86);
-        mesh.traverse((o) => { o.userData.key = mesh.userData.key; });
-        // La persona ES la ficha: permanece en el tablero durante toda
-        // la partida, también cuando corre, salta, captura o llega a meta.
+        // La persona ES la ficha: no se crea ninguna ficha de ajedrez.
         const inmate = createInmate(pl.color, id + pl.index * 4);
         inmate.position.set(pos.x, BOARD_TOP, pos.z);
         inmate.rotation.y = Math.atan2(-pos.x, -pos.z);
         inmate.visible = true;
-        mesh.visible = false;
         scene.add(inmate);
         const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
           color: 0xe8a33d, transparent: true, opacity: 0, depthWrite: false,
         }));
         ring.position.set(pos.x, BOARD_TOP + 0.012, pos.z);
-        scene.add(mesh); scene.add(ring);
+        scene.add(ring);
         pieces[mesh.userData.key] = {
-          mesh, ring, inmate, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.86 },
+          ring, inmate, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.72 },
           anim: false, hold: false, legal: false, selected: false,
         };
-        inmate.userData.key = mesh.userData.key;
-        inmate.traverse((o) => { o.userData.key = mesh.userData.key; });
+        inmate.userData.key = key;
+        inmate.traverse((o) => { o.userData.key = key; });
         pickables.push(inmate);
       }
     });
@@ -264,7 +256,6 @@ function init() {
       if (layout[k]) pc.target = layout[k];
       // El reo nunca se convierte en ficha: el mismo personaje ocupa
       // la posición de juego dentro y fuera de la cárcel.
-      pc.mesh.visible = false;
       pc.inmate.visible = true;
       pc.hold = false;
       pc.legal = (msg.legalPieces || []).includes(k);
@@ -632,7 +623,6 @@ function init() {
     for (const k in pieces) {
       const pc = pieces[k];
       if (pc.inmate.visible) animateInmate(pc.inmate, now, pc.motion || 'idle');
-      const m = pc.mesh;
       const person = pc.inmate;
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
