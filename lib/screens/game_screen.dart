@@ -264,7 +264,11 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) return;
     game.applyMove(move);
     var text = '${player.name}: $moveLabel';
-    if (move.isCapture) text += ' ¡Comió una ficha! +10.';
+    if (move.isCapture && move.kind == MoveKind.police) {
+      text += ' La policía tumbó una ficha rival; no otorga +10.';
+    } else if (move.isCapture) {
+      text += ' ¡Comió una ficha! +10.';
+    }
     _addLog(text);
     _busy = false;
     _refresh();
