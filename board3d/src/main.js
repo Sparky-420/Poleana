@@ -349,49 +349,101 @@ function init() {
     flashes.push({ m, light, t0: performance.now() });
   }
 
+  // Desplazamiento de personas: la locomoción acompaña cada paso,
+  // no se desliza una ficha sobre el tablero.
+  function movePerson(person, to, duration, mode = 'run', jump = 0) {
+    const from = person.position.clone();
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    if (Math.abs(dx) + Math.abs(dz) > 0.001) person.rotation.y = Math.atan2(dx, dz);
+    return tween(duration, (t) => {
+      const e = easeInOut(t);
+      person.position.x = from.x + dx * e;
+      person.position.z = from.z + dz * e;
+      person.position.y = BOARD_TOP + Math.sin(Math.PI * t) * jump;
+      animateInmate(person, performance.now(), mode);
+    });
+  }
+
+  async function arrestCharacter(victim, captured) {
+    const jail = progressWorld(captured.routeColor || victim.color, -1, victim.id);
+    const police = createInmate(0x244b78, captured.id + 20, 'police');
+    const start = victim.inmate.position.clone();
+    police.position.set(start.x + 1.8, BOARD_TOP, start.z + 1.1);
+    police.rotation.y = Math.atan2(start.x - police.position.x, start.z - police.position.z);
+    scene.add(police);
+    victim.motion = 'arrest';
+    // El policía corre hasta el fugitivo, lo esposa y lo escolta de vuelta.
+    await movePerson(police, new THREE.Vector3(start.x, BOARD_TOP, start.z), 480, 'run');
+    animateInmate(victim.inmate, performance.now(), 'arrest');
+    const cuffs = new THREE.Mesh(
+      new THREE.TorusGeometry(0.075, 0.018, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0xb8c2ca, metalness: 0.85, roughness: 0.25 }),
+    );
+    cuffs.rotation.x = Math.PI / 2;
+    cuffs.position.set(0, 0.56, -0.17);
+    victim.inmate.add(cuffs);
+    await tween(320, (t) => {
+      police.position.y = BOARD_TOP + Math.sin(t * Math.PI * 3) * 0.025;
+      animateInmate(police, performance.now(), 'arrest');
+    });
+    const steps = 5;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const target = new THREE.Vector3(
+        start.x + (jail.x - start.x) * t,
+        BOARD_TOP,
+        start.z + (jail.z - start.z) * t,
+      );
+      const behind = target.clone().add(new THREE.Vector3(0.35, 0, 0.35));
+      await Promise.all([
+        movePerson(victim.inmate, target, 190, 'walk'),
+        movePerson(police, behind, 190, 'walk'),
+      ]);
+    }
+    scene.remove(police);
+    victim.inmate.remove(cuffs);
+    victim.inmate.position.set(jail.x, BOARD_TOP, jail.z);
+    victim.motion = 'idle';
+    victim.anim = false;
+    victim.hold = true;
+  }
+
   async function animateMove(msg) {
     const color = colorOf(msg.player);
     const group = msg.pieceIds.map((id) => pieces[keyOf(msg.player, id)]).filter(Boolean);
+    clearMarkers();
     if (!group.length) {
-      // Las policías no mueven una ficha propia: la animación recae
-      // sobre la rival que es enviada a su cárcel.
-      if (msg.kind === 'police' && msg.captured) {
+      if (msg.captured) {
         const victim = pieces[keyOf(msg.captured.p, msg.captured.id)];
         if (victim) {
           victim.anim = true;
-          flash(victim.mesh.position.x, victim.mesh.position.z, 0xff6a3c);
+          await arrestCharacter(victim, msg.captured);
+          flash(victim.inmate.position.x, victim.inmate.position.z, 0xff6a3c);
           sfx.capture();
-          const jail = progressWorld(msg.captured.routeColor || victim.color, -1, victim.id);
-          await hop(victim.mesh, new THREE.Vector3(jail.x, BOARD_TOP, jail.z), 3.2, 720, 0.86);
-          victim.anim = false;
-          victim.hold = true;
         }
       }
       return;
     }
-    // Al salir de cárcel, el reo deja su celda y aparece la ficha
-    // que continuará el recorrido por el tablero.
+
     group.forEach((pc) => {
       pc.anim = true;
+      pc.hold = true;
       pc.selected = false;
-      if (msg.from < 0) {
-        pc.inmate.visible = false;
-        pc.mesh.visible = true;
-        pc.ring.visible = true;
-      }
+      pc.motion = 'run';
     });
-    // La cámara no persigue cada ficha durante el movimiento: mantiene
-    // el encuadre del turno y evita acercamientos que cortan el tablero.
-    clearMarkers();
-    const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
+
+    const freeCount = snapshot
+      ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
     const path = Array.isArray(msg.path) ? msg.path : (() => {
       const fallback = [];
       if (msg.from < 0) fallback.push(msg.to);
       else for (let k = msg.from + 1; k <= msg.to; k++) fallback.push(k);
       return fallback;
     })();
-    const stepDur = Math.max(95, Math.min(210, 2000 / path.length));
-    const h = group[0].mesh.userData.height;
+    const isBonus = msg.kind === 'bonus';
+    // La salida de cárcel es una fuga: se ve correr desde la celda
+    // hasta la casilla de salida después de que el jugador la elige.
     for (let i = 0; i < path.length; i++) {
       const step = path[i];
       const prog = typeof step === 'number' ? step : step.progress;
@@ -399,33 +451,39 @@ function init() {
       const last = i === path.length - 1;
       await Promise.all(group.map((pc, gi) => {
         const pos = progressWorld(routeColor, prog, pc.id, freeCount + gi);
-        const stacked = group.length > 1 && prog < FINISH;
-        const y = BOARD_TOP + (stacked && gi === 1 ? h * 0.95 * 0.9 : 0);
-        const s = stacked ? (gi === 1 ? 0.78 : 0.95) : (prog >= FINISH ? 0.5 : 1);
-        const dur = msg.from < 0 ? 520 : (last ? stepDur * 1.5 : stepDur);
-        return hop(pc.mesh, new THREE.Vector3(pos.x, y, pos.z), msg.from < 0 ? 1.4 : (last ? 0.55 : 0.32), dur, s);
+        const target = new THREE.Vector3(pos.x, BOARD_TOP, pos.z);
+        const distance = pc.inmate.position.distanceTo(target);
+        const duration = msg.from < 0 ? 720 : Math.max(105, Math.min(210, 110 + distance * 65));
+        const jump = isBonus && last ? 0.85 : (msg.from < 0 && i === 0 ? 0.38 : 0.08);
+        return movePerson(pc.inmate, target, duration, 'run', jump);
       }));
-      if (msg.from < 0) sfx.exit(); else sfx.step();
+      if (msg.from < 0 && i === 0) sfx.exit(); else sfx.step();
+    }
+
+    const end = progressWorld(msg.toColor || color, msg.to);
+    if (isBonus) {
+      // El +10 se celebra con un salto visible antes de continuar el turno.
+      await Promise.all(group.map((pc) => movePerson(
+        pc.inmate, pc.inmate.position.clone(), 360, 'run', 0.95,
+      )));
     }
     if (msg.reachesGoal || msg.to >= FINISH) sfx.goal();
     if (msg.captured) {
-      const cp = pieces[keyOf(msg.captured.p, msg.captured.id)];
-      const end = progressWorld(msg.toColor || color, msg.to);
+      const victim = pieces[keyOf(msg.captured.p, msg.captured.id)];
       flash(end.x, end.z, 0xff6a3c);
       sfx.capture();
-      if (cp) {
-        cp.anim = true;
-        const jail = progressWorld(msg.captured.routeColor || cp.color, -1, cp.id);
-        await hop(cp.mesh, new THREE.Vector3(jail.x, BOARD_TOP, jail.z), 3.2, 720, 0.86);
-        cp.anim = false; cp.hold = true;
+      if (victim) {
+        victim.anim = true;
+        await arrestCharacter(victim, msg.captured);
       }
     } else if (msg.from < 0) {
-      const end = progressWorld(color, msg.to);
       flash(end.x, end.z, 0xe8a33d);
     }
-    group.forEach((pc) => { pc.anim = false; pc.hold = true; });
-    // El siguiente estado decidirá si cambió el turno y reorientará
-    // la cámara una sola vez, sin perder el encuadre general.
+    group.forEach((pc) => {
+      pc.anim = false;
+      pc.motion = 'idle';
+      pc.hold = true;
+    });
   }
 
   async function animateRoll(msg) {
@@ -570,7 +628,7 @@ function init() {
     const pulse = 0.5 + 0.5 * Math.sin(now / 230);
     for (const k in pieces) {
       const pc = pieces[k];
-      if (pc.inmate.visible) animateInmate(pc.inmate, now);
+      if (pc.inmate.visible) animateInmate(pc.inmate, now, pc.motion || 'idle');
       const m = pc.mesh;
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
