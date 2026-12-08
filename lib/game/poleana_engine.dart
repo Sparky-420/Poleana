@@ -1,94 +1,133 @@
-// Motor puro de Poleana (sin Flutter).
+// Motor de Poleana — Reglamento v3.3 de juegopoleana.com.
 //
-// Reglas de la casa v1 — ver pantalla "Cómo se juega" en la app.
-// Resumen:
-// * 4 fichas por jugador, 2 dados, 2 a 4 jugadores.
-// * Circuito de 56 casillas. Inicio: Rojo 0, Azul 14, Verde 28,
-//   Amarillo 42. Tras recorrer el circuito, escalera de meta de
-//   7 casillas y salida libre con número exacto.
-// * Progreso: -1 cárcel, 0 casilla de salida, 1..50 circuito,
-//   51..57 escalera, 58 libre.
-// * Salir: suma 6 -> casilla 0; 6 y 3 -> casilla 3; doble 6 ->
-//   1 ficha a casilla 6 o 2 fichas en torre a casilla 0.
-// * Dobles: turno extra. Mover: una ficha la suma o dos fichas
-//   un dado cada una. Comer exacto en casilla no segura devuelve
-//   la ficha rival a la cárcel y da +10 con una sola ficha.
-// * Seguras: casilla 0 y 3 de cada jugador y esquinas/estrellas
-//   del circuito (7, 21, 35, 49).
-// * Torre (2 fichas del mismo jugador en la misma casilla):
-//   no se puede comer y ningún rival puede pasar por ella.
-// * Gana quien saca primero sus 4 fichas.
-// * Simplificaciones v1: sin policías en partidas de 2-3
-//   jugadores y sin puente.
+// Modelo de posición (Reglamento v3.3):
+//   - Perímetro: 60 casillas (15 por lado, numeradas 9...14, 0...8).
+//     La ficha lleva su progreso 0..54 por el perímetro.
+//   - Desvíos por inmunidad: 61..88 (7 por base, se toman en tu 14 y se
+//     reincorporan en tu 4). Progreso interno: 100 + b*10 + s, donde b
+//     es el desvío (0..2) y s el paso dentro (1..7).
+//   - Rectas finales: 89..116 (Azul 89..95, Amarillo 96..102,
+//     Rojo 103..109, Verde 110..116). Progreso interno 55..60.
+//   - Metas: 95/102/109/116. Progreso interno 61.
+//   - Zona segura = 61..116 (inmunidad + rectas + metas).
+//   - Cárcel: progreso -1.
+//
+// Reglas implementadas (v3.3): salida obligatoria, captura obligatoria,
+// jugar ambos dados, dobles que repiten solo con la tirada completa,
+// +10 (solo o sumado a un dado, en cadena), topes, casilla segura
+// (solo tu propia 0), zona segura bloqueada, meta exacta, errores y
+// descalificación (5), sorteo inicial con dados, policías (O1,
+// opcional, apagado por defecto) y soporte de reloj en el flujo.
+
 import 'dart:math';
 
-enum PlayerColor { red, blue, green, yellow }
+/// Circuito del perímetro (v3.3).
+const int circuitSize = 60;
+
+/// Progreso necesario para llegar a la meta (recta 55..60, meta 61).
+const int finishProgress = 61;
+
+/// Puntos que avanzas por tumbar una ficha (+10).
+const int captureBonus = 10;
+
+/// Número de errores que descalifican a un jugador.
+const int maxErrors = 5;
+
+/// Segundos de inactividad con una acción pendiente (reloj v3.3).
+const int actionClockSeconds = 40;
+
+/// Segundos para pasar cuando tras tirar no hay jugada legal (reloj v3.3).
+const int passClockSeconds = 20;
+
+/// Los cuatro colores de la página, en orden de turno.
+enum PlayerColor { blue, yellow, red, green }
 
 extension PlayerColorInfo on PlayerColor {
+  /// Etiqueta del color, como en la página.
   String get label {
     switch (this) {
-      case PlayerColor.red:
-        return 'Rojo';
       case PlayerColor.blue:
         return 'Azul';
-      case PlayerColor.green:
-        return 'Verde';
       case PlayerColor.yellow:
         return 'Amarillo';
+      case PlayerColor.red:
+        return 'Rojo';
+      case PlayerColor.green:
+        return 'Verde';
     }
   }
 
-  int get startOffset {
+  /// Casilla 0 de salida en el perímetro (celda 0..59).
+  int get startCell {
     switch (this) {
-      case PlayerColor.red:
-        return 0;
       case PlayerColor.blue:
-        return 14;
-      case PlayerColor.green:
-        return 28;
+        return 6;
       case PlayerColor.yellow:
-        return 42;
+        return 21;
+      case PlayerColor.red:
+        return 36;
+      case PlayerColor.green:
+        return 51;
+    }
+  }
+
+  /// Casilla de policía (celda 3) en el perímetro.
+  int get policeCell => (startCell + 3) % circuitSize;
+
+  /// Primera casilla de su recta final (celda global 0-based: 89 = 88).
+  int get straightBase {
+    switch (this) {
+      case PlayerColor.blue:
+        return 88;
+      case PlayerColor.yellow:
+        return 95;
+      case PlayerColor.red:
+        return 102;
+      case PlayerColor.green:
+        return 109;
+    }
+  }
+
+  /// Casilla de meta (celda global 0-based: 95 = 94).
+  int get goalCell => straightBase + 6;
+
+  /// Base de su desvío por inmunidad (celda global 0-based: 61 = 60).
+  int get immunityBase {
+    switch (this) {
+      case PlayerColor.blue:
+        return 60;
+      case PlayerColor.yellow:
+        return 67;
+      case PlayerColor.red:
+        return 74;
+      case PlayerColor.green:
+        return 81;
     }
   }
 }
 
+/// Una ficha de Poleana.
+///
+/// [progress] es el recorrido de la ficha:
+/// - -1: en la cárcel.
+/// - 0..54: perímetro (0 = tu casilla 0, 54 = tu casilla 9).
+/// - 55..60: tu recta final (61 = meta).
+/// - 100 + b*10 + s: desvío por inmunidad (b = 0..2, s = 1..7).
 class Piece {
-  Piece({required this.id, required this.playerIndex, this.progress = -1});
+  Piece({required this.id, this.progress = -1});
 
   final int id;
-  final int playerIndex;
-
-  /// -1 cárcel, 0..50 circuito, 51..57 escalera, 58 libre.
   int progress;
 
   bool get inJail => progress == -1;
-  bool get isFree => progress == PoleanaGame.finishProgress;
-  bool get inLadder => progress >= 51 && progress <= 57;
-  bool get onCircuit => progress >= 0 && progress <= 50;
+  bool get isFree => progress == finishProgress;
+  bool get onCircuit => progress >= 0 && progress < 55;
+  bool get inStraight => progress >= 55 && progress < finishProgress;
+  bool get inDetour => progress >= 100;
+  bool get inSafeZone => inStraight || inDetour;
 }
 
-class Player {
-  Player({
-    required this.name,
-    required this.color,
-    required this.isCpu,
-    required this.playerIndex,
-  }) : pieces = List.generate(
-          4,
-          (i) => Piece(id: i, playerIndex: playerIndex),
-        );
-
-  final String name;
-  final PlayerColor color;
-  final bool isCpu;
-  final int playerIndex;
-  final List<Piece> pieces;
-
-  bool get hasWon => pieces.every((p) => p.isFree);
-  int get freeCount => pieces.where((p) => p.isFree).length;
-  int get jailCount => pieces.where((p) => p.inJail).length;
-}
-
+/// Configuración de un jugador para crear una partida.
 class PlayerConfig {
   const PlayerConfig({
     required this.name,
@@ -101,8 +140,67 @@ class PlayerConfig {
   final bool isCpu;
 }
 
-enum MoveKind { exitStart, exitThree, exitSix, exitTower, move, bonus }
+/// Un jugador de la partida.
+class Player {
+  Player({required this.name, required this.color, this.isCpu = false})
+      : pieces = List.generate(4, (i) => Piece(id: i));
 
+  final String name;
+  final PlayerColor color;
+  final bool isCpu;
+  final List<Piece> pieces;
+
+  /// Índice del jugador en la partida (lo asigna el motor).
+  int playerIndex = 0;
+
+  /// Errores acumulados (límite [maxErrors] = descalificación).
+  int errors = 0;
+
+  /// Jugador descalificado por 5 errores.
+  bool disqualified = false;
+
+  bool get hasWon => pieces.every((p) => p.isFree);
+
+  /// Fichas que ya llegaron a la meta.
+  int get freeCount => pieces.where((p) => p.isFree).length;
+}
+
+/// Tipos de jugada.
+enum MoveKind {
+  /// Salir de la cárcel a tu casilla 0 (suma 6, o un 6 de 6+6).
+  exitStart,
+
+  /// Salir de la cárcel directo a tu casilla 3 (6+3).
+  exitThree,
+
+  /// Mover una ficha con uno o dos dados.
+  move,
+
+  /// Jugar el +10 (solo o sumado a un dado).
+  bonus,
+
+  /// Policía: tumbar una rival sola con el valor de un dado (O1).
+  police,
+}
+
+extension MoveKindLabel on MoveKind {
+  String get label {
+    switch (this) {
+      case MoveKind.exitStart:
+        return 'Salir a la casilla 0';
+      case MoveKind.exitThree:
+        return 'Salir directo a la casilla 3';
+      case MoveKind.move:
+        return 'Mover';
+      case MoveKind.bonus:
+        return 'Bonus +10';
+      case MoveKind.police:
+        return 'Policía';
+    }
+  }
+}
+
+/// Una jugada legal.
 class Move {
   const Move({
     required this.pieceIds,
@@ -113,15 +211,25 @@ class Move {
     this.capturedPieceId,
   });
 
-  /// 1 ficha, o 2 en torre / salida en torre.
+  /// Fichas propias que se mueven (vacío en jugadas de policía).
   final List<int> pieceIds;
+
   final MoveKind kind;
+
+  /// Pasos que avanza la ficha (o valor del dado en policía;
+  /// 10 o 10 + dado en bonus).
   final int steps;
+
+  /// Progreso destino de la ficha. En policía, la casilla global
+  /// (1..116) de la rival tumbada.
   final int targetProgress;
+
+  /// Rival tumbada por la jugada (si hay captura).
   final int? capturedPlayerIndex;
   final int? capturedPieceId;
 
-  bool get isCapture => capturedPieceId != null;
+  bool get isCapture =>
+      capturedPlayerIndex != null && capturedPieceId != null;
 
   String get label {
     switch (kind) {
@@ -129,376 +237,945 @@ class Move {
         return 'Salir a la casilla 0';
       case MoveKind.exitThree:
         return 'Salir directo a la casilla 3';
-      case MoveKind.exitSix:
-        return 'Salir a la casilla 6';
-      case MoveKind.exitTower:
-        return 'Salir 2 fichas en torre a la casilla 0';
-      case MoveKind.bonus:
-        return 'Bonus +10';
       case MoveKind.move:
         return 'Mover $steps';
+      case MoveKind.bonus:
+        return steps > captureBonus
+            ? 'Bonus +10 y dado ${steps - captureBonus}'
+            : 'Bonus +10';
+      case MoveKind.police:
+        return 'Policía: tumbar con dado $steps';
     }
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is Move &&
-      kind == other.kind &&
-      steps == other.steps &&
-      targetProgress == other.targetProgress &&
-      pieceIds.length == other.pieceIds.length &&
-      pieceIds.every((id) => other.pieceIds.contains(id));
+  bool operator ==(Object other) {
+    if (other is! Move) return false;
+    if (kind != other.kind ||
+        steps != other.steps ||
+        targetProgress != other.targetProgress ||
+        pieceIds.length != other.pieceIds.length ||
+        capturedPlayerIndex != other.capturedPlayerIndex ||
+        capturedPieceId != other.capturedPieceId) {
+      return false;
+    }
+    for (var i = 0; i < pieceIds.length; i++) {
+      if (pieceIds[i] != other.pieceIds[i]) return false;
+    }
+    return true;
+  }
 
   @override
-  int get hashCode => Object.hash(kind, steps, targetProgress, pieceIds);
+  int get hashCode => Object.hash(
+        kind,
+        steps,
+        targetProgress,
+        capturedPlayerIndex,
+        capturedPieceId,
+        Object.hashAll(pieceIds),
+      );
 }
 
+/// Resultado de caminar una ruta: los progresos visitados, uno por paso.
+typedef WalkResult = List<int>;
+
+/// Motor de la partida, Reglamento v3.3 de juegopoleana.com.
 class PoleanaGame {
-  PoleanaGame({required List<PlayerConfig> configs, Random? random})
-      : assert(configs.length >= 2 && configs.length <= 4),
-        random = random ?? Random(),
-        players = [
-          for (var i = 0; i < configs.length; i++)
-            Player(
-              name: configs[i].name,
-              color: configs[i].color,
-              isCpu: configs[i].isCpu,
-              playerIndex: i,
-            ),
-        ];
+  PoleanaGame({
+    required this.players,
+    this.startPlayerIndex = 0,
+    this.policeEnabled = false,
+    this.rng,
+  })  : currentPlayerIndex = startPlayerIndex,
+        drawPending = true,
+        drawContenders = players.asMap().keys.toSet() {
+    if (players.isEmpty || players.length > 4) {
+      throw ArgumentError('La partida necesita de 1 a 4 jugadores.');
+    }
+    for (var i = 0; i < players.length; i++) {
+      players[i].playerIndex = i;
+    }
+  }
 
-  static const int circuitSize = 56;
-  static const int ladderSize = 7;
-  static const int finishProgress = 58;
-  static const int captureBonus = 10;
+  /// Crea una partida desde una lista de configuraciones de jugador.
+  factory PoleanaGame.fromConfigs(
+    List<PlayerConfig> configs, {
+    bool policeEnabled = false,
+    Random? rng,
+  }) {
+    return PoleanaGame(
+      players: configs
+          .map((c) => Player(name: c.name, color: c.color, isCpu: c.isCpu))
+          .toList(),
+      policeEnabled: policeEnabled,
+      rng: rng,
+    );
+  }
 
-  /// Casillas seguras del circuito (índices 0..55).
-  static const Set<int> safeCircuitCells = {
-    0, 3, 7, 14, 17, 21, 28, 31, 35, 42, 45, 49,
-  };
+  /// Crea una partida desde un estado serializado (online).
+  factory PoleanaGame.fromState({
+    required List<Player> players,
+    required int currentPlayerIndex,
+    required List<int> remainingDice,
+    required int pendingBonus,
+    required int? winnerIndex,
+    int? lastDie1,
+    int? lastDie2,
+    bool lastRollWasDouble = false,
+    bool policeEnabled = false,
+    List<int> errorCounts = const [],
+    List<bool> disqualified = const [],
+    bool drawPending = false,
+    List<Map<int, List<int>>> drawRounds = const [],
+    Set<int> drawContenders = const {},
+    int? drawWinnerIndex,
+  }) {
+    final game = PoleanaGame(
+      players: players,
+      policeEnabled: policeEnabled,
+    );
+    game.currentPlayerIndex = currentPlayerIndex;
+    game.remainingDice = List<int>.from(remainingDice);
+    game.pendingBonus = pendingBonus;
+    game.winnerIndex = winnerIndex;
+    game.lastDie1 = lastDie1;
+    game.lastDie2 = lastDie2;
+    game._rollWasDouble = lastRollWasDouble;
+    for (var i = 0; i < players.length; i++) {
+      if (i < errorCounts.length) players[i].errors = errorCounts[i];
+      if (i < disqualified.length) {
+        players[i].disqualified = disqualified[i];
+      }
+    }
+    game.drawPending = drawPending;
+    game.drawRounds = drawRounds
+        .map((r) => Map<int, List<int>>.from(r))
+        .toList(growable: true);
+    game.drawContenders = Set<int>.from(drawContenders);
+    game.drawWinnerIndex = drawWinnerIndex;
+    return game;
+  }
 
-  final Random random;
   final List<Player> players;
+  final int startPlayerIndex;
 
-  int currentPlayerIndex = 0;
-  int? die1;
-  int? die2;
+  /// Policías (O1): apagados por defecto, se encienden por sala después.
+  final bool policeEnabled;
+  final Random? rng;
+
+  int currentPlayerIndex;
   List<int> remainingDice = [];
   int pendingBonus = 0;
-  bool lastRollWasDouble = false;
   int? winnerIndex;
 
+  /// Dados de la última tirada (para mostrarlos y serializarlos).
+  /// Se limpian al terminar el turno.
+  int? lastDie1;
+  int? lastDie2;
+
+  /// Sorteo inicial con dados (v3.3): true hasta que alguien lo gana.
+  bool drawPending;
+
+  /// Rondas del sorteo: cada ronda es jugador -> [dado1, dado2].
+  List<Map<int, List<int>>> drawRounds = [];
+
+  /// Jugadores que siguen empatados en el sorteo.
+  Set<int> drawContenders;
+
+  /// Ganador del sorteo (null hasta que termina).
+  int? drawWinnerIndex;
+
+  /// Reloj (v3.3): límite de la acción pendiente, o null sin reloj.
+  DateTime? clockDeadline;
+
+  /// True si el reloj activo es el de 20 s para pasar (sin jugada).
+  bool clockIsPass = false;
+
   Player get currentPlayer => players[currentPlayerIndex];
+
   bool get isGameOver => winnerIndex != null;
+
+  bool get isDrawComplete => !drawPending;
+
+  int? get die1 => lastDie1;
+  int? get die2 => lastDie2;
+
   bool get canRoll =>
-      !isGameOver && remainingDice.isEmpty && pendingBonus == 0;
+      !isGameOver &&
+      !drawPending &&
+      remainingDice.isEmpty &&
+      pendingBonus == 0;
+
+  bool get canMove => legalMoves().isNotEmpty;
+
+  /// True si hay un +10 pendiente por jugar.
   bool get needsBonusMove => pendingBonus > 0;
 
-  int circuitIndexFor(Player player, int progress) {
-    assert(progress >= 0 && progress <= 50);
-    return (player.color.startOffset + progress) % circuitSize;
+  /// Casilla global (0-based, 1..116) de una ficha, o -1 en la cárcel.
+  int cellIdFor(Player player, int progress) {
+    if (progress < 0) return -1;
+    if (progress == finishProgress) return player.color.goalCell;
+    if (progress >= 100) {
+      // Desvío por inmunidad (antes que la recta: 100+ también es >= 55).
+      final b = (progress - 100) ~/ 10;
+      final s = (progress - 100) % 10;
+      final baseColorIndex =
+          (player.color.index + 1 + b) % PlayerColor.values.length;
+      final baseColor = PlayerColor.values[baseColorIndex];
+      return baseColor.immunityBase + (s - 1);
+    }
+    if (progress >= 55) {
+      return player.color.straightBase + (progress - 55);
+    }
+    return (player.color.startCell + progress) % circuitSize;
   }
 
-  bool isSafeCircuit(int circuitIndex) =>
-      safeCircuitCells.contains(circuitIndex);
-
-  bool isSafeProgress(Player player, int progress) {
-    if (progress < 0 || progress > 50) return false;
-    return isSafeCircuit(circuitIndexFor(player, progress));
+  /// Color de la base a la que pertenece un desvío por inmunidad.
+  PlayerColor detourBaseColor(Player player, int progress) {
+    final b = (progress - 100) ~/ 10;
+    final baseColorIndex =
+        (player.color.index + 1 + b) % PlayerColor.values.length;
+    return PlayerColor.values[baseColorIndex];
   }
 
-  /// Fichas de [player] con ese progreso (1 o 2 si hay torre).
-  List<Piece> piecesAt(Player player, int progress) =>
-      player.pieces.where((p) => p.progress == progress).toList();
+  /// Paso (1..7) dentro del desvío por inmunidad.
+  int detourStep(int progress) => (progress - 100) % 10;
 
-  /// Grupo (ficha sola o torre) al que pertenece [piece].
-  List<Piece> groupOf(Piece piece) {
-    if (piece.inJail || piece.isFree) return [piece];
-    return piecesAt(players[piece.playerIndex], piece.progress);
+  /// Casilla 0 del jugador en el perímetro (celda 0..59).
+  int ownZeroCell(Player player) => player.color.startCell;
+
+  /// Progreso del perímetro en el que está tu casilla 14.
+  static int detourEntryProgress(int detourIndex) => 14 + 15 * detourIndex;
+
+  /// Progreso del perímetro en el que reingresa un desvío (tu casilla 4).
+  static int detourRejoinProgress(int detourIndex) => 19 + 15 * detourIndex;
+
+  /// Progreso de tu casilla 9 (entrada a tu recta final).
+  static const int ownNineProgress = 54;
+
+  // ------------------------------------------------------------------
+  // Sorteo inicial (v3.3): tira el mayor total y empieza; los empates
+  // repiten la tirada solo entre los empatados.
+  // ------------------------------------------------------------------
+
+  /// Tira los dados del sorteo para el siguiente contendiente.
+  /// Devuelve [d1, d2]. Si la ronda se completa, resuelve el ganador.
+  List<int> rollDraw({int? d1, int? d2}) {
+    if (!drawPending) {
+      throw StateError('El sorteo ya terminó.');
+    }
+    final random = rng ?? Random();
+    final rolled = [
+      d1 ?? random.nextInt(6) + 1,
+      d2 ?? random.nextInt(6) + 1,
+    ];
+    if (drawRounds.isEmpty) drawRounds.add({});
+    var round = drawRounds.last;
+    // El siguiente contendiente que aún no tiró en esta ronda.
+    final next = drawContenders.firstWhere((i) => !round.containsKey(i));
+    round[next] = rolled;
+    if (round.length == drawContenders.length) {
+      _resolveDrawRound();
+    }
+    return rolled;
   }
 
-  bool isTower(Piece piece) => groupOf(piece).length == 2;
+  void _resolveDrawRound() {
+    final round = drawRounds.last;
+    var best = -1;
+    final tied = <int>[];
+    for (final entry in round.entries) {
+      final total = entry.value[0] + entry.value[1];
+      if (total > best) {
+        best = total;
+        tied
+          ..clear()
+          ..add(entry.key);
+      } else if (total == best) {
+        tied.add(entry.key);
+      }
+    }
+    if (tied.length == 1) {
+      drawPending = false;
+      drawWinnerIndex = tied.first;
+      drawContenders = {tied.first};
+      currentPlayerIndex = tied.first;
+    } else {
+      drawContenders = tied.toSet();
+      drawRounds.add({});
+    }
+  }
 
-  List<Piece> _rivalsAtCircuit(int circuitIndex) {
-    final out = <Piece>[];
-    for (final p in players) {
-      if (p.playerIndex == currentPlayerIndex) continue;
-      for (final piece in p.pieces) {
-        if (piece.onCircuit &&
-            circuitIndexFor(p, piece.progress) == circuitIndex) {
-          out.add(piece);
+  /// Completa el sorteo tirando hasta que haya un ganador.
+  void performFullDraw() {
+    while (drawPending) {
+      rollDraw();
+    }
+  }
+
+  /// Atajo para tests: completa el sorteo con [winnerIndex] ganador.
+  void completeDrawForTest([int winnerIndex = 0]) {
+    drawRounds = [
+      {
+        for (var i = 0; i < players.length; i++)
+          i: [1, 1],
+      },
+    ];
+    drawRounds[0][winnerIndex] = [6, 6];
+    drawPending = false;
+    drawWinnerIndex = winnerIndex;
+    drawContenders = {winnerIndex};
+    currentPlayerIndex = winnerIndex;
+  }
+
+  // ------------------------------------------------------------------
+  // Dados y turnos.
+  // ------------------------------------------------------------------
+
+  bool _rollWasDouble = false;
+  bool _fullRollPlayed = false;
+
+  List<int> rollDice({int? d1, int? d2}) {
+    if (!canRoll) {
+      throw StateError(
+          'No se puede tirar ahora (sorteo pendiente, dados en mano o bonus pendiente).');
+    }
+    final random = rng ?? Random();
+    remainingDice = [
+      d1 ?? random.nextInt(6) + 1,
+      d2 ?? random.nextInt(6) + 1,
+    ];
+    lastDie1 = remainingDice[0];
+    lastDie2 = remainingDice[1];
+    _rollWasDouble = remainingDice[0] == remainingDice[1];
+    _fullRollPlayed = false;
+    startActionClock();
+    return List<int>.from(remainingDice);
+  }
+
+  /// Fuerza los dados (tests / sincronización online).
+  void setDiceForTest(int d1, int d2) {
+    remainingDice = [d1, d2];
+    lastDie1 = d1;
+    lastDie2 = d2;
+    _rollWasDouble = d1 == d2;
+    _fullRollPlayed = false;
+  }
+
+  void setRemainingDiceForTest(List<int> dice) {
+    remainingDice = List<int>.from(dice);
+    lastDie1 = dice.length > 1 ? dice[0] : null;
+    lastDie2 = dice.length > 1 ? dice[1] : null;
+    _rollWasDouble =
+        remainingDice.length == 2 && remainingDice[0] == remainingDice[1];
+    _fullRollPlayed = false;
+  }
+
+  void setPieceProgressForTest(int playerIndex, int pieceId, int progress) {
+    players[playerIndex].pieces[pieceId].progress = progress;
+  }
+
+  /// True si la tirada en curso fue par (para el tiro extra).
+  bool get lastRollWasDouble => _rollWasDouble;
+
+  // ------------------------------------------------------------------
+  // Ocupación y topes.
+  // ------------------------------------------------------------------
+
+  /// Todas las fichas en la casilla global [cell] (0-based, 1..116).
+  List<({int playerIndex, Piece piece})> piecesAtCell(int cell) {
+    final out = <({int playerIndex, Piece piece})>[];
+    for (var pi = 0; pi < players.length; pi++) {
+      for (final piece in players[pi].pieces) {
+        if (cellIdFor(players[pi], piece.progress) == cell) {
+          out.add((playerIndex: pi, piece: piece));
         }
       }
     }
     return out;
   }
 
-  /// ¿Hay una torre rival en esa casilla del circuito?
-  bool _rivalTowerAtCircuit(int circuitIndex) {
-    final rivals = _rivalsAtCircuit(circuitIndex);
-    final byPlayer = <int, int>{};
-    for (final r in rivals) {
-      byPlayer[r.playerIndex] = (byPlayer[r.playerIndex] ?? 0) + 1;
+  /// True si hay un tope en la casilla global [cell] (2+ fichas del
+  /// mismo color en el perímetro; en tu propia 0 se admiten 2 o más).
+  bool isTopeAtCell(int cell) {
+    if (cell < 0 || cell >= circuitSize) return false;
+    final counts = <int, int>{};
+    for (final entry in piecesAtCell(cell)) {
+      counts[entry.playerIndex] = (counts[entry.playerIndex] ?? 0) + 1;
     }
-    return byPlayer.values.any((n) => n >= 2);
+    return counts.values.any((c) => c >= 2);
   }
 
-  /// ¿El camino de [from] avanzando [steps] cruza una torre rival?
-  bool _pathBlockedByTower(Player player, int from, int steps) {
-    for (var i = 1; i < steps; i++) {
-      final intermediate = from + i;
-      if (intermediate >= 0 && intermediate <= 50) {
-        if (_rivalTowerAtCircuit(circuitIndexFor(player, intermediate))) {
-          return true;
+  /// True si el progreso [progress] del jugador es su propia casilla 0.
+  bool isOwnZeroProgress(Player player, int progress) => progress == 0;
+
+  // ------------------------------------------------------------------
+  // Caminar la ruta (perímetro -> recta -> meta, con un desvío opcional).
+  // ------------------------------------------------------------------
+
+  /// Camina [steps] pasos desde [from] por la ruta del jugador.
+  /// [branchAt] es el progreso 14/29/44 en el que se toma el desvío por
+  /// inmunidad (o el progreso inicial si la ficha ya está en un 14).
+  /// Devuelve los progresos visitados, uno por paso, o null si el camino
+  /// se pasa de la meta.
+  WalkResult? walkPath(
+    Player player,
+    int from,
+    int steps, {
+    int? branchAt,
+  }) {
+    var pos = from;
+    final visited = <int>[];
+    for (var step = 0; step < steps; step++) {
+      if (pos == finishProgress) return null;
+      int next;
+      if (pos >= 100) {
+        // Dentro del desvío: avanzar, o reingresar en tu casilla 4.
+        final b = (pos - 100) ~/ 10;
+        final s = (pos - 100) % 10;
+        next = s < 7 ? 100 + b * 10 + (s + 1) : detourRejoinProgress(b);
+      } else if (pos >= 55) {
+        // Recta final: avanzar hacia la meta.
+        next = pos + 1;
+      } else {
+        // Perímetro.
+        if (branchAt != null && pos == branchAt) {
+          // Tomar el desvío por inmunidad.
+          final b = (branchAt - 14) ~/ 15;
+          next = 100 + b * 10 + 1;
+        } else if (pos == ownNineProgress) {
+          // Entrada obligatoria a tu recta final.
+          next = 55;
+        } else {
+          next = pos + 1;
         }
       }
+      if (next > finishProgress && next < 100) return null;
+      pos = next;
+      visited.add(pos);
     }
-    return false;
+    return visited;
   }
 
-  /// Devuelve la ficha rival que sería comida al caer en
-  /// [targetProgress], o null si no hay captura.
-  Piece? _captureAt(Player player, int targetProgress) {
-    if (targetProgress < 0 || targetProgress > 50) return null;
-    if (isSafeProgress(player, targetProgress)) return null;
-    final circuit = circuitIndexFor(player, targetProgress);
-    final rivals = _rivalsAtCircuit(circuit);
-    if (rivals.isEmpty) return null;
-    // Una torre rival nunca se puede comer; si hay torre, el
-    // movimiento ya es ilegal y no llega aquí.
-    if (rivals.length >= 2) return null;
-    return rivals.first;
+  /// Distancia recorrida de una ficha (para el reloj: la más adelantada).
+  int routeDistance(Player player, Piece piece) {
+    if (piece.progress >= 100) {
+      final b = (piece.progress - 100) ~/ 10;
+      final s = (piece.progress - 100) % 10;
+      return detourEntryProgress(b) + s;
+    }
+    return piece.progress;
   }
 
-  bool _destinationOk(Player player, int targetProgress) {
-    if (targetProgress > finishProgress) return false;
-    if (targetProgress == finishProgress) return true; // Libres: caben las 4.
-    if (targetProgress >= 51) {
-      // Escalera propia: no puede haber ya 2 fichas propias.
-      return piecesAt(player, targetProgress).length < 2;
+  /// Revisa si un camino es transitable: sin tope en el perímetro ni
+  /// ficha en la zona segura en las casillas intermedias.
+  bool _pathIsClear(Player player, WalkResult visited) {
+    for (var i = 0; i < visited.length - 1; i++) {
+      final cell = cellIdFor(player, visited[i]);
+      if (cell < 0) return false;
+      if (cell < circuitSize) {
+        if (isTopeAtCell(cell)) return false;
+      } else {
+        // Zona segura: nadie te rebasa.
+        if (piecesAtCell(cell).isNotEmpty) return false;
+      }
     }
-    if (targetProgress < 0) return false;
-    final circuit = circuitIndexFor(player, targetProgress);
-    if (_rivalTowerAtCircuit(circuit)) return false;
-    if (piecesAt(player, targetProgress).length >= 2) return false;
     return true;
   }
 
-  /// Jugadas legales para el jugador en turno.
-  List<Move> legalMoves() {
-    if (isGameOver) return [];
-    final player = currentPlayer;
-
-    // Bonus +10 pendiente: solo jugadas de bonus con una ficha.
-    if (pendingBonus > 0) {
-      final bonus = _normalMoves(player, [pendingBonus], MoveKind.bonus);
-      if (bonus.isNotEmpty) return bonus;
-      // Sin jugada de bonus posible: se pierde el bonus.
-      pendingBonus = 0;
+  /// Evalúa la casilla destino de un camino.
+  /// Devuelve (capturedPlayerIndex, capturedPieceId) si tumba a una rival,
+  /// null si el destino es libre, o lanza [StateError] si es ilegal.
+  (int, int)? _destinationCapture(
+    Player player,
+    int playerIndex,
+    WalkResult visited,
+  ) {
+    final dest = visited.last;
+    final cell = cellIdFor(player, dest);
+    if (dest == finishProgress) return null;
+    if (dest >= 55 || dest >= 100) {
+      // Recta o desvío: una sola ficha por casilla.
+      if (piecesAtCell(cell).isNotEmpty) {
+        throw StateError('Casilla de zona segura ocupada.');
+      }
+      return null;
     }
-
-    if (remainingDice.isEmpty) return [];
-
-    final moves = <Move>[];
-
-    // --- Salidas de la cárcel (consumen los dos dados) ---
-    if (remainingDice.length == 2) {
-      final d1 = remainingDice[0];
-      final d2 = remainingDice[1];
-      final jail = player.pieces.where((p) => p.inJail).toList();
-      if (jail.isNotEmpty) {
-        if (d1 + d2 == 6 && _destinationOk(player, 0)) {
-          moves.add(Move(
-            pieceIds: [jail.first.id],
-            kind: MoveKind.exitStart,
-            steps: 0,
-            targetProgress: 0,
-          ));
-        }
-        if ((d1 == 6 && d2 == 3 || d1 == 3 && d2 == 6) &&
-            _destinationOk(player, 3)) {
-          moves.add(Move(
-            pieceIds: [jail.first.id],
-            kind: MoveKind.exitThree,
-            steps: 0,
-            targetProgress: 3,
-          ));
-        }
-        if (d1 == 6 && d2 == 6) {
-          if (_destinationOk(player, 6)) {
-            moves.add(Move(
-              pieceIds: [jail.first.id],
-              kind: MoveKind.exitSix,
-              steps: 0,
-              targetProgress: 6,
-            ));
-          }
-          if (jail.length >= 2 && _destinationOk(player, 0)) {
-            moves.add(Move(
-              pieceIds: [jail[0].id, jail[1].id],
-              kind: MoveKind.exitTower,
-              steps: 0,
-              targetProgress: 0,
-            ));
-          }
-        }
+    // Perímetro.
+    // Nadie puede TERMINAR en la casilla 0 de una rival, ni siquiera
+    // vacía (pasar por ahí sí se puede).
+    for (final p in players) {
+      if (p != player && cell == ownZeroCell(p)) {
+        throw StateError('No se puede terminar en la casilla 0 de una rival.');
       }
     }
+    final occupants = piecesAtCell(cell);
+    if (occupants.isEmpty) return null;
+    final ownHere =
+        occupants.where((e) => e.playerIndex == playerIndex).toList();
+    final rivals =
+        occupants.where((e) => e.playerIndex != playerIndex).toList();
+    if (rivals.isNotEmpty) {
+      // Una rival sola en tu propia casilla 0 no se puede tumbar: esa
+      // casilla no admite rivales (y no debería haber ninguna ahí).
+      final rival = rivals.first;
+      final rivalPlayer = players[rival.playerIndex];
+      if (cell == ownZeroCell(rivalPlayer)) {
+        throw StateError('No se puede caer en la casilla 0 de una rival.');
+      }
+      if (rivals.length > 1 || ownHere.isNotEmpty) {
+        throw StateError('Tope rival: no se puede caer ahí.');
+      }
+      return (rival.playerIndex, rival.piece.id);
+    }
+    // Solo fichas propias.
+    if (ownHere.length >= 2 && cell != ownZeroCell(player)) {
+      throw StateError('Tope propio: no se puede caer ahí.');
+    }
+    return null;
+  }
 
-    // --- Movimientos normales ---
-    moves.addAll(_normalMoves(player, remainingDice, MoveKind.move));
+  /// Genera las jugadas de movimiento para una ficha con [steps] pasos.
+  List<Move> _movesForSteps(
+    Player player,
+    int playerIndex,
+    Piece piece,
+    int steps,
+  ) {
+    final moves = <Move>[];
+    if (piece.inJail || piece.isFree) return moves;
+    // Opciones de desvío: cada 14 del camino (o el 14 inicial).
+    final detourOptions = <int?>{null};
+    final plain = walkPath(player, piece.progress, steps);
+    if (plain == null) return moves;
+    for (var i = 0; i < plain.length - 1; i++) {
+      final p = plain[i];
+      if (p == 14 || p == 29 || p == 44) detourOptions.add(p);
+    }
+    if (piece.progress == 14 || piece.progress == 29 || piece.progress == 44) {
+      detourOptions.add(piece.progress);
+    }
+    for (final branch in detourOptions) {
+      final visited = walkPath(
+        player,
+        piece.progress,
+        steps,
+        branchAt: branch,
+      );
+      if (visited == null) continue;
+      if (!_pathIsClear(player, visited)) continue;
+      (int, int)? capture;
+      try {
+        capture = _destinationCapture(player, playerIndex, visited);
+      } on StateError {
+        continue;
+      }
+      moves.add(Move(
+        pieceIds: [piece.id],
+        kind: MoveKind.move,
+        steps: steps,
+        targetProgress: visited.last,
+        capturedPlayerIndex: capture?.$1,
+        capturedPieceId: capture?.$2,
+      ));
+    }
     return moves;
   }
 
-  List<Move> _normalMoves(
-      Player player, List<int> dice, MoveKind kind) {
+  // ------------------------------------------------------------------
+  // Jugadas legales.
+  // ------------------------------------------------------------------
+
+  /// Jugadas de salida de la cárcel (suma 6, 6+3, 6+6).
+  List<Move> _exitMoves(Player player, int playerIndex) {
     final moves = <Move>[];
-    final seenGroups = <int>{};
+    if (remainingDice.length != 2) return moves;
+    final jailPieces =
+        player.pieces.where((p) => p.inJail).toList(growable: false);
+    if (jailPieces.isEmpty) return moves;
+    final d1 = remainingDice[0];
+    final d2 = remainingDice[1];
+    final sum = d1 + d2;
+
+    Move? exitTo(int targetProgress, MoveKind kind, int steps) {
+      final visited = [targetProgress];
+      if (!_pathIsClear(player, visited)) return null;
+      (int, int)? capture;
+      try {
+        capture = _destinationCapture(player, playerIndex, visited);
+      } on StateError {
+        return null;
+      }
+      return Move(
+        pieceIds: [jailPieces.first.id],
+        kind: kind,
+        steps: steps,
+        targetProgress: targetProgress,
+        capturedPlayerIndex: capture?.$1,
+        capturedPieceId: capture?.$2,
+      );
+    }
+
+    if (d1 == 6 && d2 == 6) {
+      // 6+6: hasta 2 fichas a tu 0 (una por 6).
+      for (final piece in jailPieces) {
+        final visited = [0];
+        if (!_pathIsClear(player, visited)) break;
+        (int, int)? capture;
+        try {
+          capture = _destinationCapture(player, playerIndex, visited);
+        } on StateError {
+          break;
+        }
+        moves.add(Move(
+          pieceIds: [piece.id],
+          kind: MoveKind.exitStart,
+          steps: 6,
+          targetProgress: 0,
+          capturedPlayerIndex: capture?.$1,
+          capturedPieceId: capture?.$2,
+        ));
+      }
+      return moves;
+    }
+    if ((d1 == 6 && d2 == 3) || (d1 == 3 && d2 == 6)) {
+      // 6+3: una ficha directo a tu casilla 3.
+      final move = exitTo(3, MoveKind.exitThree, sum);
+      if (move != null) moves.add(move);
+      return moves;
+    }
+    if (sum == 6) {
+      // Suma 6: una ficha a tu casilla 0.
+      final move = exitTo(0, MoveKind.exitStart, sum);
+      if (move != null) moves.add(move);
+      return moves;
+    }
+    return moves;
+  }
+
+  /// Jugadas del +10 (solo o sumado a un dado).
+  List<Move> _bonusMoves(Player player, int playerIndex) {
+    final moves = <Move>[];
+    if (pendingBonus <= 0) return moves;
+    final stepOptions = <int>{captureBonus};
+    for (final die in remainingDice) {
+      stepOptions.add(captureBonus + die);
+    }
     for (final piece in player.pieces) {
       if (piece.inJail || piece.isFree) continue;
-      // Una torre se mueve junta: un solo grupo de jugadas.
-      final group = groupOf(piece);
-      final key = group.map((p) => p.id).join(',');
-      if (seenGroups.contains(key.hashCode)) continue;
-      seenGroups.add(key.hashCode);
+      for (final steps in stepOptions) {
+        moves.addAll(_movesForSteps(player, playerIndex, piece, steps)
+            .map((m) => Move(
+                  pieceIds: m.pieceIds,
+                  kind: MoveKind.bonus,
+                  steps: m.steps,
+                  targetProgress: m.targetProgress,
+                  capturedPlayerIndex: m.capturedPlayerIndex,
+                  capturedPieceId: m.capturedPieceId,
+                )));
+      }
+    }
+    return moves;
+  }
 
-      final stepsSet = <int>{};
-      for (final d in dice) {
-        stepsSet.add(d);
-      }
-      if (kind == MoveKind.move && dice.length == 2) {
-        stepsSet.add(dice[0] + dice[1]);
-      }
-      for (final steps in stepsSet.toList()..sort()) {
-        final target = piece.progress + steps;
-        if (target > finishProgress) continue;
-        if (_pathBlockedByTower(player, piece.progress, steps)) continue;
-        if (!_destinationOk(player, target)) continue;
-        final captured = _captureAt(player, target);
+  /// Jugadas de policía (O1): gastar un dado para tumbar una rival sola
+  /// a esa distancia de tu casilla 3, hacia adelante o atrás.
+  List<Move> _policeMoves(Player player, int playerIndex) {
+    final moves = <Move>[];
+    if (!policeEnabled) return moves;
+    final policeCell = player.color.policeCell;
+    final dieValues = remainingDice.toSet();
+    for (final die in dieValues) {
+      for (final direction in [1, -1]) {
+        final targetCell = (policeCell + direction * die) % circuitSize;
+        final occupants = piecesAtCell(targetCell);
+        if (occupants.isEmpty) continue;
+        // Solo se tumba a una rival sola.
+        if (occupants.length != 1) continue;
+        final target = occupants.first;
+        if (target.playerIndex == playerIndex) continue;
+        final rivalPlayer = players[target.playerIndex];
+        // No se tumba en su propia casilla 0 ni en topes.
+        if (targetCell == ownZeroCell(rivalPlayer)) continue;
+        if (isTopeAtCell(targetCell)) continue;
         moves.add(Move(
-          pieceIds: group.map((p) => p.id).toList(),
-          kind: kind,
-          steps: steps,
-          targetProgress: target,
-          capturedPlayerIndex: captured?.playerIndex,
-          capturedPieceId: captured?.id,
+          pieceIds: const [],
+          kind: MoveKind.police,
+          steps: die,
+          targetProgress: targetCell + 1,
+          capturedPlayerIndex: target.playerIndex,
+          capturedPieceId: target.piece.id,
         ));
       }
     }
     return moves;
   }
 
-  void rollDice({int? d1, int? d2}) {
-    if (!canRoll) {
-      throw StateError('No se puede tirar ahora');
+  /// Todas las jugadas legales del jugador en turno.
+  List<Move> legalMoves() {
+    if (isGameOver || drawPending) return const [];
+    final player = currentPlayer;
+    final playerIndex = currentPlayerIndex;
+
+    // 1) El +10 pendiente se juega antes que los dados.
+    if (pendingBonus > 0) {
+      final bonusMoves = _bonusMoves(player, playerIndex);
+      if (bonusMoves.isEmpty) {
+        pendingBonus = 0;
+      } else {
+        // Captura obligatoria también con el +10.
+        final captures =
+            bonusMoves.where((m) => m.isCapture).toList(growable: false);
+        return captures.isNotEmpty ? captures : bonusMoves;
+      }
     }
-    die1 = d1 ?? random.nextInt(6) + 1;
-    die2 = d2 ?? random.nextInt(6) + 1;
-    remainingDice = [die1!, die2!];
-    lastRollWasDouble = die1 == die2;
+
+    if (remainingDice.isEmpty) return const [];
+
+    // 2) Salida obligatoria: si hay salida legal, solo salidas.
+    final exits = _exitMoves(player, playerIndex);
+    if (exits.isNotEmpty) return exits;
+
+    // 3) Movimientos con los dados (cada dado, o la suma en una ficha).
+    final moves = <Move>[];
+    final stepOptions = <int>{};
+    for (final die in remainingDice) {
+      stepOptions.add(die);
+    }
+    if (remainingDice.length == 2) {
+      stepOptions.add(remainingDice[0] + remainingDice[1]);
+    }
+    for (final piece in player.pieces) {
+      for (final steps in stepOptions) {
+        moves.addAll(_movesForSteps(player, playerIndex, piece, steps));
+      }
+    }
+
+    // 4) Policías (O1), si están habilitadas.
+    moves.addAll(_policeMoves(player, playerIndex));
+
+    if (moves.isEmpty) return const [];
+
+    // 5) Captura obligatoria: si hay captura legal, solo capturas.
+    final captures =
+        moves.where((m) => m.isCapture).toList(growable: false);
+    return captures.isNotEmpty ? captures : moves;
   }
 
-  /// Aplica una jugada legal. Avanza el turno automáticamente
-  /// cuando se agotan los dados y no queda bonus pendiente.
+  // ------------------------------------------------------------------
+  // Aplicar jugadas, errores y turnos.
+  // ------------------------------------------------------------------
+
+  /// Aplica una jugada legal. Lanza [StateError] si no es legal.
   void applyMove(Move move) {
     final legal = legalMoves();
-    final match = legal.where((m) => m == move).toList();
-    if (match.isEmpty) {
-      throw StateError('Jugada no legal: ${move.label}');
+    if (!legal.any((m) => m == move)) {
+      throw StateError('La jugada no es legal en este momento.');
     }
-    final chosen = match.first;
     final player = currentPlayer;
+    final playerIndex = currentPlayerIndex;
+    final wasDouble = _rollWasDouble;
 
-    // Mover la ficha (o la torre completa).
-    for (final id in chosen.pieceIds) {
-      player.pieces[id].progress = chosen.targetProgress;
-    }
-
-    // Captura: la ficha rival vuelve a la cárcel y hay +10.
-    if (chosen.isCapture) {
-      final rival = players[chosen.capturedPlayerIndex!]
-          .pieces[chosen.capturedPieceId!];
-      rival.progress = -1;
-      pendingBonus = captureBonus;
-    }
-
-    // Consumir dados (el bonus no consume dados).
-    if (chosen.kind == MoveKind.bonus) {
-      pendingBonus = 0;
-      // Si el bonus también comió, se genera otro bonus arriba;
-      // ese caso ya puso pendingBonus = 10 antes de limpiarlo,
-      // así que hay que reponerlo.
-      if (chosen.isCapture) pendingBonus = captureBonus;
-    } else if (chosen.kind == MoveKind.exitStart ||
-        chosen.kind == MoveKind.exitThree ||
-        chosen.kind == MoveKind.exitSix ||
-        chosen.kind == MoveKind.exitTower) {
-      remainingDice = [];
+    if (move.kind == MoveKind.police) {
+      // Policía: tumba a la rival, sin +10 y sin mover ficha propia.
+      final rival = players[move.capturedPlayerIndex!];
+      rival.pieces[move.capturedPieceId!].progress = -1;
+      remainingDice.remove(move.steps);
+      _fullRollPlayed = remainingDice.isEmpty;
     } else {
-      // Jugada normal: un dado, o la suma de los dos.
-      if (remainingDice.length == 2 &&
-          chosen.steps == remainingDice[0] + remainingDice[1]) {
-        remainingDice = [];
-      } else {
-        remainingDice.remove(chosen.steps);
+      final piece = player.pieces[move.pieceIds.first];
+      final wasBonus = move.kind == MoveKind.bonus;
+      piece.progress = move.targetProgress;
+      if (move.isCapture) {
+        final rival = players[move.capturedPlayerIndex!];
+        rival.pieces[move.capturedPieceId!].progress = -1;
+        pendingBonus = captureBonus;
+      } else if (wasBonus) {
+        pendingBonus = 0;
       }
+      // Consumir los dados.
+      switch (move.kind) {
+        case MoveKind.exitThree:
+          remainingDice = [];
+          _fullRollPlayed = true;
+        case MoveKind.exitStart:
+          if (remainingDice.length == 2 &&
+              remainingDice[0] == 6 &&
+              remainingDice[1] == 6) {
+            remainingDice.remove(6);
+            _fullRollPlayed = false;
+          } else {
+            remainingDice = [];
+            _fullRollPlayed = true;
+          }
+        case MoveKind.bonus:
+          if (move.steps > captureBonus) {
+            remainingDice.remove(move.steps - captureBonus);
+          }
+          _fullRollPlayed = remainingDice.isEmpty;
+        case MoveKind.move:
+          if (remainingDice.length == 2 &&
+              move.steps == remainingDice[0] + remainingDice[1]) {
+            remainingDice = [];
+            _fullRollPlayed = true;
+          } else {
+            remainingDice.remove(move.steps);
+            _fullRollPlayed = remainingDice.isEmpty;
+          }
+        case MoveKind.police:
+          break;
+      }
+    }
+
+    // Reiniciar el reloj: hay una acción pendiente nueva.
+    if (pendingBonus > 0 || remainingDice.isNotEmpty) {
+      startActionClock();
     }
 
     // Victoria.
     if (player.hasWon) {
-      winnerIndex = player.playerIndex;
+      winnerIndex = playerIndex;
       remainingDice = [];
       pendingBonus = 0;
+      lastDie1 = null;
+      lastDie2 = null;
+      clockDeadline = null;
       return;
     }
 
-    // Si queda bonus pero no hay jugada de bonus, se pierde.
+    // Si el +10 no se puede jugar, se pierde.
     if (pendingBonus > 0 && legalMoves().isEmpty) {
       pendingBonus = 0;
     }
-    // Si no quedan jugadas con los dados restantes, pasa el turno.
+
+    // Si no quedan dados ni bonus, termina el turno.
     if (remainingDice.isEmpty && pendingBonus == 0) {
-      _endTurn();
-    } else if (pendingBonus == 0 && legalMoves().isEmpty) {
-      remainingDice = [];
-      _endTurn();
-    }
-  }
-
-  /// Pasa el turno (cuando no hay jugada legal tras tirar).
-  /// Con dobles, el mismo jugador vuelve a tirar.
-  void passTurn() {
-    if (isGameOver) return;
-    remainingDice = [];
-    pendingBonus = 0;
-    _endTurn();
-  }
-
-  void _endTurn() {
-    die1 = null;
-    die2 = null;
-    remainingDice = [];
-    if (lastRollWasDouble) {
-      // Turno extra: el mismo jugador vuelve a tirar.
-      lastRollWasDouble = false;
+      _endTurn(wasDouble: wasDouble);
       return;
     }
-    currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+
+    // Si quedan dados pero no hay jugada, se descartan y pasa el turno.
+    if (pendingBonus == 0 && legalMoves().isEmpty) {
+      remainingDice = [];
+      _fullRollPlayed = false;
+      _endTurn(wasDouble: wasDouble);
+    }
   }
 
-  // --- Utilidades para tests ---
-  void setPieceProgressForTest(int playerIndex, int pieceId, int progress) {
-    players[playerIndex].pieces[pieceId].progress = progress;
+  /// Registra un error del jugador [playerIndex]. Devuelve true si el
+  /// error descalifica al jugador (5.º error).
+  bool registerError(int playerIndex, {int? pieceId}) {
+    final player = players[playerIndex];
+    player.errors += 1;
+    if (pieceId != null) {
+      player.pieces[pieceId].progress = -1;
+    }
+    if (player.errors >= maxErrors) {
+      player.disqualified = true;
+      // Si solo queda un jugador sin descalificar, gana.
+      final remaining = [
+        for (var i = 0; i < players.length; i++)
+          if (!players[i].disqualified) i,
+      ];
+      if (remaining.length == 1) {
+        winnerIndex = remaining.first;
+      }
+      return true;
+    }
+    return false;
   }
 
-  void setDiceForTest(int d1, int d2) {
-    die1 = d1;
-    die2 = d2;
-    remainingDice = [d1, d2];
-    lastRollWasDouble = d1 == d2;
+  /// Pasar el turno. Si hay jugada legal, pasar es un error (la ficha
+  /// culpable no se devuelve porque no hay ficha involucrada).
+  void passTurn() {
+    if (isGameOver) return;
+    if (legalMoves().isNotEmpty) {
+      registerError(currentPlayerIndex);
+    }
+    remainingDice = [];
+    pendingBonus = 0;
+    _fullRollPlayed = false;
+    _endTurn(wasDouble: false);
   }
 
-  void setCurrentPlayerForTest(int index) {
-    currentPlayerIndex = index;
+  void _endTurn({required bool wasDouble}) {
+    if (isGameOver) return;
+    clockDeadline = null;
+    lastDie1 = null;
+    lastDie2 = null;
+    if (wasDouble && _fullRollPlayed) {
+      // Dobles con tirada completa: vuelve a tirar el mismo jugador.
+      _fullRollPlayed = false;
+      return;
+    }
+    _rollWasDouble = false;
+    // Avanzar al siguiente jugador sin descalificar.
+    var next = currentPlayerIndex;
+    for (var i = 0; i < players.length; i++) {
+      next = (next + 1) % players.length;
+      if (!players[next].disqualified) break;
+    }
+    currentPlayerIndex = next;
+  }
+
+  // ------------------------------------------------------------------
+  // Reloj (v3.3).
+  // ------------------------------------------------------------------
+
+  /// Inicia el reloj de 40 s para la acción pendiente.
+  void startActionClock() {
+    clockIsPass = false;
+    clockDeadline =
+        DateTime.now().add(const Duration(seconds: actionClockSeconds));
+  }
+
+  /// Inicia el reloj de 20 s para pasar cuando no hay jugada legal.
+  void startPassClock() {
+    clockIsPass = true;
+    clockDeadline =
+        DateTime.now().add(const Duration(seconds: passClockSeconds));
+  }
+
+  /// Reinicia el plazo de 40 s (elegir ficha con opción legal o acción
+  /// válida). No reinicia el reloj de 20 s para pasar.
+  void resetActionClock() {
+    if (clockIsPass) return;
+    startActionClock();
+  }
+
+  /// Segundos restantes del reloj, o null si no hay reloj activo.
+  int? get clockSecondsLeft {
+    final deadline = clockDeadline;
+    if (deadline == null) return null;
+    final left = deadline.difference(DateTime.now()).inSeconds;
+    return left < 0 ? 0 : left;
+  }
+
+  bool get clockExpired =>
+      clockDeadline != null &&
+      DateTime.now().isAfter(clockDeadline!);
+
+  /// Vencen los 40 s: pierdes el turno, consumes un error y tu ficha
+  /// activa más adelantada vuelve a la cárcel (empate: la última de
+  /// esas en el orden del jugador; en meta y en cárcel no participan).
+  /// Si no hay ficha activa, solo se registra el error.
+  void expireClock() {
+    if (isGameOver) return;
+    final player = currentPlayer;
+    Piece? furthest;
+    var furthestDistance = -1;
+    for (final piece in player.pieces) {
+      if (piece.inJail || piece.isFree) continue;
+      final distance = routeDistance(player, piece);
+      if (distance >= furthestDistance) {
+        furthestDistance = distance;
+        furthest = piece;
+      }
+    }
+    remainingDice = [];
+    pendingBonus = 0;
+    _fullRollPlayed = false;
+    registerError(currentPlayerIndex, pieceId: furthest?.id);
+    _endTurn(wasDouble: false);
   }
 }
