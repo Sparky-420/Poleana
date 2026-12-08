@@ -165,6 +165,29 @@ Map<String, dynamic> encodeRoll(int id, int d1, int d2) =>
 /// para conocer el progreso de salida.
 Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   final player = game.currentPlayer;
+  if (move.kind == MoveKind.police) {
+    final rival = game.players[move.capturedPlayerIndex!];
+    final victim = rival.pieces[move.capturedPieceId!];
+    final victimPosition = boardPositionFor(rival, victim.progress);
+    return {
+      'type': 'move',
+      'kind': 'police',
+      'id': id,
+      'player': player.playerIndex,
+      'color': player.color.name,
+      'pieceIds': <int>[],
+      'from': -1,
+      'to': -1,
+      'path': <Map<String, dynamic>>[],
+      'reachesGoal': false,
+      'captured': {
+        'p': rival.playerIndex,
+        'id': victim.id,
+        'color': rival.color.name,
+        'routeColor': victimPosition.routeColor,
+      },
+    };
+  }
   if (move.pieceIds.isEmpty) {
     return {
       'type': 'move',
@@ -238,9 +261,11 @@ String moveChipLabel(PoleanaGame game, Move m) {
     label += ' · torre';
   }
   if (m.isCapture) label += ' · come';
-  if (m.kind == MoveKind.move && (m.routePath?.any((p) => p >= 100) ?? false)) {
+  if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
+      (m.routePath?.any((p) => p >= 100) ?? false)) {
     label += ' · desvío seguro';
-  } else if (m.kind == MoveKind.move && m.routePath != null) {
+  } else if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
+      m.routePath != null) {
     label += ' · ruta directa';
   }
   if (m.targetProgress == finishProgress) label += ' · ¡libre!';
