@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, feat/muse-3d-prototype, Ayuda-de-Emergent, work/muse3d-integration]
+    branches: [main, feat/muse-3d-prototype, Ayuda-de-Emergent, work/muse3d-integration, integration/v33-3d-real-manual]
   pull_request:
   workflow_dispatch:
 
