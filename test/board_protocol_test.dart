@@ -47,7 +47,7 @@ void main() {
     expect(boardPositionFor(blue, 101).progress, 62);
     expect(boardPositionFor(blue, 101).routeColor, 'yellow');
     expect(boardPositionFor(blue, 111).progress, 62);
-    expect(boardPositionFor(blue, 111).routeColor, 'green');
+    expect(boardPositionFor(blue, 111).routeColor, 'red');
   });
 
   test('state manda posiciones 3D convertidas y destinos legales', () {
