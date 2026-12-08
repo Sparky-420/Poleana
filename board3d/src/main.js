@@ -630,30 +630,26 @@ function init() {
       const pc = pieces[k];
       if (pc.inmate.visible) animateInmate(pc.inmate, now, pc.motion || 'idle');
       const m = pc.mesh;
+      const person = pc.inmate;
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
-        const lift = pc.selected ? 0.22 : 0;
-        m.position.x += (tg.x - m.position.x) * 0.22;
-        m.position.z += (tg.z - m.position.z) * 0.22;
-        m.position.y += (tg.y + lift - m.position.y) * 0.22;
-        const s = m.scale.x + (tg.s - m.scale.x) * 0.22;
-        m.scale.setScalar(s);
+        const lift = pc.selected ? 0.18 : 0;
+        person.position.x += (tg.x - person.position.x) * 0.22;
+        person.position.z += (tg.z - person.position.z) * 0.22;
+        person.position.y += (BOARD_TOP + lift - person.position.y) * 0.22;
+        person.rotation.y = Math.atan2(-person.position.x, -person.position.z);
       }
       if (pc.celebrate && now > pc.celebrate.t0) {
         const ph = ((now - pc.celebrate.t0) / 520) % 1;
-        m.position.y = pc.target.y + Math.sin(Math.PI * ph) * 0.8;
-        m.rotation.y += 0.12;
-      } else {
-        // Las fichas miran hacia el centro del tablero.
-        m.rotation.y = Math.atan2(-m.position.x, -m.position.z);
+        person.position.y = BOARD_TOP + Math.sin(Math.PI * ph) * 0.72;
+        animateInmate(person, now, 'cheer');
       }
-      pc.ring.position.set(m.position.x, BOARD_TOP + 0.015, m.position.z);
-      pc.ring.scale.setScalar(m.scale.x);
+      pc.ring.position.set(person.position.x, BOARD_TOP + 0.015, person.position.z);
+      pc.ring.scale.setScalar(1);
       const show = (pc.legal || pc.selected) && !pc.anim;
       pc.ring.material.opacity = show ? (pc.selected ? 0.95 : 0.35 + 0.5 * pulse) : 0;
       pc.ring.material.color.setHex(pc.selected ? 0xffe08a : 0xe8a33d);
-      m.userData.body.emissive.setHex(show ? 0xe8a33d : 0x000000);
-      m.userData.body.emissiveIntensity = show ? (pc.selected ? 0.35 : 0.08 + 0.22 * pulse) : 0;
+
     }
     markers.forEach((g, i) => {
       g.userData.arrow.position.y = 1.25 + Math.sin(now / 260 + i) * 0.12;
