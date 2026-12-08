@@ -371,6 +371,8 @@ class PoleanaGame {
           ));
         }
       }
+      final exitCaptures = exits.where((m) => m.isCapture).toList();
+      if (exitCaptures.isNotEmpty) return exitCaptures;
       return exits;
     }
 
