@@ -176,30 +176,34 @@ void main() {
     expect(moves.every((m) => m.isCapture), isTrue);
   });
 
-  test('el +10 se puede sumar a un dado y encadenar otro tumbo', () {
+  test('+10 solo se obtiene al capturar usando la suma de los dos dados', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 30);
-    g.setPieceProgressForTest(1, 0, 18);
-    // Segunda ficha de Amarillo en progreso 33 -> casilla 54:
-    // el bonus +10 y el dado 5 (15 pasos) la alcanza.
+    // La primera rival está a 8 pasos: se captura usando 3+5.
+    g.setPieceProgressForTest(1, 0, 23);
+    // La segunda rival queda a 10 pasos del punto de captura.
     g.setPieceProgressForTest(1, 1, 33);
     g.setDiceForTest(3, 5);
+
     final capture = g
         .legalMoves()
-        .firstWhere((m) => m.isCapture && m.steps == 3);
+        .firstWhere((m) => m.isCapture && m.steps == 8);
     g.applyMove(capture);
+
     expect(g.pendingBonus, captureBonus);
-    expect(g.remainingDice, [5]);
-    final bonusMoves = g.legalMoves();
-    final chain = bonusMoves
-        .where((m) => m.kind == MoveKind.bonus && m.isCapture)
-        .toList();
-    expect(chain, isNotEmpty);
-    expect(chain.first.steps, 15);
-    g.applyMove(chain.first);
+    expect(g.remainingDice, isEmpty);
+
+    // El +10 se juega como movimiento independiente, no se combina
+    // con un dado individual ni conserva dados de la tirada original.
+    final bonusCapture = g
+        .legalMoves()
+        .firstWhere((m) => m.kind == MoveKind.bonus && m.isCapture);
+    expect(bonusCapture.steps, 10);
+    g.applyMove(bonusCapture);
+
     expect(g.players[1].pieces[1].progress, -1);
-    // Otro +10 por el segundo tumbo.
-    expect(g.pendingBonus, captureBonus);
+    // Una captura hecha con el propio bonus no genera otro +10.
+    expect(g.pendingBonus, 0);
   });
 
   test('el +10 se pierde si no se puede jugar', () {
