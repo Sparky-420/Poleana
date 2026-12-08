@@ -135,7 +135,7 @@ function drawBoard(g, mode, colors) {
 
   // Escaleras en zigzag: 7 casillas del color del jugador, número blanco.
   for (let side = 0; side < 4; side++) {
-    STAIRS[side].slice(0, 6).forEach(([c, r], k) => {
+    STAIRS[side].forEach(([c, r], k) => {
       tile(c, r, 1, 1, ivory, String(k + 1), SIDE_TEXT_ROT[side], ink);
     });
   }
