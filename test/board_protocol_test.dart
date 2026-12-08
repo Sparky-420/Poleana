@@ -21,40 +21,27 @@ void main() {
     expect(setup['sound'], isFalse);
   });
 
-  test('cada color recorre su propio lado físico del perímetro', () {
+  test('cada color conserva su lado físico del circuito y la salida', () {
     final game = newGame();
-    const circuitRoutes = {
-      PlayerColor.blue: 'green',
-      PlayerColor.red: 'yellow',
-      PlayerColor.yellow: 'red',
-      PlayerColor.green: 'blue',
-    };
     for (final player in game.players) {
-      expect(boardPositionFor(player, 0).progress, 3);
-      expect(boardPositionFor(player, 54).progress, 9);
-      expect(boardPositionFor(player, 0).routeColor,
-          circuitRoutes[player.color]);
-      expect(boardPositionFor(player, 54).routeColor,
-          circuitRoutes[player.color]);
+      final start = boardPositionFor(player, 0);
+      final end = boardPositionFor(player, 54);
+      expect(start.progress, 3);
+      expect(end.progress, 9);
+      expect(start.routeColor, player.color.name);
+      expect(end.routeColor, player.color.name);
+      expect(boardPositionFor(player, -1).routeColor, player.color.name);
     }
   });
 
-  test('cada color conserva su recta, escalera, meta y desvío', () {
+  test('cada color conserva su recta, escalera y meta físicas', () {
     final game = newGame();
-    const homeRoutes = {
-      PlayerColor.blue: 'blue',
-      PlayerColor.red: 'green',
-      PlayerColor.yellow: 'yellow',
-      PlayerColor.green: 'red',
-    };
     for (final player in game.players) {
       expect(boardPositionFor(player, 55).progress, 55);
       expect(boardPositionFor(player, 60).progress, 60);
       expect(boardPositionFor(player, 61).progress, 69);
-      expect(boardPositionFor(player, 55).routeColor,
-          homeRoutes[player.color]);
-      expect(boardPositionFor(player, 61).routeColor,
-          homeRoutes[player.color]);
+      expect(boardPositionFor(player, 55).routeColor, player.color.name);
+      expect(boardPositionFor(player, 61).routeColor, player.color.name);
     }
     final blue = game.players.firstWhere((p) => p.color == PlayerColor.blue);
     expect(boardPositionFor(blue, 101).progress, 62);
@@ -78,7 +65,7 @@ void main() {
     expect(pieces.firstWhere((p) => p['p'] == 0 && p['id'] == 0)['progress'],
         58);
     expect(pieces.firstWhere((p) => p['p'] == 0 && p['id'] == 0)['routeColor'],
-        'green');
+        'blue');
     final targets = (state['targets'] as List);
     expect(targets, isNotEmpty);
     for (final target in targets) {
