@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Poleana 3D — tablero</title>
+  <style>
+    :root { --ink:#f4ead6; --muted:#cdbb9a; --panel:#231812; --line:rgba(255,235,200,.14); --amber:#e8a33d; --amber2:#c97e1c; --gold:#d8b25c; }
+    html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#120a05; color:var(--ink);
+      font-family:-apple-system, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color:transparent;
+      -webkit-user-select:none; user-select:none; touch-action:none; }
+    #stage { position:fixed; inset:0; }
+    #stage canvas { display:block; width:100%; height:100%; }
+    .vignette { position:fixed; inset:0; pointer-events:none;
+      background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+    .grain { position:fixed; inset:0; pointer-events:none; opacity:.35; mix-blend-mode:soft-light;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E"); }
+    #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+      color:var(--gold); font-weight:700; letter-spacing:.08em; }
+    .cam { position:fixed; right:10px; top:10px; display:flex; flex-direction:column; gap:8px; }
+    .cam button { width:44px; height:44px; border-radius:12px; border:1px solid var(--line);
+      background:rgba(26,17,10,.82); color:var(--ink); display:flex; align-items:center; justify-content:center; }
+    .cam button:active { transform:scale(.94); }
+    .cam svg { width:22px; height:22px; }
+    #demo-hud .demo-top { position:fixed; left:10px; top:10px; display:flex; align-items:center; gap:8px;
+      background:rgba(26,17,10,.85); border:1px solid var(--line); border-radius:999px; padding:8px 14px; }
+    .demo-dot { width:12px; height:12px; border-radius:50%; display:inline-block; }
+    .demo-badge { color:var(--gold); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; }
+    #demo-hud .demo-bottom { position:fixed; left:0; right:0; bottom:0; padding:12px; display:flex; flex-direction:column; gap:10px;
+      background:linear-gradient(180deg, rgba(18,10,5,0), rgba(18,10,5,.92) 35%); }
+    .demo-chips { display:flex; gap:8px; overflow-x:auto; }
+    .demo-chip { flex-shrink:0; height:40px; padding:0 14px; border-radius:999px; border:1px solid rgba(232,163,61,.65);
+      background:#1a110a; color:var(--ink); font-weight:700; }
+    #demo-roll { height:52px; border-radius:14px; border:0; font-weight:800; font-size:1.05rem; color:#241503;
+      background:linear-gradient(180deg, var(--amber), var(--amber2)); }
+    #demo-roll:disabled { opacity:.45; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+  <div id="loading">Preparando el tablero…</div>
+  <div class="cam">
+    <button id="btn-my-side" data-testid="board-my-side-button" aria-label="Volver a mi lado">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
+    <button id="btn-top-view" data-testid="board-top-view-button" aria-label="Vista desde arriba">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg>
+    </button>
+  </div>
+  <script src="board3d.js"></script>
+</body>
+</html>

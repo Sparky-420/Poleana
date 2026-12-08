@@ -32,19 +32,19 @@ Move? chooseCpuMove(PoleanaGame game) {
     s += m.targetProgress;
     // Casilla segura al llegar.
     if (m.targetProgress >= 0 &&
-        m.targetProgress <= 50 &&
+        m.targetProgress <= PoleanaGame.lastCircuitProgress &&
         game.isSafeProgress(player, m.targetProgress)) {
       s += 30;
     }
     // Formar torre.
-    if (m.targetProgress >= 0 && m.targetProgress <= 57) {
+    if (m.targetProgress >= 0 && m.targetProgress < PoleanaGame.finishProgress) {
       final ownThere = game.piecesAt(player, m.targetProgress).length;
       if (ownThere == 1) s += 25;
     }
     // Evitar dejar una ficha sola en casilla no segura al
     // alcance de un rival (1..6 casillas por detrás).
     if (m.targetProgress >= 0 &&
-        m.targetProgress <= 50 &&
+        m.targetProgress <= PoleanaGame.lastCircuitProgress &&
         !game.isSafeProgress(player, m.targetProgress)) {
       final myCircuit = game.circuitIndexFor(player, m.targetProgress);
       for (final rival in game.players) {

@@ -43,3 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Módulo 3D
+/board3d/node_modules/
+.env
+.env.*
+*.env
+credentials.json
+*.pem
+*.key
+.credentials

@@ -1,0 +1,59 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - feat/muse-3d-prototype
+      - Ayuda-de-Emergent
+      - work/muse3d-integration
+      - feat/prison-diorama-environment
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: board3d/package.json
+
+      - name: Construir tablero 3D
+        run: |
+          npm install --prefix board3d
+          npm run build --prefix board3d
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+          cache: true
+
+      - name: Dependencias
+        run: flutter pub get
+
+      - name: Análisis
+        run: flutter analyze --no-fatal-infos
+
+      - name: Tests (motor v1 + conexión con el tablero 3D)
+        run: flutter test
+
+      - name: Compilar APK
+        run: flutter build apk --release
+
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: poleana-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
