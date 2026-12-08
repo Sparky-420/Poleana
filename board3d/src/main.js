@@ -265,9 +265,8 @@ function init() {
       const active = players[msg.current];
       userZoomed = false;
       camTween = null;
-      // Enfoca la zona real del jugador activo, usando las posiciones
-      // del snapshot recién recibido. Si aún tiene todas sus fichas en
-      // cárcel, playerFocus usa las posiciones de su zona de salida.
+      // La cámara ocupa el lado físico del jugador y mira al centro
+      // completo del tablero, como desde su asiento.
       cameraTo(
         SIDE_THETA[boardSideColor(active.color)],
         DEFAULT_PHI,
@@ -423,23 +422,6 @@ function init() {
   function currentTheta() {
     const off = camera.position.clone().sub(controls.target);
     return Math.atan2(off.x, off.z);
-  }
-
-  // Encuadra el centro real de las fichas del jugador, no solo su orientación.
-  function playerFocus(playerIndex, list = (snapshot && snapshot.pieces) || []) {
-    const owned = list.filter((pc) => pc.p === playerIndex && pc.progress >= 0 && pc.progress < FINISH);
-    const color = colorOf(playerIndex);
-    const positions = owned.map((pc) => progressWorld(pc.routeColor || color, pc.progress, pc.id));
-    if (!positions.length) {
-      const jailed = list.filter((pc) => pc.p === playerIndex && pc.progress < 0);
-      // Las fichas en cárcel usan el color de casilla adaptado al tablero
-      // histórico, no el color lógico del motor v3.3.
-      positions.push(...jailed.map((pc) =>
-        progressWorld(pc.routeColor || color, -1, pc.id)));
-    }
-    if (!positions.length) return new THREE.Vector3(0, BOARD_TOP, 0);
-    const center = positions.reduce((v, p) => v.add(new THREE.Vector3(p.x, BOARD_TOP, p.z)), new THREE.Vector3());
-    return center.multiplyScalar(1 / positions.length);
   }
 
   function cameraTo(theta, phi, radius, dur, target = controls.target) {
