@@ -21,28 +21,46 @@ void main() {
     expect(setup['sound'], isFalse);
   });
 
-  test('adaptador conserva los puntos del circuito de los cuatro colores', () {
+  test('cada color recorre su propio lado físico del perímetro', () {
     final game = newGame();
+    const circuitRoutes = {
+      PlayerColor.blue: 'green',
+      PlayerColor.red: 'yellow',
+      PlayerColor.yellow: 'red',
+      PlayerColor.green: 'blue',
+    };
     for (final player in game.players) {
-      // La ruta 3D invierte el sentido del perímetro y alinea cada
-      // color con su lado físico: todos salen del índice visual 3.
       expect(boardPositionFor(player, 0).progress, 3);
       expect(boardPositionFor(player, 54).progress, 9);
+      expect(boardPositionFor(player, 0).routeColor,
+          circuitRoutes[player.color]);
+      expect(boardPositionFor(player, 54).routeColor,
+          circuitRoutes[player.color]);
     }
   });
 
-  test('adaptador conserva rectas, metas y desvíos en la base correcta', () {
+  test('cada color conserva su recta, escalera, meta y desvío', () {
     final game = newGame();
+    const homeRoutes = {
+      PlayerColor.blue: 'blue',
+      PlayerColor.red: 'green',
+      PlayerColor.yellow: 'yellow',
+      PlayerColor.green: 'red',
+    };
     for (final player in game.players) {
       expect(boardPositionFor(player, 55).progress, 55);
       expect(boardPositionFor(player, 60).progress, 60);
       expect(boardPositionFor(player, 61).progress, 69);
+      expect(boardPositionFor(player, 55).routeColor,
+          homeRoutes[player.color]);
+      expect(boardPositionFor(player, 61).routeColor,
+          homeRoutes[player.color]);
     }
     final blue = game.players.firstWhere((p) => p.color == PlayerColor.blue);
     expect(boardPositionFor(blue, 101).progress, 62);
-    expect(boardPositionFor(blue, 101).routeColor, 'green');
+    expect(boardPositionFor(blue, 101).routeColor, 'yellow');
     expect(boardPositionFor(blue, 111).progress, 62);
-    expect(boardPositionFor(blue, 111).routeColor, 'blue');
+    expect(boardPositionFor(blue, 111).routeColor, 'green');
   });
 
   test('state manda posiciones 3D convertidas y destinos legales', () {
