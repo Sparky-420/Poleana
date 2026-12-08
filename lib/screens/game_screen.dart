@@ -174,7 +174,7 @@ class _GameScreenState extends State<GameScreen> {
       await _board.animate((id) => encodeRoll(id, d1, d2));
     } else {
       for (var i = 0; i < 5; i++) {
-        if (!mounted) return;
+        if (!_isCurrentOperation(epoch)) return;
         setState(() {
           _displayDie1 = _random.nextInt(6) + 1;
           _displayDie2 = _random.nextInt(6) + 1;
