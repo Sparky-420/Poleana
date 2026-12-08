@@ -96,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const SizedBox(height: 20),
       const Icon(Icons.casino_rounded, color: _yellow, size: 58),
       const SizedBox(height: 8),
-      const Text('POLEANA', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 42, fontWeight: FontWeight.w900, letterSpacing: 4)),
+      const Text('Poleana', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 42, fontWeight: FontWeight.w900, letterSpacing: 4)),
       const Text('Tocar para jugar', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 16)),
       const SizedBox(height: 34),
       _panel(children: [
@@ -111,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _fieldLabel('Modo de partida'),
         _modeTile('Contra la CPU', 'Tú contra la máquina', Icons.smart_toy_outlined, vsCpu, () => setState(() => vsCpu = true)),
         const SizedBox(height: 8),
-        _modeTile('Local entre amigos', 'Compartan el mismo teléfono', Icons.groups_outlined, !vsCpu, () => setState(() => vsCpu = false)),
+        KeyedSubtree(key: const ValueKey('mode-local-button'), child: _modeTile('Local entre amigos', 'Compartan el mismo teléfono', Icons.groups_outlined, !vsCpu, () => setState(() => vsCpu = false))),
         if (vsCpu) ...[
           const SizedBox(height: 18),
           _fieldLabel('Tu color'),
@@ -119,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ]),
       const SizedBox(height: 18),
-      _primary('INICIAR PARTIDA', Icons.play_arrow_rounded, _startGame),
+      KeyedSubtree(key: const ValueKey('start-game-button'), child: _primary('INICIAR PARTIDA', Icons.play_arrow_rounded, _startGame)),
       const SizedBox(height: 12),
       _outline('Aprende jugando · Reglamento ilustrado', Icons.menu_book_outlined, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesScreen()))),
       const SizedBox(height: 24),
