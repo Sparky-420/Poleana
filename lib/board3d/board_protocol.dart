@@ -27,24 +27,25 @@ class BoardPosition {
 }
 
 String _geometryCircuitColor(PlayerColor color) {
-  // El tablero físico 3D tiene Rojo abajo, Azul a la derecha,
-  // Verde arriba y Amarillo a la izquierda. v3.3 numera el perímetro
-  // en el sentido contrario, por eso la conversión también invierte
-  // el progreso del circuito.
+  // Correspondencia entre los colores del motor y los lados físicos
+  // del tablero 16x16: Azul arriba, Rojo a la derecha,
+  // Amarillo abajo y Verde a la izquierda.
   switch (color) {
     case PlayerColor.blue: return 'green';
-    case PlayerColor.yellow: return 'blue';
-    case PlayerColor.red: return 'red';
-    case PlayerColor.green: return 'yellow';
+    case PlayerColor.yellow: return 'red';
+    case PlayerColor.red: return 'yellow';
+    case PlayerColor.green: return 'blue';
   }
 }
 
 String _geometryHomeColor(PlayerColor color) {
-  // Cárceles, rectas y metas se sitúan en las esquinas diagonales.
+  // Cada reo conserva su propia recta, escalera y meta:
+  // Azul arriba-izquierda, Rojo arriba-derecha,
+  // Amarillo abajo-derecha y Verde abajo-izquierda.
   switch (color) {
-    case PlayerColor.blue: return 'yellow';
-    case PlayerColor.yellow: return 'green';
-    case PlayerColor.red: return 'blue';
+    case PlayerColor.blue: return 'blue';
+    case PlayerColor.yellow: return 'yellow';
+    case PlayerColor.red: return 'green';
     case PlayerColor.green: return 'red';
   }
 }
