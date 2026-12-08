@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   COLOR_KEYS, COLOR_CSS, SIDE, SIDE_LABELS, SIDE_TEXT_ROT, trackCell, STAIRS, ROWS, YARD,
-  BLOCKS, BARS, GOAL_OUTER, GOAL_INNER,
+  BLOCKS, BARS, GOAL_OUTER, GOAL_INNER, START_CELLS,
 } from './geometry.js';
 
 const PX = 120; // píxeles por unidad (casilla = 1)
@@ -115,18 +115,7 @@ function drawBoard(g, mode, colors) {
     g.lineWidth = PX * 0.05;
     g.strokeStyle = groove;
     g.stroke();
-    // Huecos de la cárcel.
-    for (const [c, r] of YARD[side]) {
-      g.beginPath();
-      g.arc(e2p(c + 0.5), e2p(r + 0.5), PX * 0.36, 0, Math.PI * 2);
-      g.fillStyle = bump ? '#3a3a3a' : 'rgba(60,36,12,0.28)';
-      g.fill();
-      if (!bump) {
-        g.lineWidth = PX * 0.05;
-        g.strokeStyle = sideColor(side);
-        g.stroke();
-      }
-    }
+    // El patio antiguo queda decorativo: los presos están en la jaula de salida.
     // Nombre de la pieza grabado bajo la cárcel.
     const ys = YARD[side];
     const ycx = (ys[0][0] + ys[3][0]) / 2 + 0.5;
@@ -204,7 +193,7 @@ function drawBoard(g, mode, colors) {
   g.strokeRect(e2p(-0.06), e2p(-0.06), PX * 16.12, PX * 16.12);
 }
 
-export function buildBoard(maxAniso, colors = ['red', 'blue', 'green', 'yellow']) {
+export function buildBoard(maxAniso, colors = ['red', 'yellow', 'green', 'blue']) {
   const group = new THREE.Group();
   const W = SIZE * PX;
 
@@ -346,25 +335,32 @@ export function buildBoard(maxAniso, colors = ['red', 'blue', 'green', 'yellow']
     jail.receiveShadow = true;
     group.add(jail);
 
-    for (const [c, r] of YARD[side]) {
-      const x = c + 0.5 - 8;
-      const z = r + 0.5 - 8;
-      const hole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.37, 0.39, 0.025, 40),
-        jailHoleMat,
-      );
-      hole.position.set(x, BOARD_TOP - 0.0125, z);
-      hole.receiveShadow = true;
-      group.add(hole);
-      const lip = new THREE.Mesh(
-        new THREE.TorusGeometry(0.38, 0.035, 8, 40),
-        jailRimMat,
-      );
-      lip.rotation.x = Math.PI / 2;
-      lip.position.set(x, BOARD_TOP + 0.006, z);
-      lip.castShadow = true;
-      group.add(lip);
+    // Sin celdas en el patio antiguo: la prisión está sobre la salida.
+
+  }
+
+  // Jaula elevada sobre la casilla inicial de salida de cada color.
+  const cageMat = new THREE.MeshStandardMaterial({ color: 0x51483b, metalness: 0.72, roughness: 0.32 });
+  const cageW = 1.08, cageH = 1.42;
+  const cageRail = (a, b, radius = 0.022) => {
+    const delta = new THREE.Vector3().subVectors(b, a);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), 8), cageMat);
+    mesh.position.copy(a).add(b).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+    mesh.castShadow = true;
+    group.add(mesh);
+  };
+  for (let side = 0; side < 4; side++) {
+    const [c, r] = START_CELLS[side], x = c + 0.5 - 8, z = r + 0.5 - 8;
+    const h = cageW / 2, y0 = BOARD_TOP + 0.02, y1 = BOARD_TOP + cageH;
+    const corners = [[x-h,z-h],[x+h,z-h],[x+h,z+h],[x-h,z+h]];
+    corners.forEach(([cx,cz]) => cageRail(new THREE.Vector3(cx,y0,cz),new THREE.Vector3(cx,y1,cz),0.026));
+    for (const y of [y0,y0+0.48,y1]) for (let i=0;i<4;i++) {
+      const a=corners[i], bb=corners[(i+1)%4];
+      cageRail(new THREE.Vector3(a[0],y,a[1]),new THREE.Vector3(bb[0],y,bb[1]),0.021);
     }
+    for (const dx of [-0.16,0,0.16]) cageRail(
+      new THREE.Vector3(x+dx,y0,z+h),new THREE.Vector3(x+dx,y1,z+h),0.018);
   }
 
   // Marco de nogal en relieve.
