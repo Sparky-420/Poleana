@@ -3,6 +3,7 @@ import '../board3d/board_protocol.dart';
 import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
+import '../widgets/board_widget.dart';
 import 'game_screen.dart';
 import 'lobby_screen.dart';
 
