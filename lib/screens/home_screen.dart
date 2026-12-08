@@ -238,7 +238,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(onTap: () => setState(() => humanColor=c), borderRadius: BorderRadius.circular(15),
         child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 13,height:13,decoration: BoxDecoration(color: colorFor(c),shape: BoxShape.circle)),
+            Container(width: 13,height:13,decoration: BoxDecoration(color: playerTint(c),shape: BoxShape.circle)),
             const SizedBox(width: 8),
             Text(c.label, style: const TextStyle(color: Wood.ink,fontWeight: FontWeight.w800)),
             if(selected) ...[const SizedBox(width:5), const Icon(Icons.check,size:15,color:Wood.success)],
