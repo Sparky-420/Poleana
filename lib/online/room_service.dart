@@ -133,15 +133,21 @@ class RoomService {
       if (current.players.length < 2) {
         throw RoomException('Faltan jugadores (mínimo 2).');
       }
-      final game = PoleanaGame(configs: current.playerConfigs);
+      final game = PoleanaGame.fromConfigs(current.playerConfigs);
+      // Sorteo inicial (v3.3): el ganador del sorteo empieza.
+      game.performFullDraw();
       final updated = current.copyWith(
         status: RoomStatus.playing,
         game: GameStateData.fromGame(game),
-        lastAction: const GameAction(
+        lastAction: GameAction(
           type: GameActionType.start,
-          playerIndex: 0,
+          playerIndex: game.currentPlayerIndex,
         ),
-        log: [...current.log, '¡Empezó la partida!'],
+        log: [
+          ...current.log,
+          '¡Empezó la partida! Sorteo: empieza '
+              '${game.currentPlayer.name}.',
+        ],
         version: current.version + 1,
         updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
       );
