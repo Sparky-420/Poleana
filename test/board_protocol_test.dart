@@ -10,6 +10,13 @@ PoleanaGame newGame([int n = 4]) => PoleanaGame(configs: [
         PlayerConfig(name: 'J$i', color: PlayerColor.values[i], isCpu: i > 0),
     ]);
 
+void releaseOtherPieces(PoleanaGame g, int playerIndex, {int except = 0}) {
+  const positions = [10, 20, 30, 40];
+  for (var id = 0; id < 4; id++) {
+    if (id != except) g.setPieceProgressForTest(playerIndex, id, positions[id]);
+  }
+}
+
 void main() {
   test('setup lleva jugadores, colores y lado de la cámara', () {
     final g = newGame(3);
@@ -45,6 +52,7 @@ void main() {
   test('sin interacción (CPU o animando) no hay fichas ni destinos', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
+    releaseOtherPieces(g, 0);
     g.setDiceForTest(1, 2);
     final s = encodeState(g,
         moves: g.legalMoves(), interactive: false, selectedKey: '0-0');
@@ -88,6 +96,7 @@ void main() {
     final g = newGame(2);
     // Rojo en la casilla 24; Azul (inicio 15) con progreso 12 = casilla 27.
     g.setPieceProgressForTest(0, 0, 24);
+    releaseOtherPieces(g, 0);
     g.setPieceProgressForTest(1, 0, 12); // circuito 27
     g.setDiceForTest(1, 2);
     final cap = g.legalMoves().firstWhere((m) => m.isCapture);
