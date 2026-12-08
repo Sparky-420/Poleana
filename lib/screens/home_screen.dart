@@ -4,6 +4,7 @@ import '../game/poleana_engine.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
 import 'game_screen.dart';
+import 'lobby_screen.dart';
 
 class RulesScreen extends StatelessWidget {
   const RulesScreen({super.key});
@@ -124,6 +125,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.groups_2_outlined, selected: !vsCpu,
                   onTap: () => setState(() => vsCpu=false),
                 ),
+                if(!vsCpu) ...[
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _openLobby,
+                      icon: const Icon(Icons.meeting_room_outlined),
+                      label: const Text('Abrir lobby de juego'),
+                    ),
+                  ),
+                ],
                 if(vsCpu) ...[
                   const SizedBox(height: 20),
                   const Text('TU EQUIPO', style: woodLabelStyle),
@@ -248,6 +259,20 @@ class _HomeScreenState extends State<HomeScreen> {
     onPressed: action, icon: Icon(icon,size:18), label: Text(label),
     style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical:15)),
   );
+
+  void _openLobby() {
+    final colors=PlayerColor.values.take(playerCount).toList();
+    final configs=<PlayerConfig>[];
+    for(var i=0;i<playerCount;i++){
+      configs.add(PlayerConfig(
+        name:i==0?playerName:'Jugador ${i+1}',
+        color:colors[i],isCpu:false,
+      ));
+    }
+    Navigator.push(context,MaterialPageRoute(
+      builder:(_)=>LobbyScreen(configs:configs,allow3d:widget.allow3d),
+    ));
+  }
 
   void _startGame() {
     final colors=PlayerColor.values.take(playerCount).toList();
