@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
+import '../game/local_stats.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
 import 'game_screen.dart';
@@ -468,17 +469,89 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showProfile() {
     showDialog(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Perfil'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-        CircleAvatar(radius:32,backgroundColor:Wood.blue,child:const Icon(Icons.person,size:36,color:Colors.white)),
-        const SizedBox(height:14),Text(playerName,style:const TextStyle(fontWeight:FontWeight.w800)),
-        const SizedBox(height:6),const Text('Tus estadísticas aparecerán aquí al guardar partidas.',textAlign:TextAlign.center,style:TextStyle(color:Wood.muted)),
-      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cerrar'))],
+      title:const Text('Perfil'),
+      content:SizedBox(width:360,child:FutureBuilder<LocalPlayerStats>(
+        future:LocalStats.forPlayer(playerName),
+        builder:(context,snapshot){
+          final stats=snapshot.data ?? LocalPlayerStats(name:playerName,games:0,wins:0);
+          return Column(mainAxisSize:MainAxisSize.min,children:[
+            CircleAvatar(radius:34,backgroundColor:Wood.blue,child:const Icon(Icons.person,size:38,color:Colors.white)),
+            const SizedBox(height:14),
+            Text(playerName,style:woodTitleStyle.copyWith(fontSize:20)),
+            const SizedBox(height:18),
+            const Align(alignment:Alignment.centerLeft,child:Text('ESTADÍSTICAS',style:woodLabelStyle)),
+            const SizedBox(height:10),
+            _statLine('Partidas jugadas','${stats.games}'),
+            _statLine('Victorias','${stats.wins}'),
+            _statLine('Efectividad','${(stats.winRate*100).round()}%'),
+          ]);
+        },
+      )),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cerrar')),
+        FilledButton(onPressed:() async {
+          var edited=playerName;
+          await showDialog<void>(context:ctx,builder:(editContext)=>AlertDialog(
+            title:const Text('Editar nombre'),
+            content:TextFormField(initialValue:playerName,autofocus:true,
+              onChanged:(value)=>edited=value,
+              decoration:const InputDecoration(labelText:'Nombre del jugador')),
+            actions:[
+              TextButton(onPressed:()=>Navigator.pop(editContext),child:const Text('Cancelar')),
+              FilledButton(onPressed:()=>Navigator.pop(editContext),child:const Text('Guardar')),
+            ],
+          ));
+          if(!mounted)return;
+          setState(()=>playerName=edited.trim().isEmpty?'Jugador 1':edited.trim());
+          if(ctx.mounted)Navigator.pop(ctx);
+          _showProfile();
+        },child:const Text('Editar nombre')),
+      ],
     ));
   }
 
+  Widget _statLine(String label,String value)=>Padding(
+    padding:const EdgeInsets.symmetric(vertical:6),
+    child:Row(children:[
+      Expanded(child:Text(label,style:const TextStyle(color:Wood.muted))),
+      Text(value,style:const TextStyle(color:Wood.ink,fontWeight:FontWeight.w800)),
+    ]),
+  );
+
   void _showResults() {
     showDialog(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Resultados'),content:const Text('La clasificación se habilitará cuando exista un historial de partidas guardadas.'),
+      title:const Text('Resultados'),
+      content:SizedBox(width:380,child:FutureBuilder<List<LocalPlayerStats>>(
+        future:LocalStats.leaderboard(),
+        builder:(context,snapshot){
+          final entries=snapshot.data ?? const <LocalPlayerStats>[];
+          if(entries.isEmpty)return const Padding(
+            padding:EdgeInsets.symmetric(vertical:20),
+            child:Text('Todavía no hay partidas terminadas. Juega una partida para crear la clasificación.',
+              textAlign:TextAlign.center,style:TextStyle(color:Wood.muted)),
+          );
+          return Column(mainAxisSize:MainAxisSize.min,children:[
+            const Row(children:[
+              Expanded(child:Text('Jugador',style:woodLabelStyle)),
+              Text('Victorias',style:woodLabelStyle),
+            ]),
+            const SizedBox(height:10),
+            for(var i=0;i<entries.length;i++)
+              Container(
+                margin:const EdgeInsets.only(bottom:7),
+                padding:const EdgeInsets.symmetric(horizontal:12,vertical:11),
+                decoration:BoxDecoration(
+                  color:i.isEven?Wood.chipBg:Colors.transparent,
+                  borderRadius:BorderRadius.circular(12),
+                ),
+                child:Row(children:[
+                  Expanded(child:Text('${i+1} · ${entries[i].name}',style:const TextStyle(color:Wood.ink))),
+                  Text('${entries[i].wins}',style:const TextStyle(color:Wood.ink,fontWeight:FontWeight.w800)),
+                ]),
+              ),
+          ]);
+        },
+      )),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Volver al menú'))],
     ));
   }
