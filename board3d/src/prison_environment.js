@@ -14,13 +14,39 @@ const TOP = PRISON_BOARD_TOP;
 function mat(color, roughness = 0.88, metalness = 0.02) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
-const concrete = mat(0x777873);
-const concreteLight = mat(0xaaa99e);
-const concreteDark = mat(0x414541);
-const asphalt = mat(0x343936);
-const iron = new THREE.MeshStandardMaterial({ color: 0x252b2b, roughness: 0.42, metalness: 0.72 });
-const rust = new THREE.MeshStandardMaterial({ color: 0x704b36, roughness: 0.68, metalness: 0.35 });
-const fadedWhite = mat(0xd6d0bd);
+// Textura procedural de nogal: veta discreta, sin depender de imágenes externas.
+function woodMat(base, light, dark) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+  gradient.addColorStop(0, light);
+  gradient.addColorStop(0.48, base);
+  gradient.addColorStop(1, dark);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 150; i++) {
+    const y = Math.random() * 512;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(140, y + Math.random() * 12 - 6, 360, y + Math.random() * 12 - 6, 512, y + Math.random() * 8 - 4);
+    ctx.strokeStyle = i % 5 === 0 ? 'rgba(35,16,8,.20)' : 'rgba(255,210,150,.055)';
+    ctx.lineWidth = i % 7 === 0 ? 2 : 1;
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(1.4, 1.4);
+  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.68, metalness: 0.025 });
+}
+const concrete = woodMat('#754326', '#9b6339', '#452414');
+const concreteLight = woodMat('#a66b3e', '#c58a55', '#704326');
+const concreteDark = woodMat('#382016', '#5b321e', '#21120d');
+const asphalt = woodMat('#241710', '#3a2518', '#140d09');
+const iron = new THREE.MeshStandardMaterial({ color: 0x252b35, roughness: 0.38, metalness: 0.78 });
+const rust = new THREE.MeshStandardMaterial({ color: 0x98703b, roughness: 0.38, metalness: 0.68 });
+const fadedWhite = mat(0xe2d4b9);
 const accent = COLOR_KEYS.map((k) => mat(COLOR_HEX[k], 0.72));
 
 function box(group, w, h, d, x, y, z, material, cast = true) {
@@ -182,10 +208,10 @@ function goal(group) {
 
 export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green','yellow']) {
   const group=new THREE.Group();
-  // La antigua tabla de madera desaparece: plataforma de hormigón armado.
+  // Plataforma principal de nogal con cantos oscuros y superficie de juego.
   box(group,17.2,1.0,17.2,0,0,0,concreteDark);
   box(group,16.85,0.08,16.85,0,TOP+0.04,0,concrete);
-  // Juntas de losas, desgaste y franjas de circulación.
+  // Juntas del entablado y marcas discretas de circulación.
   for(let i=-7;i<=7;i++){
     box(group,16.2,0.012,0.018,0,TOP+0.09,i,concreteDark,false);
     box(group,0.018,0.012,16.2,i,TOP+0.09,0,concreteDark,false);
