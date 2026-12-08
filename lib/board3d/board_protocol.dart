@@ -225,6 +225,7 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   }
   return {
     'type': 'move',
+    'kind': move.kind.name,
     'id': id,
     'player': player.playerIndex,
     'color': player.color.name,
