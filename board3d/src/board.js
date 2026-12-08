@@ -350,10 +350,10 @@ export function buildBoard(maxAniso, colors = ['red', 'blue', 'green', 'yellow']
       const x = c + 0.5 - 8;
       const z = r + 0.5 - 8;
       const hole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.37, 0.39, 0.018, 40),
+        new THREE.CylinderGeometry(0.37, 0.39, 0.025, 40),
         jailHoleMat,
       );
-      hole.position.set(x, BOARD_TOP - 0.009, z);
+      hole.position.set(x, BOARD_TOP - 0.0125, z);
       hole.receiveShadow = true;
       group.add(hole);
       const lip = new THREE.Mesh(
