@@ -125,9 +125,7 @@ function init() {
   ringGeo.rotateX(-Math.PI / 2);
 
   const colorOf = (p) => (players[p] ? players[p].color : COLOR_KEYS[p]);
-  const boardSideColor = (color) => ({
-    blue: 'yellow', yellow: 'green', red: 'blue', green: 'red',
-  })[color] || color;
+  const boardSideColor = (color) => color;
   const keyOf = (p, id) => `${p}-${id}`;
 
   function clearPieces() {
@@ -171,7 +169,7 @@ function init() {
         pickables.push(inmate);
       }
     });
-    cameraTo(SIDE_THETA[boardSideColor(viewerColor)], DEFAULT_PHI, fitRadius(), 0);
+    cameraTo(SIDE_THETA[viewerColor], DEFAULT_PHI, fitRadius(), 0, new THREE.Vector3(0, BOARD_TOP, 0));
   }
 
   // Posiciones finales de todos los personajes según el estado.
@@ -282,7 +280,7 @@ function init() {
       // La cámara ocupa el lado físico del jugador y mira al centro
       // completo del tablero, como desde su asiento.
       cameraTo(
-        SIDE_THETA[boardSideColor(active.color)],
+        SIDE_THETA[active.color],
         DEFAULT_PHI,
         fitRadius() * 1.02,
         900,
@@ -478,7 +476,7 @@ function init() {
     rolling = true;
     sfx.roll();
     const cur = snapshot && players[snapshot.current] ? players[snapshot.current].color : viewerColor;
-    const theta = followTurn ? SIDE_THETA[boardSideColor(cur)] : currentTheta();
+    const theta = followTurn ? SIDE_THETA[cur] : currentTheta();
     await rollDice(dice, [msg.d1, msg.d2], theta, () => sfx.land());
     shownDice = [msg.d1, msg.d2];
     rolling = false;
@@ -674,12 +672,12 @@ function init() {
           if (followTurn) {
             userZoomed = false;
             const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
-            if (active) cameraTo(SIDE_THETA[boardSideColor(active.color)], DEFAULT_PHI, fitRadius() * 0.88, 850, playerFocus(active.index));
+            if (active) cameraTo(SIDE_THETA[boardSideColor(active.color)], DEFAULT_PHI, fitRadius() * 1.02, 850, new THREE.Vector3(0, BOARD_TOP, 0));
           }
         }
         if (msg.sound !== undefined) setSound(msg.sound);
         break;
-      case 'camera': if (msg.color) cameraTo(SIDE_THETA[boardSideColor(msg.color)], DEFAULT_PHI, fitRadius(), 800); break;
+      case 'camera': if (msg.color) cameraTo(SIDE_THETA[msg.color], DEFAULT_PHI, fitRadius(), 800); break;
       default: break;
     }
   }
