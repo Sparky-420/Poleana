@@ -262,12 +262,23 @@ String moveChipLabel(PoleanaGame game, Move m) {
     label += ' · torre';
   }
   if (m.isCapture && m.kind != MoveKind.police) label += ' · come';
-  if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
-      (m.routePath?.any((p) => p >= 100) ?? false)) {
-    label += ' · por arriba, seguro';
-  } else if ((m.kind == MoveKind.move || m.kind == MoveKind.bonus) &&
-      m.routePath != null) {
-    label += ' · por abajo, con riesgo';
+  if (m.kind == MoveKind.move || m.kind == MoveKind.bonus) {
+    final path = m.routePath ?? const <int>[];
+    final takesSafeDetour = path.any((p) => p >= 100);
+    final startsAtGate = m.pieceIds.isNotEmpty &&
+        const [14, 29, 44].contains(
+          game.currentPlayer.pieces[m.pieceIds.first].progress,
+        );
+    final gateIndex = path.indexWhere(
+      (p) => p == 14 || p == 29 || p == 44,
+    );
+    final hasDirectRiskChoice = startsAtGate ||
+        (gateIndex >= 0 && gateIndex < path.length - 1);
+    if (takesSafeDetour) {
+      label += ' · por arriba, seguro';
+    } else if (hasDirectRiskChoice) {
+      label += ' · por abajo, con riesgo';
+    }
   }
   if (m.targetProgress == finishProgress) label += ' · ¡libre!';
   return label;
