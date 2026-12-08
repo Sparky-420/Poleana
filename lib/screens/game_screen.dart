@@ -446,29 +446,35 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _topBar() {
     final current = game.currentPlayer;
+    final diceLabel = game.lastDie1 == null
+        ? 'Dados · —'
+        : 'Dados · ${game.lastDie1} + ${game.lastDie2}';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
       child: Row(
         children: [
           IconButton(
             key: const ValueKey('game-back-button'),
-            icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+            icon: const Icon(Icons.arrow_back_ios_new, size: 19),
             onPressed: () => Navigator.pop(context),
           ),
           Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(
-                color: Wood.chipBg.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(999),
+                color: const Color(0xFF18283B),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: colorFor(current.color), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x44000000), blurRadius: 14, offset: Offset(0, 4)),
+                ],
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 12,
-                    height: 12,
+                    width: 11,
+                    height: 11,
                     decoration: BoxDecoration(
                       color: colorFor(current.color),
                       shape: BoxShape.circle,
@@ -480,18 +486,44 @@ class _GameScreenState extends State<GameScreen> {
                       'Turno · ${current.name}',
                       key: const ValueKey('turn-banner'),
                       overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                       style: const TextStyle(
-                          fontWeight: FontWeight.w800, color: Wood.ink),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFF4EAD8),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          const SizedBox(width: 8),
+          Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF18283B),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0x557A91AC)),
+            ),
+            child: Center(
+              child: Text(
+                diceLabel,
+                key: const ValueKey('hud-dice-label'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFF4EAD8),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
           IconButton(
             key: const ValueKey('sound-toggle-button'),
             tooltip: _sound ? 'Sonido: sí' : 'Sonido: no',
-            icon: Icon(_sound ? Icons.volume_up : Icons.volume_off),
+            icon: Icon(_sound ? Icons.volume_up : Icons.volume_off, size: 20),
             onPressed: _toggleSound,
           ),
           PopupMenuButton<String>(
