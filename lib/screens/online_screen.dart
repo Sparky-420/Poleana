@@ -10,7 +10,8 @@ import 'package:flutter/material.dart';
 import '../online/auth_service.dart';
 import '../online/room_code.dart';
 import '../online/room_service.dart';
-import '../widgets/chess_theme.dart';
+import '../widgets/poleana_theme.dart';
+import '../widgets/poleana_ui.dart';
 import 'room_lobby_screen.dart';
 
 class OnlineScreen extends StatefulWidget {
@@ -143,40 +144,41 @@ class _OnlineScreenState extends State<OnlineScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 32),
-          const Icon(Icons.group, size: 72, color: WoodPalette.frame),
+          const Icon(Icons.group,
+              size: 72, color: PoleanaColors.blue),
           const SizedBox(height: 16),
           const Text(
             'Juega con tus amigos,\nestés donde estés.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: PoleanaColors.cream,
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
             'Entra con tu cuenta de Google para crear una sala '
             'privada e invitar a tus amigos con un código.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, height: 1.4),
+            style: TextStyle(
+              color: PoleanaColors.creamAlt,
+              fontSize: 16,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: 32),
-          ElevatedButton.icon(
+          PoleanaButton(
+            label: _busy ? 'Entrando…' : 'Entrar con Google',
+            icon: Icons.login,
             onPressed: _busy ? null : _signIn,
-            icon: const Icon(Icons.login),
-            label: Text(
-              _busy ? 'Entrando…' : 'Entrar con Google',
-              style: const TextStyle(fontSize: 20),
-            ),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              backgroundColor: WoodPalette.frame,
-              foregroundColor: Colors.white,
-            ),
           ),
           const SizedBox(height: 16),
           const Text(
             'Tu sesión se guarda en este teléfono, no tendrás '
             'que volver a entrar cada vez.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54),
+            style: TextStyle(color: PoleanaColors.muted),
           ),
         ],
       ),
@@ -193,50 +195,49 @@ class _OnlineScreenState extends State<OnlineScreen> {
           const SizedBox(height: 24),
           const Text(
             'Crear sala privada',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: PoleanaColors.cream,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [2, 3, 4].map((n) {
+              final selected = _maxPlayers == n;
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ElevatedButton(
-                    onPressed:
-                        _busy ? null : () => setState(() => _maxPlayers = n),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _maxPlayers == n
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                      foregroundColor:
-                          _maxPlayers == n ? Colors.white : null,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                    ),
-                    child: Text('$n jugadores',
-                        style: const TextStyle(fontSize: 16)),
+                  child: PoleanaButton(
+                    label: '$n jugadores',
+                    variant: selected
+                        ? PoleanaButtonVariant.primary
+                        : PoleanaButtonVariant.ghost,
+                    height: 56,
+                    fontSize: 16,
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _maxPlayers = n),
                   ),
                 ),
               );
             }).toList(),
           ),
           const SizedBox(height: 8),
-          ElevatedButton.icon(
+          PoleanaButton(
+            label: _busy ? 'Creando…' : 'Crear sala',
+            icon: Icons.add,
+            height: 64,
             onPressed: _busy ? null : () => _createRoom(user),
-            icon: const Icon(Icons.add),
-            label: Text(
-              _busy ? 'Creando…' : 'Crear sala',
-              style: const TextStyle(fontSize: 20),
-            ),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              backgroundColor: WoodPalette.frame,
-              foregroundColor: Colors.white,
-            ),
           ),
           const SizedBox(height: 24),
           const Text(
             'Unirse a una sala',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: PoleanaColors.cream,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Row(
@@ -246,23 +247,22 @@ class _OnlineScreenState extends State<OnlineScreen> {
                   controller: _codeController,
                   textCapitalization: TextCapitalization.characters,
                   maxLength: 6,
+                  style: const TextStyle(color: PoleanaColors.cream),
                   decoration: const InputDecoration(
                     labelText: 'Código de la sala',
                     hintText: 'ABC123',
-                    border: OutlineInputBorder(),
                     counterText: '',
                   ),
                   onSubmitted: (_) => _joinRoom(user),
                 ),
               ),
               const SizedBox(width: 8),
-              ElevatedButton(
+              PoleanaButton(
+                label: 'Unirse',
+                height: 56,
+                fontSize: 18,
+                expanded: false,
                 onPressed: _busy ? null : () => _joinRoom(user),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 16),
-                ),
-                child: const Text('Unirse', style: TextStyle(fontSize: 18)),
               ),
             ],
           ),
@@ -271,7 +271,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
             'Si saliste de una partida, vuelve a entrar con el mismo '
             'código y recuperas tu lugar y tus piezas.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54),
+            style: TextStyle(color: PoleanaColors.muted),
           ),
         ],
       ),
@@ -279,43 +279,47 @@ class _OnlineScreenState extends State<OnlineScreen> {
   }
 
   Widget _profileCard(User user) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundImage: user.photoURL != null
-                  ? NetworkImage(user.photoURL!)
-                  : null,
-              child: user.photoURL == null
-                  ? const Icon(Icons.person, size: 32)
-                  : null,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user.displayName ?? 'Jugador',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+    return PoleanaPanel(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundImage: user.photoURL != null
+                ? NetworkImage(user.photoURL!)
+                : null,
+            child: user.photoURL == null
+                ? const Icon(Icons.person, size: 32)
+                : null,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  user.displayName ?? 'Jugador',
+                  style: const TextStyle(
+                    color: PoleanaColors.cream,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
                   ),
-                  Text(
-                    user.email ?? '',
-                    style: const TextStyle(color: Colors.black54),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  user.email ?? '',
+                  style: const TextStyle(color: PoleanaColors.muted),
+                ),
+              ],
             ),
-            TextButton(
-              onPressed: _busy ? null : _signOut,
-              child: const Text('Salir'),
+          ),
+          TextButton(
+            onPressed: _busy ? null : _signOut,
+            child: const Text(
+              'Salir',
+              style: TextStyle(color: PoleanaColors.red),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

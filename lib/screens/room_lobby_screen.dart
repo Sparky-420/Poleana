@@ -1,16 +1,23 @@
-// Sala de espera de una partida privada.
+// Sala de espera de una partida privada (pág. 7 del sistema UI).
 //
 // Muestra el código para compartir, quiénes ya entraron y su
 // pieza. El anfitrión empieza la partida cuando haya mínimo
 // 2 jugadores. Si sales de aquí, tu lugar queda guardado: vuelve
 // a entrar con el mismo código.
+//
+// RoomState NO tiene estado "listo": se muestra "En sala" para
+// todos, sin inventar quién está listo. Tampoco hay chat en el
+// backend de salas: el campo "Escribe un mensaje…" del PDF queda
+// fuera (pendiente de backend).
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../game/poleana_engine.dart';
 import '../online/room_service.dart';
 import '../online/room_state.dart';
-import '../widgets/chess_theme.dart';
+import '../widgets/poleana_theme.dart';
+import '../widgets/poleana_ui.dart';
 import 'online_game_screen.dart';
 
 class RoomLobbyScreen extends StatefulWidget {
@@ -88,6 +95,7 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                 child: Text(
                   'No se pudo cargar la sala: ${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: const TextStyle(color: PoleanaColors.creamAlt),
                 ),
               ),
             );
@@ -108,7 +116,10 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                 const Text(
                   'Comparte este código con tus amigos:',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16),
+                  style: TextStyle(
+                    color: PoleanaColors.creamAlt,
+                    fontSize: 16,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 InkWell(
@@ -118,13 +129,8 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                       const SnackBar(content: Text('Código copiado')),
                     );
                   },
-                  child: Container(
+                  child: PoleanaPanel(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: WoodPalette.cell,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: WoodPalette.frame, width: 2),
-                    ),
                     child: Text(
                       room.code,
                       textAlign: TextAlign.center,
@@ -132,7 +138,7 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 8,
-                        color: WoodPalette.frame,
+                        color: PoleanaColors.cream,
                       ),
                     ),
                   ),
@@ -141,76 +147,99 @@ class _RoomLobbyScreenState extends State<RoomLobbyScreen> {
                 const Text(
                   'Toca el código para copiarlo.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(color: PoleanaColors.muted),
                 ),
                 const SizedBox(height: 24),
                 Text(
                   'Jugadores (${room.players.length}/${room.maxPlayers})',
                   style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.bold),
+                    color: PoleanaColors.cream,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 ...room.players.map((p) {
                   final isMe = p.uid == widget.user.uid;
-                  final info = pieceInfoFor(p.color);
-                  return Card(
-                    child: ListTile(
-                      leading: CircleAvatar(
-                        backgroundImage: p.photoUrl != null
-                            ? NetworkImage(p.photoUrl!)
-                            : null,
-                        backgroundColor: WoodPalette.special,
-                        child: p.photoUrl == null
-                            ? Text(
-                                info.glyphWhite,
-                                style: const TextStyle(
-                                  color: WoodPalette.ink,
-                                  fontSize: 24,
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: PoleanaPanel(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          PlayerAvatar(
+                            name: p.name,
+                            color: p.color,
+                            size: 48,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${p.name}${isMe ? ' (tú)' : ''}',
+                                  style: const TextStyle(
+                                    color: PoleanaColors.cream,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
                                 ),
-                              )
-                            : null,
+                                Text(
+                                  p.color.label,
+                                  style: const TextStyle(
+                                      color: PoleanaColors.muted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: p.isHost
+                                  ? PoleanaColors.blue
+                                  : PoleanaColors.panelAlt,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              p.isHost ? 'Anfitrión' : 'En sala',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      title: Text(
-                        '${p.name}${isMe ? ' (tú)' : ''}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Text(info.name),
-                      trailing: p.isHost
-                          ? const Chip(label: Text('Anfitrión'))
-                          : null,
                     ),
                   );
                 }),
                 const SizedBox(height: 24),
                 if (isHost)
-                  ElevatedButton(
+                  PoleanaButton(
+                    label: _busy
+                        ? 'Empezando…'
+                        : 'Empezar partida (${room.players.length} jugadores)',
                     onPressed: _busy || room.players.length < 2
                         ? null
                         : _startGame,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      backgroundColor: WoodPalette.frame,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: Text(
-                      _busy
-                          ? 'Empezando…'
-                          : 'Empezar partida (${room.players.length} jugadores)',
-                      style: const TextStyle(fontSize: 20),
-                    ),
                   )
                 else
                   const Text(
                     'Esperando a que el anfitrión empiece la partida…',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16),
+                    style: TextStyle(
+                      color: PoleanaColors.creamAlt,
+                      fontSize: 16,
+                    ),
                   ),
                 const SizedBox(height: 16),
                 const Text(
                   'Si sales de la sala, tu lugar queda guardado: '
                   'vuelve a entrar con el mismo código.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(color: PoleanaColors.muted),
                 ),
               ],
             ),

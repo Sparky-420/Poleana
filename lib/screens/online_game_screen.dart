@@ -1,8 +1,8 @@
 // Partida en línea de una sala privada.
 //
 // El estado de la partida vive en Firestore y llega por snapshots.
-// Cada cliente mantiene un motor local (las mismas reglas de la
-// casa) reconstruido desde ese estado: las jugadas se validan con
+// Cada cliente mantiene un motor local (el Reglamento v3.3)
+// reconstruido desde ese estado: las jugadas se validan con
 // el motor antes de enviarse, y las jugadas remotas se validan
 // al recibirlas (validateTransition). Si una jugada remota no
 // fuera legal, se conserva el estado anterior y se avisa.
@@ -16,8 +16,11 @@ import '../game/poleana_engine.dart';
 import '../online/room_service.dart';
 import '../online/room_state.dart';
 import '../widgets/board_widget.dart';
-import '../widgets/chess_theme.dart';
 import '../widgets/dice_widget.dart';
+import '../widgets/piece_cards.dart';
+import '../widgets/player_colors.dart';
+import '../widgets/poleana_theme.dart';
+import '../widgets/poleana_ui.dart';
 
 class OnlineGameScreen extends StatefulWidget {
   const OnlineGameScreen({
@@ -134,24 +137,25 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final winner = _game!.players[_game!.winnerIndex!];
     Future.microtask(() {
       if (!mounted) return;
-      showDialog(
+      showPoleanaDialog<void>(
         context: context,
+        title: '¡VICTORIA!',
         barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: Text('¡${winner.name} ganó!'),
-          content: Text(
-            '${winner.name} sacó sus 4 piezas de la cárcel y las llevó a la meta.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pop(context);
-              },
-              child: const Text('Volver'),
-            ),
-          ],
+        content: Text(
+          '${winner.name} sacó sus 4 piezas de la cárcel y las llevó a la meta.',
+          textAlign: TextAlign.center,
         ),
+        actions: [
+          PoleanaButton(
+            label: 'Volver',
+            variant: PoleanaButtonVariant.navy,
+            height: 60,
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context);
+            },
+          ),
+        ],
       );
     });
   }
@@ -255,7 +259,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     }
   }
 
-  void _onPieceTap(int playerIndex, int pieceId) {
+  void _onPieceTap(int playerIndex, int pieceId) async {
     final game = _game;
     if (game == null || game.isGameOver) return;
     if (!_isMyTurn || playerIndex != _myIndex) return;
@@ -266,18 +270,51 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     final movesForPiece =
         _legalMoves.where((m) => m.pieceIds.contains(pieceId)).toList();
     if (movesForPiece.isEmpty) return;
-    setState(() {
-      _selectedKey = _selectedKey == key ? null : key;
-    });
+    setState(() => _selectedKey = key);
+    final move = await showMovePickerSheet(
+      context: context,
+      game: game,
+      pieceLetterLabel: pieceLetter(pieceId),
+      moves: movesForPiece,
+    );
+    if (!mounted) return;
+    setState(() => _selectedKey = null);
+    if (move != null) _applyMove(move);
   }
 
-  List<Move> get _selectedMoves {
+  Future<void> _showBonusSheet() async {
     final game = _game;
-    if (_selectedKey == null || game == null) return [];
-    final parts = _selectedKey!.split('-');
-    final pieceId = int.parse(parts[1]);
-    return _legalMoves.where((m) => m.pieceIds.contains(pieceId)).toList();
+    if (game == null) return;
+    final moves =
+        _legalMoves.where((m) => m.kind == MoveKind.bonus).toList();
+    if (moves.isEmpty) return;
+    final move = await showMovePickerSheet(
+      context: context,
+      game: game,
+      pieceLetterLabel: 'bonus +10',
+      moves: moves,
+      title: 'Captura especial',
+    );
+    if (move != null && mounted) _applyMove(move);
   }
+
+  Future<void> _showPoliceSheet() async {
+    final game = _game;
+    if (game == null) return;
+    final moves = _policeMoves;
+    if (moves.isEmpty) return;
+    final move = await showMovePickerSheet(
+      context: context,
+      game: game,
+      pieceLetterLabel: 'policía',
+      moves: moves,
+      title: 'Policía (casilla 3)',
+    );
+    if (move != null && mounted) _applyMove(move);
+  }
+
+  List<Move> get _policeMoves =>
+      _legalMoves.where((m) => m.kind == MoveKind.police).toList();
 
   Future<void> _applyMove(Move move) async {
     final game = _game;
@@ -316,6 +353,26 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
     } catch (e) {
       _rebuildFromLastAccepted();
       _showError('No se pudo enviar la jugada: $e');
+    }
+    if (wasCapture && mounted && !game.isGameOver) {
+      showPoleanaDialog<void>(
+        context: context,
+        title: '¡Capturado!',
+        titleColor: PoleanaColors.red,
+        content: const Text(
+          'Comiste una ficha rival: vuelve a la cárcel y tienes +10 '
+          'para una sola pieza.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          PoleanaButton(
+            label: 'Continuar',
+            variant: PoleanaButtonVariant.danger,
+            height: 60,
+            onPressed: () => Navigator.pop(context),
+          ),
+        ],
+      );
     }
   }
 
@@ -361,32 +418,43 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                 children: [
                   _playersRow(game),
                   const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TurnChip(
+                          playerName: game.currentPlayer.name,
+                          color: game.currentPlayer.color,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      DiceChip(die1: game.die1, die2: game.die2),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   if (_validationWarning != null)
                     Container(
                       padding: const EdgeInsets.all(10),
                       margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        color: Colors.orange.shade100,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.orange.shade300),
+                        color: PoleanaColors.panel,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: PoleanaColors.yellow),
                       ),
                       child: Text(
                         _validationWarning!,
-                        style: TextStyle(color: Colors.orange.shade900),
+                        style: const TextStyle(
+                            color: PoleanaColors.yellow),
                       ),
                     ),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: WoodPalette.cell,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                          color: WoodPalette.frame, width: 2),
-                    ),
+                  PoleanaPanel(
+                    padding: const EdgeInsets.all(14),
                     child: Text(
-                      'Turno: ${game.currentPlayer.name}  •  $_hint',
+                      _hint,
                       style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                        color: PoleanaColors.cream,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -396,79 +464,124 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                     selectedKey: _selectedKey,
                     onPieceTap: _onPieceTap,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       DiceWidget(value: _displayDie1),
                       const SizedBox(width: 12),
                       DiceWidget(value: _displayDie2),
-                      const SizedBox(width: 16),
-                      ElevatedButton(
-                        onPressed: _isMyTurn && game.canRoll && !_rolling
-                            ? _humanRoll
-                            : null,
-                        style: ElevatedButton.styleFrom(
+                      if (game.die1 != null && game.die2 != null) ...[
+                        const SizedBox(width: 12),
+                        Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 28, vertical: 16),
-                          backgroundColor: WoodPalette.frame,
-                          foregroundColor: Colors.white,
+                              horizontal: 12, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: PoleanaColors.panel,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                                color: PoleanaColors.green),
+                          ),
+                          child: Text(
+                            'Suma: ${game.die1! + game.die2!}',
+                            style: const TextStyle(
+                              color: PoleanaColors.cream,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
-                        child: Text(_rolling ? 'Tirando…' : 'Tirar',
-                            style: const TextStyle(fontSize: 20)),
-                      ),
+                      ],
                     ],
                   ),
-                  if (game.pendingBonus > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        'Bonus +10 pendiente: muévelo con UNA pieza.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: WoodPalette.frame,
-                        ),
-                      ),
-                    ),
-                  if (_selectedMoves.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  PoleanaButton(
+                    label: _rolling ? 'Tirando…' : 'Lanzar dados',
+                    icon: Icons.casino,
+                    onPressed: _isMyTurn && game.canRoll && !_rolling
+                        ? _humanRoll
+                        : null,
+                  ),
+                  if (game.pendingBonus > 0 && _isMyTurn) ...[
                     const SizedBox(height: 12),
-                    const Text('Elige el movimiento:',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _selectedMoves.map((m) {
-                        var label = m.label;
-                        if (m.kind == MoveKind.move) {
-                          label = 'Mover ${m.steps}'
-                              '${m.steps == (game.die1 ?? 0) + (game.die2 ?? 0) ? ' (suma)' : ''}';
-                        }
-                        if (m.kind == MoveKind.bonus) label = 'Bonus +10';
-                        if (m.isCapture) label += ' ¡come!';
-                        return ElevatedButton(
-                          onPressed: () => _applyMove(m),
-                          child: Text(label),
-                        );
-                      }).toList(),
+                    PoleanaButton(
+                      label: 'Mover +10 casillas',
+                      variant: PoleanaButtonVariant.warning,
+                      icon: Icons.add_circle,
+                      onPressed: _showBonusSheet,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Captura especial: elige una ficha para jugar el +10.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: PoleanaColors.muted),
                     ),
                   ],
+                  if (_policeMoves.isNotEmpty && _isMyTurn) ...[
+                    const SizedBox(height: 12),
+                    PoleanaButton(
+                      label: 'Policía (casilla 3)',
+                      variant: PoleanaButtonVariant.navy,
+                      icon: Icons.local_police,
+                      height: 60,
+                      onPressed: _showPoliceSheet,
+                    ),
+                  ],
+                  if (_isMyTurn &&
+                      !game.canRoll &&
+                      _legalMoves.isEmpty &&
+                      !game.isGameOver) ...[
+                    const SizedBox(height: 12),
+                    PoleanaButton(
+                      label: 'Terminar turno',
+                      variant: PoleanaButtonVariant.ghost,
+                      onPressed: _submitPass,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Fichas',
+                    style: TextStyle(
+                      color: PoleanaColors.cream,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  PieceCards(game: game),
                   const SizedBox(height: 12),
-                  const Text('Registro',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: room.log.isEmpty
-                            ? [const Text('Sin jugadas todavía.')]
-                            : room.log.reversed
-                                .take(6)
-                                .map((e) => Text('• $e'))
-                                .toList(),
-                      ),
+                  const Text(
+                    'Registro',
+                    style: TextStyle(
+                      color: PoleanaColors.cream,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  PoleanaPanel(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: room.log.isEmpty
+                          ? [
+                              const Text(
+                                'Sin jugadas todavía.',
+                                style: TextStyle(
+                                    color: PoleanaColors.muted),
+                              )
+                            ]
+                          : room.log.reversed
+                              .take(6)
+                              .map((e) => Padding(
+                                    padding: const EdgeInsets.only(
+                                        bottom: 4),
+                                    child: Text(
+                                      '• $e',
+                                      style: const TextStyle(
+                                          color:
+                                              PoleanaColors.creamAlt),
+                                    ),
+                                  ))
+                              .toList(),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -476,7 +589,7 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
                     'Si sales de la partida, tu lugar queda guardado: '
                     'vuelve a entrar con el código de la sala.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54),
+                    style: TextStyle(color: PoleanaColors.muted),
                   ),
                 ],
               ),
@@ -491,32 +604,32 @@ class _OnlineGameScreenState extends State<OnlineGameScreen> {
       children: game.players.map((p) {
         final isCurrent = p.playerIndex == game.currentPlayerIndex;
         final isMe = p.playerIndex == _myIndex;
-        final info = pieceInfoFor(p.color);
+        final color = playerColorValue(p.color);
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isCurrent
-                ? WoodPalette.special.withValues(alpha: 0.5)
-                : Colors.grey.shade100,
+                ? color.withValues(alpha: 0.25)
+                : PoleanaColors.panel,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isCurrent ? WoodPalette.frame : Colors.grey.shade300,
+              color: isCurrent ? color : PoleanaColors.border,
               width: isCurrent ? 2 : 1,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                info.glyphWhite,
-                style: const TextStyle(fontSize: 18, height: 1),
-              ),
+              PlayerDot(color: p.color, size: 14),
               const SizedBox(width: 6),
               Text(
-                '${p.name}${isMe ? ' (tú)' : ''}  •  libres ${p.freeCount}/4',
+                '${p.name}${isMe ? ' (tú)' : ''}  •  meta ${p.freeCount}/4'
+                '${p.errors > 0 ? '  •  errores ${p.errors}' : ''}',
                 style: TextStyle(
-                    fontWeight:
-                        isCurrent ? FontWeight.bold : FontWeight.normal),
+                  color: PoleanaColors.cream,
+                  fontWeight:
+                      isCurrent ? FontWeight.bold : FontWeight.normal,
+                ),
               ),
             ],
           ),
