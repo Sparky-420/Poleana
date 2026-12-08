@@ -17,10 +17,10 @@ class Wood {
   static const onAmber = Color(0xFFFFFFFF);
   static const danger = Color(0xFFFF5C68);
   static const success = Color(0xFF43D6A0);
-  static const blue = Color(0xFF4C9EFF);
-  static const red = Color(0xFFFF626E);
-  static const yellow = Color(0xFFFFC247);
-  static const green = Color(0xFF43D6A0);
+  static const blue = Color(0xFF3488F5);
+  static const red = Color(0xFFFF4B52);
+  static const yellow = Color(0xFFFFC928);
+  static const green = Color(0xFF35C98B);
 
   static const amberGradient = LinearGradient(
     begin: Alignment.topLeft,
