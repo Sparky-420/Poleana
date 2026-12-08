@@ -207,10 +207,9 @@ function init() {
       if (g.length === 1) {
         out[keyOf(g[0].p, g[0].id)] = { x: base.x, y: BOARD_TOP, z: base.z, s: inJail ? 0.86 : inGoal ? 0.5 : 1 };
       } else if (g.length === 2 && g[0].p === g[1].p) {
-        // Torre: dos fichas apiladas.
-        const h = pieces[keyOf(g[0].p, g[0].id)]?.mesh.userData.height || 0.85;
-        out[keyOf(g[0].p, g[0].id)] = { x: base.x, y: BOARD_TOP, z: base.z, s: 0.95 };
-        out[keyOf(g[1].p, g[1].id)] = { x: base.x, y: BOARD_TOP + h * 0.95 * 0.9, z: base.z, s: 0.78 };
+        // Dos compañeros comparten casilla, pero permanecen de pie lado a lado.
+        out[keyOf(g[0].p, g[0].id)] = { x: base.x - 0.2, y: BOARD_TOP, z: base.z, s: 0.72 };
+        out[keyOf(g[1].p, g[1].id)] = { x: base.x + 0.2, y: BOARD_TOP, z: base.z, s: 0.72 };
       } else {
         const offs = [[-0.24, -0.24], [0.24, 0.24], [0.24, -0.24], [-0.24, 0.24]];
         g.forEach((pc, i) => {
@@ -500,7 +499,10 @@ function init() {
     const list = Object.values(pieces).filter((pc) => pc.p === winner);
     const t0 = performance.now();
     list.forEach((pc, i) => { pc.celebrate = { t0: t0 + i * 120 }; });
-    setTimeout(() => list.forEach((pc) => { pc.celebrate = null; }), 4200);
+    setTimeout(() => list.forEach((pc) => {
+      pc.celebrate = null;
+      pc.inmate.position.y = BOARD_TOP;
+    }), 4200);
   }
 
   // ---------------- Cámara ----------------
