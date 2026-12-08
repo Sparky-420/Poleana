@@ -672,7 +672,7 @@ class _GameScreenState extends State<GameScreen> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: Wood.panel.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Wood.line),
       ),
       child: Column(
@@ -721,7 +721,7 @@ class _GameScreenState extends State<GameScreen> {
                   key: const ValueKey('roll-dice-button'),
                   label: _busy && game.lastDie1 == null
                       ? 'Tirando…'
-                      : game.drawPending ? 'Tirar sorteo' : 'Tirar los dados',
+                      : game.drawPending ? 'Tirar sorteo' : 'Lanzar dados',
                   icon: Icons.casino,
                   onPressed: canRoll ? _doRoll : null,
                 ),
