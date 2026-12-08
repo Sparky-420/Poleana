@@ -431,6 +431,25 @@ function init() {
       return fallback;
     })();
     const isBonus = msg.kind === 'bonus';
+    let orderingOfficer = null;
+    if (isBonus && group.length) {
+      // En el bono por captura con suma, la patrulla le da la orden
+      // al reo que el jugador acaba de seleccionar para avanzar +10.
+      const chosen = group[0].inmate;
+      orderingOfficer = createInmate(0x244b78, 90 + msg.player, 'police');
+      orderingOfficer.position.set(
+        chosen.position.x + 0.78, BOARD_TOP, chosen.position.z + 0.72,
+      );
+      orderingOfficer.rotation.y = Math.atan2(
+        chosen.position.x - orderingOfficer.position.x,
+        chosen.position.z - orderingOfficer.position.z,
+      );
+      scene.add(orderingOfficer);
+      animateInmate(orderingOfficer, performance.now(), 'order');
+      await tween(520, () => {
+        animateInmate(orderingOfficer, performance.now(), 'order');
+      });
+    }
     // La salida de cárcel es una fuga: se ve correr desde la celda
     // hasta la casilla de salida después de que el jugador la elige.
     for (let i = 0; i < path.length; i++) {
@@ -466,7 +485,9 @@ function init() {
         // El jugador que comió al rival se voltea y da el pitazo.
         // Después llega la patrulla y ejecuta el arresto y traslado.
         const informer = group[0];
-        if (informer) {
+        if (informer && !msg.captureBySum) {
+          // Con un solo dado, el delator hace el pitazo y permanece
+          // en la casilla donde terminó su captura.
           informer.motion = 'signal';
           informer.inmate.rotation.y = Math.atan2(
             victim.inmate.position.x - informer.inmate.position.x,
@@ -487,6 +508,7 @@ function init() {
     } else if (msg.from < 0) {
       flash(end.x, end.z, 0xe8a33d);
     }
+    if (orderingOfficer) scene.remove(orderingOfficer);
     group.forEach((pc) => {
       pc.anim = false;
       pc.motion = 'idle';
