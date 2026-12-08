@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
 import '../theme/wood_theme.dart';
-import '../widgets/board_widget.dart';
 import 'game_screen.dart';
 
 class LobbyScreen extends StatefulWidget {
@@ -89,7 +88,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   Widget _playerRow(int i) {
     final p=widget.configs[i];
     return Padding(padding: const EdgeInsets.only(bottom: 9), child: Row(children: [
-      Container(width: 12,height: 12,decoration: BoxDecoration(color: colorFor(p.color),shape: BoxShape.circle)),
+      Container(width: 12,height: 12,decoration: BoxDecoration(color: playerTint(p.color),shape: BoxShape.circle)),
       const SizedBox(width: 9),
       Expanded(child: TextField(controller: _names[i], style: const TextStyle(color: Wood.ink,fontWeight: FontWeight.w700),
         decoration: InputDecoration(isDense:true, hintText:'Nombre', filled:true,fillColor:Wood.chipBg,
