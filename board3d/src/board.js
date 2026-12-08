@@ -8,7 +8,8 @@ import {
 const PX = 120; // píxeles por unidad (casilla = 1)
 const SIZE = 17; // 16 casillas + marco
 const BOARD_H = 0.5;
-export const BOARD_TOP = BOARD_H; // y de la superficie
+const TILE_H = 0.12;
+export const BOARD_TOP = BOARD_H + TILE_H; // superficie superior real de las casillas
 
 // Coordenada de borde (0..16) -> píxel del canvas.
 function e2p(v) { return (v + 0.5) * PX; }
@@ -234,6 +235,137 @@ export function buildBoard(maxAniso, colors = ['red', 'blue', 'green', 'yellow']
   slab.receiveShadow = true;
   slab.castShadow = true;
   group.add(slab);
+
+  // ---------------- Casillas y cárceles con volumen real ----------------
+  // La textura conserva la identidad gráfica, pero cada casilla ahora es
+  // una pieza física independiente con canto, sombra y altura.
+  const sideWood = new THREE.MeshStandardMaterial({
+    color: 0x68401f, roughness: 0.58, metalness: 0.02,
+  });
+  const tileTextures = new Map();
+  const tileTexture = (label, rot, fill) => {
+    if (!label) return null;
+    const key = `${label}|${Math.round(rot * 100)}|${fill}`;
+    if (tileTextures.has(key)) return tileTextures.get(key);
+    const canvas = document.createElement('canvas');
+    canvas.width = 160; canvas.height = 160;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = fill;
+    ctx.fillRect(0, 0, 160, 160);
+    ctx.strokeStyle = 'rgba(42,25,12,0.8)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, 152, 152);
+    ctx.save();
+    ctx.translate(80, 80);
+    ctx.rotate(rot);
+    ctx.fillStyle = '#21170e';
+    ctx.font = '800 66px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 0, 2);
+    ctx.restore();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = maxAniso;
+    tileTextures.set(key, texture);
+    return texture;
+  };
+  const raisedTile = (c, r, w, h, fill, label, rot = 0, depth = TILE_H) => {
+    const top = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: tileTexture(label, rot, fill),
+      roughness: 0.48,
+      metalness: 0.015,
+    });
+    const geometry = new THREE.BoxGeometry(
+      Math.max(0.12, w - 0.075), depth, Math.max(0.12, h - 0.075),
+    );
+    const mesh = new THREE.Mesh(geometry, [
+      sideWood, sideWood, top, sideWood, sideWood, sideWood,
+    ]);
+    mesh.position.set(c + w / 2 - 8, BOARD_H + depth / 2, r + h / 2 - 8);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+
+  // Circuito exterior: 60 piezas elevadas, con la numeración orientada
+  // hacia el lado al que pertenece cada tramo.
+  for (let t = 0; t < 60; t++) {
+    const [c, r] = trackCell(t);
+    const side = Math.floor(t / 15);
+    const pos = t % 15;
+    const label = SIDE_LABELS[pos] === null ? '➤' : SIDE_LABELS[pos];
+    const fill = pos === 0 || pos === 9 || pos === 6
+      ? '#d9bd7f' : '#f8efdb';
+    raisedTile(c, r, 1, 1, fill, label, SIDE_TEXT_ROT[side]);
+  }
+
+  // Las siete casillas de cada escalera y las siete de cada zona segura.
+  for (let side = 0; side < 4; side++) {
+    STAIRS[side].forEach(([c, r], k) => {
+      raisedTile(c, r, 1, 1, COLOR_CSS[colors[side]], String(k + 1),
+        SIDE_TEXT_ROT[side]);
+    });
+    const horiz = side === 0 || side === 2;
+    ROWS[side].forEach(([c, r], k) => {
+      const w = k >= 1 && k <= 5 && horiz ? 1.24 : 1;
+      const h = k >= 1 && k <= 5 && !horiz ? 1.24 : 1;
+      raisedTile(c + 0.5 - w / 2, r + 0.5 - h / 2, w, h,
+        '#f8efdb', String(k + 1), SIDE_TEXT_ROT[side]);
+    });
+  }
+
+  // Cada cárcel es una plataforma poligonal extruida, no una ilustración
+  // pegada al tablero. Los cuatro huecos se modelan como alojamientos.
+  const jailMat = new THREE.MeshStandardMaterial({
+    color: 0xe2c98d, roughness: 0.62, metalness: 0.015,
+  });
+  const jailHoleMat = new THREE.MeshStandardMaterial({
+    color: 0x382311, roughness: 0.82,
+  });
+  const jailRimMat = new THREE.MeshStandardMaterial({
+    color: 0xb98d52, roughness: 0.48, metalness: 0.08,
+  });
+  for (let side = 0; side < 4; side++) {
+    const shape = new THREE.Shape();
+    BLOCKS[side].forEach(([c, r], i) => {
+      const x = c - 8;
+      const y = 8 - r;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    });
+    shape.closePath();
+    const jailGeometry = new THREE.ExtrudeGeometry(shape, {
+      depth: TILE_H, bevelEnabled: true, bevelThickness: 0.025,
+      bevelSize: 0.025, bevelSegments: 2, steps: 1,
+    });
+    jailGeometry.rotateX(-Math.PI / 2);
+    const jail = new THREE.Mesh(jailGeometry, jailMat);
+    jail.position.y = BOARD_H;
+    jail.castShadow = true;
+    jail.receiveShadow = true;
+    group.add(jail);
+
+    for (const [c, r] of YARD[side]) {
+      const x = c + 0.5 - 8;
+      const z = r + 0.5 - 8;
+      const hole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.37, 0.39, 0.018, 40),
+        jailHoleMat,
+      );
+      hole.position.set(x, BOARD_TOP - 0.009, z);
+      hole.receiveShadow = true;
+      group.add(hole);
+      const lip = new THREE.Mesh(
+        new THREE.TorusGeometry(0.38, 0.035, 8, 40),
+        jailRimMat,
+      );
+      lip.rotation.x = Math.PI / 2;
+      lip.position.set(x, BOARD_TOP + 0.006, z);
+      lip.castShadow = true;
+      group.add(lip);
+    }
+  }
 
   // Marco de nogal en relieve.
   const rimTex = new THREE.CanvasTexture(woodCanvas(1024, 64, '#4a2a12', '#24130a', '#6e4220', 11, 18));
