@@ -414,7 +414,10 @@ function init() {
     const positions = owned.map((pc) => progressWorld(pc.routeColor || color, pc.progress, pc.id));
     if (!positions.length) {
       const jailed = list.filter((pc) => pc.p === playerIndex && pc.progress < 0);
-      positions.push(...jailed.map((pc) => progressWorld(color, -1, pc.id)));
+      // Las fichas en cárcel usan el color de casilla adaptado al tablero
+      // histórico, no el color lógico del motor v3.3.
+      positions.push(...jailed.map((pc) =>
+        progressWorld(pc.routeColor || color, -1, pc.id)));
     }
     if (!positions.length) return new THREE.Vector3(0, BOARD_TOP, 0);
     const center = positions.reduce((v, p) => v.add(new THREE.Vector3(p.x, BOARD_TOP, p.z)), new THREE.Vector3());
