@@ -996,11 +996,17 @@ class PoleanaGame {
     } else {
       final piece = player.pieces[move.pieceIds.first];
       final wasBonus = move.kind == MoveKind.bonus;
+      // El bono +10 solo nace cuando la captura se hace usando la suma
+      // de los dos dados, no cuando se usa un dado individual.
+      final captureWithDiceSum = move.isCapture &&
+          move.kind == MoveKind.move &&
+          remainingDice.length == 2 &&
+          move.steps == remainingDice[0] + remainingDice[1];
       piece.progress = move.targetProgress;
       if (move.isCapture) {
         final rival = players[move.capturedPlayerIndex!];
         rival.pieces[move.capturedPieceId!].progress = -1;
-        pendingBonus = captureBonus;
+        pendingBonus = captureWithDiceSum ? captureBonus : 0;
       } else if (wasBonus) {
         pendingBonus = 0;
       }
