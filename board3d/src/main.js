@@ -361,9 +361,19 @@ function init() {
       }
       return;
     }
+    // Al salir de cárcel, el reo deja su celda y aparece la ficha
+    // que continuará el recorrido por el tablero.
+    group.forEach((pc) => {
+      pc.anim = true;
+      pc.selected = false;
+      if (msg.from < 0) {
+        pc.inmate.visible = false;
+        pc.mesh.visible = true;
+        pc.ring.visible = true;
+      }
+    });
     // La cámara no persigue cada ficha durante el movimiento: mantiene
     // el encuadre del turno y evita acercamientos que cortan el tablero.
-    group.forEach((pc) => { pc.anim = true; pc.selected = false; });
     clearMarkers();
     const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
     const path = Array.isArray(msg.path) ? msg.path : (() => {
