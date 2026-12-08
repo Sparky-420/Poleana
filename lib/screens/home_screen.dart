@@ -180,10 +180,111 @@ class _HomeScreenState extends State<HomeScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
               children: [
-                _homeHero(compact: true),
-                const SizedBox(height: 18),
+              Row(children: [
                 _brandMark(),
-                Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
+                  const Text('EL CLÁSICO MEXICANO', style: woodLabelStyle),
+                ])),
+                _roundIcon(Icons.person_outline, 'Perfil', _showProfile),
+                const SizedBox(width: 8),
+                _roundIcon(Icons.tune_rounded, 'Opciones', _showOptions),
+              ]),
+              const SizedBox(height: 28),
+              Container(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xCC234568), Color(0xAA10243D), Color(0xCC0D1D32)],
+                  ),
+                  border: Border.all(color: const Color(0x557BA8D7)),
+                  boxShadow: const [BoxShadow(color: Color(0x332D8FEA), blurRadius: 32, offset: Offset(0, 12))],
+                ),
+                child: Column(children: [
+                  Container(
+                    width: 104, height: 104,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0x332E80C9),
+                      border: Border.all(color: const Color(0x667DBBFF), width: 1.5),
+                    ),
+                    child: const Icon(Icons.casino_rounded, size: 58, color: Wood.amber),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Tu siguiente jugada\nte espera.', textAlign: TextAlign.center,
+                    style: woodTitleStyle.copyWith(fontSize: 29, height: 1.12)),
+                  const SizedBox(height: 9),
+                  const Text('Estrategia, suerte y libertad. Reúne a tu equipo y escapa de la cárcel.',
+                    textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, height: 1.45)),
+                  const SizedBox(height: 22),
+                  AmberButton(
+                    key: const ValueKey('start-game-button'),
+                    label: 'Iniciar partida', icon: Icons.play_arrow_rounded, height: 60,
+                    onPressed: _startGame,
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 24),
+              _sectionTitle('PREPARA TU PARTIDA'),
+              const SizedBox(height: 12),
+              _glassPanel(children: [
+                const Text('Jugadores', style: woodLabelStyle),
+                const SizedBox(height: 10),
+                Row(children: [for(final n in [2,3,4]) Expanded(child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _segment('$n', playerCount == n, () => setState(() {
+                    playerCount=n;
+                    if(!activeColors.contains(humanColor)) humanColor=PlayerColor.red;
+                  })),
+                ))]),
+                const SizedBox(height: 20),
+                const Text('Modo de juego', style: woodLabelStyle),
+                const SizedBox(height: 10),
+                _modeButton(
+                  key: const ValueKey('mode-cpu-button'),
+                  title: 'Contra la CPU', subtitle: 'Juega contra oponentes controlados por la máquina',
+                  icon: Icons.smart_toy_outlined, selected: vsCpu,
+                  onTap: () => setState(() => vsCpu=true),
+                ),
+                const SizedBox(height: 9),
+                _modeButton(
+                  key: const ValueKey('mode-local-button'),
+                  title: 'Local entre amigos', subtitle: 'Comparte el teléfono y juega por turnos',
+                  icon: Icons.groups_2_outlined, selected: !vsCpu,
+                  onTap: () => setState(() => vsCpu=false),
+                ),
+                if(!vsCpu) ...[
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _openLobby,
+                      icon: const Icon(Icons.meeting_room_outlined),
+                      label: const Text('Abrir lobby de juego'),
+                    ),
+                  ),
+                ],
+                if(vsCpu) ...[
+                  const SizedBox(height: 20),
+                  const Text('TU EQUIPO', style: woodLabelStyle),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 9, runSpacing: 9, children: [for(final c in activeColors) _colorPick(c)]),
+                ] else ...[
+                  const SizedBox(height: 16),
+                  _nameField(),
+                ],
+              ]),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: _secondaryAction(Icons.menu_book_outlined, 'Tutorial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesScreen())))),
+                const SizedBox(width: 10),
+                Expanded(child: _secondaryAction(Icons.leaderboard_outlined, 'Resultados', _showResults)),
+              ]),
+              const SizedBox(height: 18),
+              const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
+                textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
               ],
             );
           }),
