@@ -362,7 +362,10 @@ class PoleanaGame {
               captureConsumesBothDice: captured != null,
             ));
           }
-          if (jail.length >= 2 && _destinationOk(player, 0)) {
+          // Salir con dos fichas ocupa dos espacios: la casilla debe estar vacía.
+          // _destinationOk permitiría una ficha previa y produciría una torre de tres.
+          if (jail.length >= 2 && piecesAt(player, 0).isEmpty &&
+              _destinationOk(player, 0)) {
             moves.add(Move(
               pieceIds: [jail[0].id, jail[1].id],
               kind: MoveKind.exitTower,
@@ -377,13 +380,15 @@ class PoleanaGame {
     // --- Movimientos normales ---
     moves.addAll(_normalMoves(player, remainingDice, MoveKind.move));
 
-    // Prioridad obligatoria: primero golpear, después salir y al final avanzar.
-    final captures = moves.where((m) => m.isCapture).toList();
-    if (captures.isNotEmpty) return captures;
+    // Prioridad obligatoria de esta regla: si la tirada permite salir,
+    // la salida de cárcel se resuelve antes que una captura disponible.
     final exits = moves.where((m) =>
         m.kind == MoveKind.exitStart || m.kind == MoveKind.exitThree ||
         m.kind == MoveKind.exitSix || m.kind == MoveKind.exitTower).toList();
     if (exits.isNotEmpty) return exits;
+    // Si no existe salida legal, priorizar capturas sobre movimientos normales.
+    final captures = moves.where((m) => m.isCapture).toList();
+    if (captures.isNotEmpty) return captures;
     return moves.where((m) => m.kind == MoveKind.move).toList();
   }
 
