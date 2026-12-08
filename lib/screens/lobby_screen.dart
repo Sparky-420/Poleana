@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
 import '../theme/wood_theme.dart';
+import '../widgets/board_widget.dart';
 import 'game_screen.dart';
 
 class LobbyScreen extends StatefulWidget {
