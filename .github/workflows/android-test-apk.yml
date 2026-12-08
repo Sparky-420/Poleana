@@ -6,7 +6,7 @@ on:
     branches:
       - build/android-test-apk
       - feat/v33-rules-rebuild
-      - feat/v33-canva-ui
+      - feat/canva-ui-v33
     paths:
       - "lib/**"
       - "test/**"
