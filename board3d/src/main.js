@@ -265,15 +265,15 @@ function init() {
       const active = players[msg.current];
       userZoomed = false;
       camTween = null;
-      // Cambia la orientación al lado del jugador, pero conserva
-      // el tablero completo centrado. No apuntar al promedio de sus fichas:
-      // en móviles eso desplaza el tablero fuera del encuadre.
+      // Enfoca la zona real del jugador activo, usando las posiciones
+      // del snapshot recién recibido. Si aún tiene todas sus fichas en
+      // cárcel, playerFocus usa las posiciones de su zona de salida.
       cameraTo(
         SIDE_THETA[boardSideColor(active.color)],
         DEFAULT_PHI,
-        fitRadius() * 0.98,
+        fitRadius() * 0.92,
         900,
-        new THREE.Vector3(0, BOARD_TOP, 0),
+        playerFocus(active.index, msg.pieces || []),
       );
     }
     lastCurrent = msg.current;
