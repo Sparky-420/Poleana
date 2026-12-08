@@ -127,6 +127,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int playerCount = 2;
   bool vsCpu = true;
+  bool policeEnabled = false;
   PlayerColor humanColor = PlayerColor.red;
 
   List<PlayerColor> get activeColors =>
@@ -194,6 +195,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   selected: !vsCpu,
                   onTap: () => setState(() => vsCpu = false),
                 ),
+                const SizedBox(height: 16),
+                SwitchListTile(
+                  key: const ValueKey('police-rule-switch'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Policías'),
+                  subtitle: const Text(
+                    'Activa la regla: tumbar una ficha rival sola gastando un dado desde tu casilla 3.',
+                  ),
+                  value: policeEnabled,
+                  activeThumbColor: Wood.gold,
+                  onChanged: (value) => setState(() => policeEnabled = value),
+                ),
                 if (vsCpu) ...[
                   const SizedBox(height: 20),
                   const Text('TU COLOR Y PIEZA', style: woodLabelStyle),
@@ -225,12 +238,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: const Text('Reglamento ilustrado · 100 situaciones'),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Reglas de la casa v1: sin policías en partidas de 2-3 '
-                'jugadores y sin puente.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Wood.muted, fontSize: 12),
-              ),
             ],
           ),
         ),
@@ -391,7 +398,11 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) =>
-            GameScreen(configs: configs, allow3d: widget.allow3d),
+            GameScreen(
+              configs: configs,
+              policeEnabled: policeEnabled,
+              allow3d: widget.allow3d,
+            ),
       ),
     );
   }
