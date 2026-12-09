@@ -5,7 +5,6 @@ import '../game/local_stats.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
 import 'game_screen.dart';
-import 'lobby_screen.dart';
 
 Color playerTint(PlayerColor color) => switch (color) {
   PlayerColor.red => const Color(0xFFFF4B52),
