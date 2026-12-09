@@ -159,39 +159,85 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _homeHero({bool compact = false}) => Container(
-    constraints: BoxConstraints(minHeight: compact ? 210 : 480),
-    margin: EdgeInsets.all(compact ? 0 : 22),
+    constraints: BoxConstraints(minHeight: compact ? 260 : 560),
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(28),
-      gradient: const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF1A3552), Color(0xFF0B1B31), Color(0xFF071426)],
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+        colors: [Color(0xFF263B50), Color(0xFF101D2D), Color(0xFF070E18)]),
+      border: Border.all(color: const Color(0x557E9AB8)),
+      boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 30, offset: Offset(0, 16))],
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Stack(children: [
+      Positioned(top: -100, right: -60, child: Container(width: 330, height: 330,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [const Color(0x664C9EFF), Colors.transparent])))),
+      Positioned(bottom: -80, left: -40, child: Container(width: 280, height: 280,
+        decoration: BoxDecoration(shape: BoxShape.circle,
+          gradient: RadialGradient(colors: [const Color(0x66E58B35), Colors.transparent])))),
+      Positioned.fill(child: CustomPaint(painter: _HeroLinesPainter())),
+      Padding(
+        padding: EdgeInsets.all(compact ? 20 : 34),
+        child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: compact ? 23 : 34, letterSpacing: 3.5)),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+              decoration: BoxDecoration(color: const Color(0x55203349), borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0x557E9AB8))),
+              child: const Text('EDICIÓN 3D', style: TextStyle(color: Wood.muted, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800))),
+          ]),
+          SizedBox(height: compact ? 12 : 20),
+          Expanded(child: Center(child: LayoutBuilder(builder: (context, box) {
+            final size = min(box.maxWidth, box.maxHeight);
+            return SizedBox(width: size, height: size * .82, child: Stack(alignment: Alignment.center, children: [
+              Transform.rotate(angle: -.13, child: Container(
+                width: size * .82, height: size * .62,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xFF9A673B), Color(0xFF422817), Color(0xFF1A120E)]),
+                  border: Border.all(color: const Color(0xFFB98A55), width: 5),
+                  boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 28, offset: Offset(0, 18))],
+                ),
+                child: Padding(padding: const EdgeInsets.all(10), child: DecoratedBox(
+                  decoration: BoxDecoration(color: const Color(0xFF241A13), border: Border.all(color: const Color(0x66D5B17B))),
+                  child: GridView.count(crossAxisCount: 8, physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero, children: List.generate(64, (i) => Container(
+                      margin: const EdgeInsets.all(1),
+                      decoration: BoxDecoration(color: (i ~/ 8 + i % 8).isEven ? const Color(0xFF9C754E) : const Color(0xFF503923)),
+                    )),
+                  ),
+                )),
+              )),
+              for (var i = 0; i < 4; i++)
+                Positioned(
+                  left: size * (.13 + (i % 2) * .56),
+                  top: size * (.12 + (i ~/ 2) * .43),
+                  child: Container(width: size * .20, height: size * .20,
+                    decoration: BoxDecoration(shape: BoxShape.circle,
+                      color: [Wood.blue, Wood.red, Wood.yellow, Wood.green][i].withValues(alpha: .22),
+                      border: Border.all(color: [Wood.blue, Wood.red, Wood.yellow, Wood.green][i], width: 2),
+                      boxShadow: [BoxShadow(color: [Wood.blue, Wood.red, Wood.yellow, Wood.green][i].withValues(alpha: .55), blurRadius: 18)]),
+                    child: Icon(Icons.person, color: [Wood.blue, Wood.red, Wood.yellow, Wood.green][i], size: size * .12),
+                  ),
+                ),
+              Positioned(bottom: 0, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(color: const Color(0xDD0A1728), borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0x668AB6E5))),
+                child: const Text('ESTRATEGIA · SUERTE · LIBERTAD',
+                  style: TextStyle(color: Wood.ink, fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+              )),
+            ]));
+          }))),
+          const SizedBox(height: 12),
+          Text('Cada movimiento cuenta.', style: woodTitleStyle.copyWith(fontSize: compact ? 21 : 29)),
+          const SizedBox(height: 6),
+          const Text('Reúne a tu equipo, esquiva a la policía y encuentra la salida.',
+            style: TextStyle(color: Wood.muted, height: 1.45)),
+        ]),
       ),
-      border: Border.all(color: Wood.line),
-      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 14))],
-    ),
-    child: Stack(
-      children: [
-        Positioned(right: -30, top: -24, child: Icon(Icons.shield_rounded, size: compact ? 180 : 380, color: Color(0x143488F5))),
-        Positioned(left: 18, bottom: 18, child: Icon(Icons.casino_rounded, size: compact ? 52 : 90, color: Color(0xFF3488F5))),
-        Padding(
-          padding: EdgeInsets.all(compact ? 18 : 34),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.end,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: compact ? 24 : 44, letterSpacing: 3)),
-              const SizedBox(height: 8),
-              Text('Táctica, suerte y libertad.', style: woodTitleStyle.copyWith(fontSize: compact ? 15 : 22)),
-              const SizedBox(height: 8),
-              const Text('Cada lanzamiento abre una oportunidad. Reúne a tu equipo y encuentra la salida.',
-                style: TextStyle(color: Wood.muted, height: 1.45)),
-            ],
-          ),
-        ),
-      ],
-    ),
+    ]),
   );
 
   Widget _brandMark() => Container(
