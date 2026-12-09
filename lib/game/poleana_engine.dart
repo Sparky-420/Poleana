@@ -408,11 +408,8 @@ class PoleanaGame {
       if (piece.inJail || piece.isFree) continue;
       // Una torre se mueve junta: un solo grupo de jugadas.
       final group = groupOf(piece);
-      // Una torre válida puede avanzar junta o desacoplarse moviendo
-      // cualquiera de sus dos integrantes por separado.
-      final candidateGroups = group.length == 2
-          ? <List<Piece>>[group, [piece]]
-          : <List<Piece>>[group];
+      // Una torre válida siempre se mueve como una sola unidad.
+      final candidateGroups = <List<Piece>>[group];
       for (final candidate in candidateGroups) {
         final key = candidate.map((p) => p.id).toList()..sort();
         final keyText = key.join(',');
