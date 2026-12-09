@@ -40,8 +40,17 @@ export const PIECE_TYPE = {
 };
 
 // Lado del tablero de cada color: 0 abajo, 1 derecha, 2 arriba, 3 izquierda.
-export const SIDE = { red: 0, blue: 1, green: 2, yellow: 3 };
-export const START_OFFSET = { red: 0, blue: 15, green: 30, yellow: 45 };
+export const SIDE = { red: 0, blue: 3, green: 2, yellow: 1 };
+export const START_OFFSET = { red: 0, blue: 45, green: 30, yellow: 15 };
+
+// Salidas: rojo abajo, azul izquierda, verde arriba, amarillo derecha.
+export const START_CELLS = [[6, 15], [15, 9], [9, 0], [0, 6]];
+export const JAIL = [
+ [[6.32,15.32],[6.68,15.32],[6.32,15.68],[6.68,15.68]],
+ [[15.32,9.32],[15.68,9.32],[15.32,9.68],[15.68,9.68]],
+ [[9.32,0.32],[9.68,0.32],[9.32,0.68],[9.68,0.68]],
+ [[0.32,6.32],[0.68,6.32],[0.32,6.68],[0.68,6.68]],
+];
 export const CIRCUIT_SIZE = 60;
 export const LAST_CIRCUIT = 54;
 export const STAIRS_START = 55;
@@ -134,7 +143,7 @@ export function circuitIndexFor(color, progress) {
 
 export function progressWorld(color, progress, pieceId = 0, freeIndex = 0) {
   const side = SIDE[color];
-  if (progress < 0) return cellWorld(YARD[side][pieceId % 4]);
+  if (progress < 0) return cellWorld(JAIL[side][pieceId % 4]);
   if (progress >= FINISH) {
     const q = GOAL_Q[side];
     return {
@@ -152,7 +161,7 @@ export function progressWorld(color, progress, pieceId = 0, freeIndex = 0) {
 // Ángulo de la cámara detrás de cada lado (coordenadas esféricas).
 export const SIDE_THETA = {
   red: 0,
-  blue: Math.PI / 2,
+  blue: -Math.PI / 2,
   green: Math.PI,
-  yellow: -Math.PI / 2,
+  yellow: Math.PI / 2,
 };

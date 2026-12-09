@@ -1,69 +1,91 @@
-/// Texto de las reglas de la casa v1 (se muestra en la app).
+/// Texto del Reglamento v3.3 de juegopoleana.com (se muestra en la app).
 const String rulesText = '''
-REGLAS DE LA CASA — POLEANA v1
+REGLAMENTO v3.3 — POLEANA
 
 • 4 fichas por jugador, 2 dados, 2 a 4 jugadores.
-  Colores: Rojo, Azul, Verde y Amarillo.
+  Colores en orden de turno: Azul, Amarillo, Rojo, Verde.
 
-• El tablero es el de madera tradicional: un circuito de 60
-  casillas, 15 por lado. Cada lado se lee: 9 (esquina), 10 a
-  14, la SALIDA (de color), 1, 2 y 3 (metidas un escalón hacia
-  dentro, la 3 de color) y 4 a 8. Se avanza en sentido
-  contrario a las manecillas del reloj.
-  Lados: Rojo abajo, Azul a la derecha, Verde arriba y
-  Amarillo a la izquierda.
+• El tablero es un perímetro de 60 casillas (15 por lado).
+  Cada color sale de su casilla 0:
+  Azul 7, Amarillo 22, Rojo 37, Verde 52.
+  La casilla 9 de cada color es la entrada a su recta final.
 
-• Al completar la vuelta llegas a la esquina 9 de tu lado.
-  De ahí subes tu escalera en zigzag (7 casillas de tu color)
-  y cruzas la zona segura blanca 1 a 7 que va encima de tu
-  cárcel hasta el hueco del centro (la meta). Para entrar a
-  la meta hace falta el número exacto.
+• Sorteo inicial: todos tiran los dados, el mayor total empieza.
+  Si hay empate, repiten solo los empatados.
 
-• Salir de la cárcel:
-  - Suma de dados = 6 (5+1, 4+2, 3+3): 1 ficha a la casilla 0.
-  - Dados 6 y 3 (en cualquier orden): 1 ficha directo a la
-    casilla 3.
-  - Doble 6: 1 ficha a la casilla 6, o 2 fichas en torre
-    a la casilla 0.
+• Salir de la cárcel es OBLIGATORIO si es legal:
+  - Suma 6: 1 ficha a tu casilla 0 (usa los dos dados).
+  - 6+3: 1 ficha directo a tu casilla 3 (usa los dos dados).
+  - 6+6: hasta 2 fichas a tu casilla 0 (una por cada 6).
+  Un 6 solo con otro dado NO saca ficha.
+  Si tu entrada tiene un tope rival, no puedes salir.
 
-• Dobles: cualquier par igual da turno extra (se vuelve
-  a tirar).
+• Jugar los dados: una ficha puede mover la suma, o cada dado
+  por separado (misma ficha o dos fichas). DEBES jugar ambos
+  dados cuando se pueda; si solo se puede uno, juegas ese; si
+  ninguno, pierdes el turno. Si puedes mover, debes mover.
 
-• Mover: con los dos dados se puede mover una ficha la suma,
-  o dos fichas un dado cada una. Toca una ficha con borde
-  dorado y elige el movimiento.
+• Captura: caer exacto sobre una ficha rival sola en el perímetro
+  la devuelve a la cárcel. La captura es OBLIGATORIA: si hay una
+  captura legal, debes elegirla antes que cualquier jugada sin
+  captura. Ignorarla es un error y la ficha que moviste vuelve
+  a la cárcel. No se tumba en zona segura, en su propia casilla 0
+  ni en un tope.
 
-• Comer: caer exacto sobre una ficha rival sola, en casilla
-  NO segura, la devuelve a su cárcel. En esta versión de la casa,
-  el premio de +10 solo se obtiene cuando el golpe consume los
-  dos dados en una misma jugada. Si se golpea usando un solo dado,
-  no se genera el premio.
+• +10: cada tumbo da +10 casillas, que se juegan JUNTAS en una
+  sola ficha (a tu elección), solos o sumados a un dado, en ese
+  mismo turno, antes de volver a tirar o terminar. Si no se
+  usan, se pierden. Si el +10 o el dado que queda permite otro
+  tumbo, ganas otro +10. Tumbar NO da tiro extra.
 
-• Casillas seguras (no se puede comer ahí): la salida y la
-  casilla 3 de cada lado, y las 4 esquinas 9 del circuito.
-  La escalera y la zona blanca son solo tuyas.
+• Dobles: vuelves a tirar con CUALQUIER par, sin límite, SOLO si
+  jugaste la tirada completa (ambos dados, o la salida que usa
+  la tirada completa). Si solo pudiste jugar uno, pierdes el
+  tiro extra. Si con el par no hay jugada, pierdes el turno.
 
-• Torre / tapón: 2 fichas del mismo jugador en la misma
-  casilla forman torre: no se pueden comer y ningún rival
-  puede pasar por esa casilla. Una torre se mueve junta,
-  con un dado o con la suma.
+• Recorrido: tu casilla 0, todo el perímetro, tu casilla 9 y tu
+  recta final hasta la meta. La entrada a tu recta final es
+  OBLIGATORIA al llegar a tu 9 con movimiento sobrante. La meta
+  es exacta: pasarse no vale (ese dado se pierde o se usa en
+  otra ficha).
 
-• Prioridad obligatoria de jugada:
-  - Prioridad obligatoria: SACAR → PEGAR → MOVER. Si la tirada
-    permite una salida legal de la cárcel, esa salida se resuelve primero.
-  - Si la tirada no permite sacar una ficha, puedes usarla para golpear
-    (comer) o mover fichas que ya están en el tablero, aunque todavía
-    queden otras en la cárcel.
-  - Después de cada acción se recalculan los dados disponibles y las
-    jugadas legales; con los dados restantes se vuelve a aplicar la
-    prioridad PEGAR → MOVER.
-  - El premio +10 de una captura se juega como acción independiente,
-    incluso si quedan fichas en la cárcel.
+• Desvío por inmunidad (opcional): en tu casilla 14, junto a la
+  base de un rival, puedes desviarte por sus 7 casillas de
+  inmunidad y reincorporarte en su casilla 4. Es más largo (8
+  pasos en vez de 5), pero ahí nadie te tumba ni te rebasa.
+
+• Topes: 2 fichas del mismo color en una casilla del perímetro
+  (o 2 o más en tu propia casilla 0). NADIE lo rebasa, ni su
+  dueño; no se puede tumbar, ni con policías. Se puede mantener
+  todo el tiempo que se quiera, hasta que la obligación de
+  jugar obligue a mover una.
+
+• Casilla segura: SOLO tu propia casilla 0 protege (ahí no te
+  tumban, ni fichas ni policías). Las rivales pueden PASAR por
+  ahí si no hay tope, pero NO pueden terminar ahí. Ninguna otra
+  casilla del perímetro protege, tampoco la 3.
+
+• Zona segura (61..116: inmunidad, rectas y metas): nadie te
+  tumba, nadie te rebasa y nadie cae en tu casilla. La ficha de
+  atrás no puede hacer esa jugada hasta que la de adelante
+  avance. En la recta final solo entran fichas de su color.
+
+• Errores: jugada no válida, omitir una captura obligatoria, o
+  pasar teniendo jugada = termina tu turno y la ficha culpable
+  vuelve a tu cárcel (si el error no involucra ficha, ninguna
+  vuelve). 1.er error: advertencia. 5.º error: descalificación.
+
+• Reloj: 40 s de inactividad con una acción pendiente. Si vencen,
+  pierdes el turno, consumes un error y tu ficha activa más
+  adelantada vuelve a la cárcel. Si ya tiraste y no hay jugada
+  legal: 20 s para pasar, sin error ni penalización.
+
+• Policías (opcional, apagadas por defecto): tus policías están
+  en tu casilla 3. En tu turno puedes gastar el valor de UN dado
+  sin usar para tumbar a una rival sola a esa distancia de tu
+  casilla 3, hacia adelante o atrás. Ese dado cuenta como jugado.
+  No dan +10 ni tiro extra, no tumban en zona segura, en su
+  propia casilla 0 ni en topes.
 
 • Gana quien mete primero sus 4 fichas en la meta.
-
-Simplificaciones declaradas en v1:
-• En partidas de 2-3 jugadores NO hay policías: los lados
-  vacíos simplemente quedan libres.
-• El puente NO está en v1.
 ''';
