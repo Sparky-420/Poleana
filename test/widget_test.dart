@@ -53,7 +53,11 @@ void main() {
 
     expect(find.byKey(const ValueKey('score-red')), findsOneWidget);
     expect(find.byKey(const ValueKey('score-blue')), findsOneWidget);
-    expect(find.byKey(const ValueKey('score-green')), findsOneWidget);
-    expect(find.byKey(const ValueKey('score-yellow')), findsOneWidget);
+    for (final color in ['green', 'yellow']) {
+      final score = find.byKey(ValueKey('score-$color'));
+      await tester.ensureVisible(score);
+      await tester.pumpAndSettle();
+      expect(score, findsOneWidget);
+    }
   });
 }
