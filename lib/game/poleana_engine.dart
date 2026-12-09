@@ -301,6 +301,14 @@ class PoleanaGame {
     final circuit = circuitIndexFor(player, targetProgress);
     if (_rivalTowerAtCircuit(circuit)) return false;
     if (piecesAt(player, targetProgress).length >= 2) return false;
+
+    // Fuera de las casillas seguras no pueden convivir colores distintos.
+    // Una ficha rival solitaria sí puede ser capturada al aterrizar; si
+    // hubiera más de una ficha rival en esa casilla, el destino es ilegal.
+    final rivals = _rivalsAtCircuit(circuit);
+    if (!isSafeProgress(player, targetProgress) && rivals.length > 1) {
+      return false;
+    }
     return true;
   }
 
