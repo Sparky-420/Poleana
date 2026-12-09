@@ -32,28 +32,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.35.7'
-          channel: stable
-          cache: true
+      - name: Pruebas unitarias Android
+        run: ./gradlew :app:testDebugUnitTest
 
-      - name: Dependencias
-        run: flutter pub get
-
-      - name: Análisis
-        run: flutter analyze --no-fatal-infos
-
-      - name: Tests (motor v1 + conexión con el tablero 3D)
-        run: flutter test
-
-      - name: Compilar APK
-        run: flutter build apk --release
+      - name: Compilar APK release
+        run: ./gradlew :app:assembleRelease
 
       - name: Subir APK
         uses: actions/upload-artifact@v4
         with:
           name: poleana-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30
