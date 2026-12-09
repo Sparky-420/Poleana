@@ -34,4 +34,26 @@ void main() {
         reason: 'la tirada queda en el historial');
     await tester.pump(const Duration(seconds: 2));
   });
+
+  testWidgets('permite configurar una partida local de cuatro jugadores', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 900));
+    await tester.pumpWidget(MaterialApp(
+      theme: Wood.theme(),
+      home: const HomeScreen(allow3d: false),
+    ));
+
+    await tester.tap(find.byKey(const ValueKey('start-game-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4'));
+    await tester.tap(find.text('Local'));
+    await tester.pumpAndSettle();
+    expect(find.text('4 jugadores · Partida local'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('score-red')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-blue')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-green')), findsOneWidget);
+    expect(find.byKey(const ValueKey('score-yellow')), findsOneWidget);
+  });
 }
