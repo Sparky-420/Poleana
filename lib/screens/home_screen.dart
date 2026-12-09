@@ -136,37 +136,121 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _chooseTeam() async {
     final nameController = TextEditingController(text: playerName);
     var selected = humanColor;
+    var selectedCount = playerCount;
+    var selectedVsCpu = vsCpu;
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
-        backgroundColor: Wood.panel2,
-        title: Text('Elige tu equipo', style: woodTitleStyle.copyWith(fontSize: 24)),
-        content: SizedBox(width: 360, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          TextField(controller: nameController, style: const TextStyle(color: Wood.ink),
-            decoration: const InputDecoration(labelText: 'Nombre del jugador')),
-          const SizedBox(height: 18),
-          Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.spaceBetween, children: [
-            for (final color in activeColors)
-              InkWell(onTap: () => setDialogState(() => selected = color), borderRadius: BorderRadius.circular(30),
-                child: Container(width: 48, height: 48,
-                  decoration: BoxDecoration(color: playerTint(color), shape: BoxShape.circle,
-                    border: Border.all(color: selected == color ? Colors.white : Colors.white24, width: selected == color ? 3 : 1),
-                    boxShadow: selected == color ? [BoxShadow(color: playerTint(color).withValues(alpha: .55), blurRadius: 14)] : null),
-                  child: selected == color ? const Icon(Icons.check, color: Colors.white) : null)),
-          ]),
-          const SizedBox(height: 14),
-          Text('Jugadores: $playerCount · ${vsCpu ? 'Contra CPU' : 'Partida local'}',
-            style: const TextStyle(color: Wood.muted, fontSize: 12)),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Continuar')),
-        ],
-      )),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: Wood.panel2,
+          title: Text('Elige tu equipo', style: woodTitleStyle.copyWith(fontSize: 24)),
+          content: SizedBox(
+            width: 360,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    style: const TextStyle(color: Wood.ink),
+                    decoration: const InputDecoration(labelText: 'Nombre del jugador'),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text('Número de jugadores', style: woodLabelStyle),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final count in [2, 3, 4])
+                        ChoiceChip(
+                          label: Text('$count'),
+                          selected: selectedCount == count,
+                          onSelected: (_) => setDialogState(() => selectedCount = count),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Modalidad', style: woodLabelStyle),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Contra CPU'),
+                        selected: selectedVsCpu,
+                        onSelected: (_) => setDialogState(() => selectedVsCpu = true),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Local'),
+                        selected: !selectedVsCpu,
+                        onSelected: (_) => setDialogState(() => selectedVsCpu = false),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Tu color', style: woodLabelStyle),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    children: [
+                      for (final color in PlayerColor.values.take(selectedCount))
+                        InkWell(
+                          onTap: () => setDialogState(() => selected = color),
+                          borderRadius: BorderRadius.circular(30),
+                          child: Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: playerTint(color),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: selected == color ? Colors.white : Colors.white24,
+                                width: selected == color ? 3 : 1,
+                              ),
+                              boxShadow: selected == color
+                                  ? [BoxShadow(color: playerTint(color).withValues(alpha: .55), blurRadius: 12)]
+                                  : null,
+                            ),
+                            child: selected == color
+                                ? const Icon(Icons.check, color: Colors.white)
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '$selectedCount jugadores · ${selectedVsCpu ? 'Contra CPU' : 'Partida local'}',
+                    style: const TextStyle(color: Wood.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Continuar'),
+            ),
+          ],
+        ),
+      ),
     );
+
     if (confirmed == true && mounted) {
       setState(() {
-        playerName = nameController.text.trim().isEmpty ? 'Jugador 1' : nameController.text.trim();
+        playerName = nameController.text.trim().isEmpty
+            ? 'Jugador 1'
+            : nameController.text.trim();
+        playerCount = selectedCount;
+        vsCpu = selectedVsCpu;
         humanColor = selected;
       });
       _startGame();
