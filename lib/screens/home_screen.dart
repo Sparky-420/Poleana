@@ -51,247 +51,111 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: WoodBackground(
-        child: SafeArea(
-          child: LayoutBuilder(builder: (context, constraints) {
-            if (constraints.maxWidth >= 760) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(28, 24, 20, 28),
-                      children: [
-              Row(children: [
-                _brandMark(),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
-                  const Text('EL CLÁSICO MEXICANO', style: woodLabelStyle),
-                ])),
-                _roundIcon(Icons.person_outline, 'Perfil', _showProfile),
-                const SizedBox(width: 8),
-                _roundIcon(Icons.tune_rounded, 'Opciones', _showOptions),
-              ]),
-              const SizedBox(height: 28),
-              Container(
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight,
-                    colors: [Color(0xCC234568), Color(0xAA10243D), Color(0xCC0D1D32)],
-                  ),
-                  border: Border.all(color: const Color(0x557BA8D7)),
-                  boxShadow: const [BoxShadow(color: Color(0x332D8FEA), blurRadius: 32, offset: Offset(0, 12))],
-                ),
-                child: Column(children: [
-                  Container(
-                    width: 104, height: 104,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0x332E80C9),
-                      border: Border.all(color: const Color(0x667DBBFF), width: 1.5),
-                    ),
-                    child: const Icon(Icons.casino_rounded, size: 58, color: Wood.amber),
-                  ),
-                  const SizedBox(height: 18),
-                  Text('Tu siguiente jugada\nte espera.', textAlign: TextAlign.center,
-                    style: woodTitleStyle.copyWith(fontSize: 29, height: 1.12)),
-                  const SizedBox(height: 9),
-                  const Text('Estrategia, suerte y libertad. Reúne a tu equipo y escapa de la cárcel.',
-                    textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, height: 1.45)),
-                  const SizedBox(height: 22),
-                  AmberButton(
-                    key: const ValueKey('start-game-button'),
-                    label: 'Iniciar partida', icon: Icons.play_arrow_rounded, height: 60,
-                    onPressed: _startGame,
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 24),
-              _sectionTitle('PREPARA TU PARTIDA'),
-              const SizedBox(height: 12),
-              _glassPanel(children: [
-                const Text('Jugadores', style: woodLabelStyle),
-                const SizedBox(height: 10),
-                Row(children: [for(final n in [2,3,4]) Expanded(child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _segment('$n', playerCount == n, () => setState(() {
-                    playerCount=n;
-                    if(!activeColors.contains(humanColor)) humanColor=PlayerColor.red;
-                  })),
-                ))]),
-                const SizedBox(height: 20),
-                const Text('Modo de juego', style: woodLabelStyle),
-                const SizedBox(height: 10),
-                _modeButton(
-                  key: const ValueKey('mode-cpu-button'),
-                  title: 'Contra la CPU', subtitle: 'Juega contra oponentes controlados por la máquina',
-                  icon: Icons.smart_toy_outlined, selected: vsCpu,
-                  onTap: () => setState(() => vsCpu=true),
-                ),
-                const SizedBox(height: 9),
-                _modeButton(
-                  key: const ValueKey('mode-local-button'),
-                  title: 'Local entre amigos', subtitle: 'Comparte el teléfono y juega por turnos',
-                  icon: Icons.groups_2_outlined, selected: !vsCpu,
-                  onTap: () => setState(() => vsCpu=false),
-                ),
-                if(!vsCpu) ...[
-                  const SizedBox(height: 8),
-                  Align(alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _openLobby,
-                      icon: const Icon(Icons.meeting_room_outlined),
-                      label: const Text('Abrir lobby de juego'),
-                    ),
-                  ),
-                ],
-                if(vsCpu) ...[
-                  const SizedBox(height: 20),
-                  const Text('TU EQUIPO', style: woodLabelStyle),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 9, runSpacing: 9, children: [for(final c in activeColors) _colorPick(c)]),
-                ] else ...[
-                  const SizedBox(height: 16),
-                  _nameField(),
-                ],
-              ]),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(child: _secondaryAction(Icons.menu_book_outlined, 'Tutorial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesScreen())))),
-                const SizedBox(width: 10),
-                Expanded(child: _secondaryAction(Icons.leaderboard_outlined, 'Resultados', _showResults)),
-              ]),
-              const SizedBox(height: 18),
-              const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
-                textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    flex: 6,
-                    child: _homeHero(),
-                  ),
-                ],
-              );
-            }
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
-              children: [
-              Row(children: [
-                _brandMark(),
-                const SizedBox(width: 12),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
-                  const Text('EL CLÁSICO MEXICANO', style: woodLabelStyle),
-                ])),
-                _roundIcon(Icons.person_outline, 'Perfil', _showProfile),
-                const SizedBox(width: 8),
-                _roundIcon(Icons.tune_rounded, 'Opciones', _showOptions),
-              ]),
-              const SizedBox(height: 28),
-              Container(
-                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft, end: Alignment.bottomRight,
-                    colors: [Color(0xCC234568), Color(0xAA10243D), Color(0xCC0D1D32)],
-                  ),
-                  border: Border.all(color: const Color(0x557BA8D7)),
-                  boxShadow: const [BoxShadow(color: Color(0x332D8FEA), blurRadius: 32, offset: Offset(0, 12))],
-                ),
-                child: Column(children: [
-                  Container(
-                    width: 104, height: 104,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0x332E80C9),
-                      border: Border.all(color: const Color(0x667DBBFF), width: 1.5),
-                    ),
-                    child: const Icon(Icons.casino_rounded, size: 58, color: Wood.amber),
-                  ),
-                  const SizedBox(height: 18),
-                  Text('Tu siguiente jugada\nte espera.', textAlign: TextAlign.center,
-                    style: woodTitleStyle.copyWith(fontSize: 29, height: 1.12)),
-                  const SizedBox(height: 9),
-                  const Text('Estrategia, suerte y libertad. Reúne a tu equipo y escapa de la cárcel.',
-                    textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, height: 1.45)),
-                  const SizedBox(height: 22),
-                  AmberButton(
-                    key: const ValueKey('start-game-button'),
-                    label: 'Iniciar partida', icon: Icons.play_arrow_rounded, height: 60,
-                    onPressed: _startGame,
-                  ),
-                ]),
-              ),
-              const SizedBox(height: 24),
-              _sectionTitle('PREPARA TU PARTIDA'),
-              const SizedBox(height: 12),
-              _glassPanel(children: [
-                const Text('Jugadores', style: woodLabelStyle),
-                const SizedBox(height: 10),
-                Row(children: [for(final n in [2,3,4]) Expanded(child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: _segment('$n', playerCount == n, () => setState(() {
-                    playerCount=n;
-                    if(!activeColors.contains(humanColor)) humanColor=PlayerColor.red;
-                  })),
-                ))]),
-                const SizedBox(height: 20),
-                const Text('Modo de juego', style: woodLabelStyle),
-                const SizedBox(height: 10),
-                _modeButton(
-                  key: const ValueKey('mode-cpu-button'),
-                  title: 'Contra la CPU', subtitle: 'Juega contra oponentes controlados por la máquina',
-                  icon: Icons.smart_toy_outlined, selected: vsCpu,
-                  onTap: () => setState(() => vsCpu=true),
-                ),
-                const SizedBox(height: 9),
-                _modeButton(
-                  key: const ValueKey('mode-local-button'),
-                  title: 'Local entre amigos', subtitle: 'Comparte el teléfono y juega por turnos',
-                  icon: Icons.groups_2_outlined, selected: !vsCpu,
-                  onTap: () => setState(() => vsCpu=false),
-                ),
-                if(!vsCpu) ...[
-                  const SizedBox(height: 8),
-                  Align(alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: _openLobby,
-                      icon: const Icon(Icons.meeting_room_outlined),
-                      label: const Text('Abrir lobby de juego'),
-                    ),
-                  ),
-                ],
-                if(vsCpu) ...[
-                  const SizedBox(height: 20),
-                  const Text('TU EQUIPO', style: woodLabelStyle),
-                  const SizedBox(height: 10),
-                  Wrap(spacing: 9, runSpacing: 9, children: [for(final c in activeColors) _colorPick(c)]),
-                ] else ...[
-                  const SizedBox(height: 16),
-                  _nameField(),
-                ],
-              ]),
-              const SizedBox(height: 18),
-              Row(children: [
-                Expanded(child: _secondaryAction(Icons.menu_book_outlined, 'Tutorial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesScreen())))),
-                const SizedBox(width: 10),
-                Expanded(child: _secondaryAction(Icons.leaderboard_outlined, 'Resultados', _showResults)),
-              ]),
-              const SizedBox(height: 18),
-              const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
-                textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
-              ],
-            );
-          }),
-        ),
-      ),
+      backgroundColor: const Color(0xFF07111F),
+      body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 720;
+        final menu = _mainMenu();
+        final hero = _homeHero(compact: !wide);
+        if (wide) return Row(children: [
+          Expanded(flex: 5, child: Padding(padding: const EdgeInsets.fromLTRB(28, 26, 18, 26), child: menu)),
+          Expanded(flex: 7, child: Padding(padding: const EdgeInsets.fromLTRB(0, 20, 24, 20), child: hero)),
+        ]);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 26),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            hero, const SizedBox(height: 18), menu,
+          ]),
+        );
+      })),
     );
+  }
+
+  Widget _mainMenu() => Container(
+    padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+    decoration: BoxDecoration(
+      color: const Color(0xE9162A40), borderRadius: BorderRadius.circular(26),
+      border: Border.all(color: const Color(0x557E9AB8)),
+      boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 24, offset: Offset(0, 12))],
+    ),
+    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        _brandMark(), const SizedBox(width: 12),
+        Expanded(child: Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.8))),
+        _roundIcon(Icons.person_outline, 'Perfil', _showProfile), const SizedBox(width: 7),
+        _roundIcon(Icons.tune_rounded, 'Opciones', _showOptions),
+      ]),
+      const SizedBox(height: 28),
+      Text('EL CLÁSICO MEXICANO', style: woodLabelStyle.copyWith(letterSpacing: 2)),
+      const SizedBox(height: 7),
+      Text('La libertad se gana\\njugada a jugada.', style: woodTitleStyle.copyWith(fontSize: 29, height: 1.12)),
+      const SizedBox(height: 24),
+      AmberButton(key: const ValueKey('start-game-button'), label: 'Iniciar partida',
+        icon: Icons.play_arrow_rounded, height: 60, onPressed: _chooseTeam),
+      const SizedBox(height: 10),
+      _menuAction(Icons.tune_rounded, 'Opciones', _showOptions),
+      _menuAction(Icons.person_outline, 'Perfil', _showProfile),
+      _menuAction(Icons.menu_book_rounded, 'Aprende jugando', () => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const RulesScreen()))),
+      _menuAction(Icons.leaderboard_rounded, 'Resultados', _showResults),
+      const SizedBox(height: 12),
+      const Text('Tablero 3D interactivo · Partidas locales y contra CPU',
+        textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
+    ]),
+  );
+
+  Widget _menuAction(IconData icon, String label, VoidCallback action) => Padding(
+    padding: const EdgeInsets.only(top: 5),
+    child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(15),
+      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(15),
+        child: Container(height: 50, padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: const Color(0x33102035), borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: const Color(0x223F5D7B))),
+          child: Row(children: [
+            Icon(icon, color: Wood.muted, size: 20), const SizedBox(width: 12),
+            Expanded(child: Text(label, style: const TextStyle(color: Wood.ink, fontWeight: FontWeight.w700))),
+            const Icon(Icons.chevron_right_rounded, color: Wood.muted),
+          ]))),
+  );
+
+  Future<void> _chooseTeam() async {
+    final nameController = TextEditingController(text: playerName);
+    var selected = humanColor;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        backgroundColor: Wood.panel2,
+        title: Text('Elige tu equipo', style: woodTitleStyle.copyWith(fontSize: 24)),
+        content: SizedBox(width: 360, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(controller: nameController, style: const TextStyle(color: Wood.ink),
+            decoration: const InputDecoration(labelText: 'Nombre del jugador')),
+          const SizedBox(height: 18),
+          Wrap(spacing: 12, runSpacing: 12, alignment: WrapAlignment.spaceBetween, children: [
+            for (final color in activeColors)
+              InkWell(onTap: () => setDialogState(() => selected = color), borderRadius: BorderRadius.circular(30),
+                child: Container(width: 48, height: 48,
+                  decoration: BoxDecoration(color: playerTint(color), shape: BoxShape.circle,
+                    border: Border.all(color: selected == color ? Colors.white : Colors.white24, width: selected == color ? 3 : 1),
+                    boxShadow: selected == color ? [BoxShadow(color: playerTint(color).withValues(alpha: .55), blurRadius: 14)] : null),
+                  child: selected == color ? const Icon(Icons.check, color: Colors.white) : null)),
+          ]),
+          const SizedBox(height: 14),
+          Text('Jugadores: $playerCount · ${vsCpu ? 'Contra CPU' : 'Partida local'}',
+            style: const TextStyle(color: Wood.muted, fontSize: 12)),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Continuar')),
+        ],
+      )),
+    );
+    if (confirmed == true && mounted) {
+      setState(() {
+        playerName = nameController.text.trim().isEmpty ? 'Jugador 1' : nameController.text.trim();
+        humanColor = selected;
+      });
+      _startGame();
+    }
+    nameController.dispose();
   }
 
   Widget _homeHero({bool compact = false}) => Container(
