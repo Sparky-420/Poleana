@@ -146,7 +146,7 @@ function init() {
     lastCurrent = -1;
     players.forEach((pl) => {
       for (let id = 0; id < 4; id++) {
-        const mesh = createPiece(pl.color);
+        const mesh = createPiece(pl.color, id);
         mesh.userData.key = keyOf(pl.index, id);
         const pos = progressWorld(pl.color, -1, id);
         mesh.position.set(pos.x, BOARD_TOP, pos.z);

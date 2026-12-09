@@ -124,13 +124,14 @@ void main() {
     expect(g.pendingBonus, 0);
   });
 
-  test('si quedan fichas en la cárcel, no se permite golpear con ese tiro', () {
+  test('tener fichas en cárcel no bloquea una captura legal', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
     g.setPieceProgressForTest(1, 0, 51);
     g.setDiceForTest(1, 2);
     final moves = g.legalMoves();
-    expect(moves, isEmpty);
+    expect(moves, isNotEmpty);
+    expect(moves.every((m) => m.isCapture), isTrue);
   });
 
   test('salir tiene prioridad sobre avanzar cuando no hay golpe', () {
@@ -255,12 +256,14 @@ void main() {
     expect(g.winnerIndex, 0);
   });
 
-  test('si hay fichas en cárcel no se puede comer ni avanzar con otras', () {
+  test('con fichas en cárcel todavía se puede capturar con otra ficha', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 5);
     g.setPieceProgressForTest(1, 0, 53); // Rojo podría comer en la 8.
     g.setDiceForTest(1, 2); // No permite salida de cárcel.
-    expect(g.legalMoves(), isEmpty);
+    final moves = g.legalMoves();
+    expect(moves, isNotEmpty);
+    expect(moves.every((m) => m.isCapture), isTrue);
   });
 
   test('si la salida de cárcel es posible tiene prioridad sobre comer', () {

@@ -11,21 +11,21 @@ class Wood {
   static const panel2 = Color(0xFF1A3452);
   static const chipBg = Color(0xFF10243B);
   static const line = Color(0x3D9AB1CC);
-  static const amber = Color(0xFFFFC247);
-  static const amber2 = Color(0xFFDF9826);
-  static const gold = Color(0xFFFFD36B);
-  static const onAmber = Color(0xFF172338);
+  static const amber = Color(0xFF3488F5);
+  static const amber2 = Color(0xFF2369D5);
+  static const gold = Color(0xFFFFC928);
+  static const onAmber = Color(0xFFFFFFFF);
   static const danger = Color(0xFFFF5C68);
   static const success = Color(0xFF43D6A0);
-  static const blue = Color(0xFF4C9EFF);
-  static const red = Color(0xFFFF626E);
-  static const yellow = Color(0xFFFFC247);
-  static const green = Color(0xFF43D6A0);
+  static const blue = Color(0xFF3488F5);
+  static const red = Color(0xFFFF4B52);
+  static const yellow = Color(0xFFFFC928);
+  static const green = Color(0xFF35C98B);
 
   static const amberGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFD36B), Color(0xFFFFB52E)],
+    colors: [Color(0xFF3488F5), Color(0xFF2369D5)],
   );
 
   static ThemeData theme() {
@@ -165,7 +165,7 @@ class AmberButton extends StatelessWidget {
           color: enabled ? null : Wood.panel2,
           borderRadius: BorderRadius.circular(18),
           boxShadow: enabled
-              ? const [BoxShadow(color: Color(0x44FFB52E), blurRadius: 22, offset: Offset(0, 7))]
+              ? const [BoxShadow(color: Color(0x443488F5), blurRadius: 22, offset: Offset(0, 7))]
               : null,
         ),
         child: Material(

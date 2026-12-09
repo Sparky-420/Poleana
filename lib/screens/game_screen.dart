@@ -2,23 +2,27 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../board3d/board3d_view.dart';
 import '../board3d/board_protocol.dart';
 import '../game/cpu_ai.dart';
 import '../game/poleana_engine.dart';
+import '../game/local_stats.dart';
 import '../theme/wood_theme.dart';
 import '../widgets/board_widget.dart';
 import '../widgets/dice_widget.dart';
 import 'home_screen.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.configs, this.allow3d = true});
+  const GameScreen({super.key, required this.configs, this.allow3d = true, this.sound = true, this.haptics = true});
 
   final List<PlayerConfig> configs;
 
   /// Si es false se usa siempre el tablero 2D (tests y respaldo).
   final bool allow3d;
+  final bool sound;
+  final bool haptics;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -34,7 +38,11 @@ class _GameScreenState extends State<GameScreen> {
   bool _busy = false;
   bool _cpuBusy = false;
   bool _winnerShown = false;
-  bool _sound = true;
+  late bool _sound;
+  late bool _haptics;
+  int _gameEpoch = 0;
+
+  bool _isCurrentOperation(int epoch) => mounted && epoch == _gameEpoch;
   late bool _use3d;
   late bool _followTurn;
   int _displayDie1 = 1;
@@ -53,6 +61,8 @@ class _GameScreenState extends State<GameScreen> {
     game = PoleanaGame(configs: widget.configs);
     _use3d = widget.allow3d && board3dSupported;
     _followTurn = true;
+    _sound = widget.sound;
+    _haptics = widget.haptics;
     _addLog('Empieza ${game.currentPlayer.name}.');
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
   }
@@ -152,6 +162,7 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _doRoll() async {
     if (_busy || !game.canRoll || game.isGameOver) return;
+    final epoch = _gameEpoch;
     setState(() {
       _busy = true;
       _selectedKey = null;
@@ -164,7 +175,7 @@ class _GameScreenState extends State<GameScreen> {
       await _board.animate((id) => encodeRoll(id, d1, d2));
     } else {
       for (var i = 0; i < 5; i++) {
-        if (!mounted) return;
+        if (!_isCurrentOperation(epoch)) return;
         setState(() {
           _displayDie1 = _random.nextInt(6) + 1;
           _displayDie2 = _random.nextInt(6) + 1;
@@ -172,7 +183,7 @@ class _GameScreenState extends State<GameScreen> {
         await Future.delayed(const Duration(milliseconds: 90));
       }
     }
-    if (!mounted) return;
+    if (!_isCurrentOperation(epoch)) return;
     _displayDie1 = d1;
     _displayDie2 = d2;
     _addLog('${game.currentPlayer.name} tiró $d1 y $d2'
@@ -183,7 +194,7 @@ class _GameScreenState extends State<GameScreen> {
       _refresh();
       _addLog('Sin jugada legal, el turno pasa.');
       await Future.delayed(const Duration(milliseconds: 1100));
-      if (!mounted) return;
+      if (!_isCurrentOperation(epoch)) return;
       _busy = false;
       if (!game.isGameOver && !game.canRoll && game.legalMoves().isEmpty) {
         game.passTurn();
@@ -194,22 +205,25 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _playMove(Move move) async {
     if (_busy || game.isGameOver) return;
+    final epoch = _gameEpoch;
+    final activeGame = game;
     setState(() {
       _busy = true;
       _selectedKey = null;
     });
-    final player = game.currentPlayer;
+    final player = activeGame.currentPlayer;
     // El texto debe calcularse antes de consumir los dados y cambiar turno.
     final moveLabel = moveChipLabel(game, move);
     if (_board3dActive) {
       _sendState();
-      await _board.animate((id) => encodeMove(id, game, move));
+      await _board.animate((id) => encodeMove(id, activeGame, move));
     }
-    if (!mounted) return;
+    if (!_isCurrentOperation(epoch) || !identical(game, activeGame)) return;
     game.applyMove(move);
     var text = '${player.name}: $moveLabel';
     if (move.isCapture) text += ' ¡Capturado! +10.';
     _addLog(text);
+    if (move.isCapture && _haptics) HapticFeedback.mediumImpact();
     if (move.isCapture && !player.isCpu && mounted) {
       await showDialog<void>(
         context: context,
@@ -234,19 +248,20 @@ class _GameScreenState extends State<GameScreen> {
         ),
       );
     }
-    if (!mounted) return;
+    if (!_isCurrentOperation(epoch) || !identical(game, activeGame)) return;
     _busy = false;
     _refresh();
   }
 
   Future<void> _runCpuTurn() async {
     if (_cpuBusy || _busy) return;
+    final epoch = _gameEpoch;
     if (game.isGameOver || !game.currentPlayer.isCpu) return;
     _cpuBusy = true;
     try {
-      while (mounted && !game.isGameOver && game.currentPlayer.isCpu) {
+      while (_isCurrentOperation(epoch) && !game.isGameOver && game.currentPlayer.isCpu) {
         await Future.delayed(const Duration(milliseconds: 700));
-        if (!mounted || game.isGameOver || !game.currentPlayer.isCpu) break;
+        if (!_isCurrentOperation(epoch) || game.isGameOver || !game.currentPlayer.isCpu) break;
         if (game.canRoll) {
           // Mantener el candado durante _doRoll: _refresh() se ejecuta
           // dentro de esa operación y no debe iniciar otro bucle de CPU.
@@ -259,19 +274,20 @@ class _GameScreenState extends State<GameScreen> {
             continue;
           }
           await Future.delayed(const Duration(milliseconds: 450));
-          if (!mounted || game.isGameOver) break;
+          if (!_isCurrentOperation(epoch) || game.isGameOver) break;
           // _playMove también llama a _refresh(); el candado evita
           // que ese refresh duplique la ejecución del turno de CPU.
           await _playMove(move);
         }
       }
     } finally {
-      _cpuBusy = false;
+      if (_isCurrentOperation(epoch)) _cpuBusy = false;
     }
   }
 
   void _onPieceTap(int playerIndex, int pieceId) {
     if (!_humanTurn || _busy) return;
+    if (_haptics) HapticFeedback.selectionClick();
     if (playerIndex != game.currentPlayerIndex) return;
     if (game.canRoll) {
       setState(() => _hint = 'Primero tira los dados.');
@@ -301,8 +317,10 @@ class _GameScreenState extends State<GameScreen> {
     if (!game.isGameOver || _winnerShown) return;
     _winnerShown = true;
     final winner = game.players[game.winnerIndex!];
+    LocalStats.recordGame(game.players, game.winnerIndex!);
+    final epoch = _gameEpoch;
     Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
+      if (!_isCurrentOperation(epoch)) return;
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -322,6 +340,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _restart() {
+    _gameEpoch++;
+    _cpuBusy = false;
+    _board.cancelPendingAnimations();
     setState(() {
       game = PoleanaGame(configs: widget.configs);
       _log.clear();
@@ -339,6 +360,11 @@ class _GameScreenState extends State<GameScreen> {
   void _toggleSound() {
     setState(() => _sound = !_sound);
     _board.send({'type': 'options', 'sound': _sound});
+  }
+
+  void _toggleHaptics() {
+    setState(() => _haptics = !_haptics);
+    if (_haptics) HapticFeedback.selectionClick();
   }
 
   void _onMenu(String value) {
@@ -419,6 +445,13 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
+  @override
+  void dispose() {
+    _gameEpoch++;
+    _board.cancelPendingAnimations();
+    super.dispose();
+  }
+
   // ---------------- UI ----------------
   @override
   Widget build(BuildContext context) {
@@ -482,6 +515,12 @@ class _GameScreenState extends State<GameScreen> {
                 ],
               ),
             ),
+          ),
+          IconButton(
+            key: const ValueKey('haptics-toggle-button'),
+            tooltip: _haptics ? 'Vibración: sí' : 'Vibración: no',
+            icon: Icon(_haptics ? Icons.vibration : Icons.phone_android),
+            onPressed: _toggleHaptics,
           ),
           IconButton(
             key: const ValueKey('sound-toggle-button'),

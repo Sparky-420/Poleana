@@ -4,16 +4,18 @@ import '../theme/wood_theme.dart';
 import 'game_screen.dart';
 
 Color playerTint(PlayerColor color) => switch (color) {
-  PlayerColor.red => const Color(0xFFFF626E),
-  PlayerColor.blue => const Color(0xFF4C9EFF),
-  PlayerColor.green => const Color(0xFF43D6A0),
-  PlayerColor.yellow => const Color(0xFFFFC247),
+  PlayerColor.red => const Color(0xFFFF4B52),
+  PlayerColor.blue => const Color(0xFF3488F5),
+  PlayerColor.green => const Color(0xFF35C98B),
+  PlayerColor.yellow => const Color(0xFFFFC928),
 };
 
 class LobbyScreen extends StatefulWidget {
-  const LobbyScreen({super.key, required this.configs, required this.allow3d});
+  const LobbyScreen({super.key, required this.configs, required this.allow3d, this.sound = true, this.haptics = true});
   final List<PlayerConfig> configs;
   final bool allow3d;
+  final bool sound;
+  final bool haptics;
   @override
   State<LobbyScreen> createState() => _LobbyScreenState();
 }
@@ -51,45 +53,61 @@ class _LobbyScreenState extends State<LobbyScreen> {
           const Text('LOCAL', style: woodLabelStyle),
         ]),
         const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Wood.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Wood.line)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('TU EQUIPO', style: woodLabelStyle),
+        Expanded(child: LayoutBuilder(builder: (context, constraints) {
+          if (constraints.maxWidth >= 680) {
+            return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(flex: 5, child: _teamPanel()),
+              const SizedBox(width: 14),
+              Expanded(flex: 7, child: _chatPanel()),
+            ]);
+          }
+          return Column(children: [
+            _teamPanel(),
             const SizedBox(height: 12),
-            for(var i=0;i<widget.configs.length;i++) _playerRow(i),
-          ]),
-        ),
-        const SizedBox(height: 14),
-        Expanded(child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Wood.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Wood.line)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('CHAT DE LA SALA', style: woodLabelStyle),
-            const SizedBox(height: 10),
-            Expanded(child: ListView(children: [
-              for(final line in _chat) Align(alignment: Alignment.centerLeft, child: Container(
-                margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                decoration: BoxDecoration(color: Wood.chipBg, borderRadius: BorderRadius.circular(14)),
-                child: Text(line, style: const TextStyle(color: Wood.ink)),
-              )),
-            ])),
-            Row(children: [
-              Expanded(child: TextField(controller: _message, onSubmitted: (_) => _send(),
-                style: const TextStyle(color: Wood.ink),
-                decoration: InputDecoration(hintText: 'Escribe un mensaje…', hintStyle: const TextStyle(color: Wood.muted),
-                  filled: true, fillColor: Wood.chipBg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)))),
-              IconButton(onPressed: _send, icon: const Icon(Icons.send_rounded, color: Wood.blue)),
-            ]),
-          ]),
-        )),
+            Expanded(child: _chatPanel()),
+          ]);
+        })),
         const SizedBox(height: 14),
         AmberButton(label: 'Estoy listo · Comenzar', icon: Icons.play_arrow_rounded, onPressed: _start),
         const SizedBox(height: 6),
         const Text('Sala local en este dispositivo; no requiere conexión.', style: TextStyle(color: Wood.muted, fontSize: 11)),
       ]),
     ))),
+  );
+
+  Widget _teamPanel() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: Wood.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Wood.line)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      const Text('TU EQUIPO', style: woodLabelStyle),
+      const SizedBox(height: 12),
+      for(var i=0;i<widget.configs.length;i++) _playerRow(i),
+    ]),
+  );
+
+  Widget _chatPanel() => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: Wood.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Wood.line)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('CHAT DE LA SALA', style: woodLabelStyle),
+      const SizedBox(height: 10),
+      Expanded(child: ListView(children: [
+        for(final line in _chat) Align(alignment: Alignment.centerLeft, child: Container(
+          margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: Wood.chipBg, borderRadius: BorderRadius.circular(14)),
+          child: Text(line, style: const TextStyle(color: Wood.ink)),
+        )),
+      ])),
+      Row(children: [
+        Expanded(child: TextField(controller: _message, onSubmitted: (_) => _send(),
+          style: const TextStyle(color: Wood.ink),
+          decoration: InputDecoration(hintText: 'Escribe un mensaje…', hintStyle: const TextStyle(color: Wood.muted),
+            filled: true, fillColor: Wood.chipBg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none)))),
+        IconButton(onPressed: _send, icon: const Icon(Icons.send_rounded, color: Wood.blue)),
+      ]),
+    ]),
   );
 
   Widget _playerRow(int i) {
@@ -125,6 +143,6 @@ class _LobbyScreenState extends State<LobbyScreen> {
       final p=widget.configs[i];
       configs.add(PlayerConfig(name:_names[i].text.trim().isEmpty?'Jugador ${i+1}':_names[i].text.trim(),color:p.color,isCpu:false));
     }
-    Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>GameScreen(configs:configs,allow3d:widget.allow3d)));
+    Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>GameScreen(configs:configs,allow3d:widget.allow3d,sound:widget.sound,haptics:widget.haptics)));
   }
 }

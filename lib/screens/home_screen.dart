@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
+import '../game/local_stats.dart';
 import '../game/rules_text.dart';
 import '../theme/wood_theme.dart';
 import 'game_screen.dart';
 import 'lobby_screen.dart';
 
 Color playerTint(PlayerColor color) => switch (color) {
-  PlayerColor.red => const Color(0xFFFF626E),
-  PlayerColor.blue => const Color(0xFF4C9EFF),
-  PlayerColor.green => const Color(0xFF43D6A0),
-  PlayerColor.yellow => const Color(0xFFFFC247),
+  PlayerColor.red => const Color(0xFFFF4B52),
+  PlayerColor.blue => const Color(0xFF3488F5),
+  PlayerColor.green => const Color(0xFF35C98B),
+  PlayerColor.yellow => const Color(0xFFFFC928),
 };
 
 class RulesScreen extends StatelessWidget {
@@ -52,9 +53,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: WoodBackground(
         child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
-            children: [
+          child: LayoutBuilder(builder: (context, constraints) {
+            if (constraints.maxWidth >= 760) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 5,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(28, 24, 20, 28),
+                      children: [
               Row(children: [
                 _brandMark(),
                 const SizedBox(width: 12),
@@ -160,12 +168,167 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 18),
               const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
                 textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
-            ],
-          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 6,
+                    child: _homeHero(),
+                  ),
+                ],
+              );
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
+              children: [
+              Row(children: [
+                _brandMark(),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Poleana', style: woodTitleStyle.copyWith(fontSize: 27, letterSpacing: 2.2)),
+                  const Text('EL CLÁSICO MEXICANO', style: woodLabelStyle),
+                ])),
+                _roundIcon(Icons.person_outline, 'Perfil', _showProfile),
+                const SizedBox(width: 8),
+                _roundIcon(Icons.tune_rounded, 'Opciones', _showOptions),
+              ]),
+              const SizedBox(height: 28),
+              Container(
+                padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft, end: Alignment.bottomRight,
+                    colors: [Color(0xCC234568), Color(0xAA10243D), Color(0xCC0D1D32)],
+                  ),
+                  border: Border.all(color: const Color(0x557BA8D7)),
+                  boxShadow: const [BoxShadow(color: Color(0x332D8FEA), blurRadius: 32, offset: Offset(0, 12))],
+                ),
+                child: Column(children: [
+                  Container(
+                    width: 104, height: 104,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0x332E80C9),
+                      border: Border.all(color: const Color(0x667DBBFF), width: 1.5),
+                    ),
+                    child: const Icon(Icons.casino_rounded, size: 58, color: Wood.amber),
+                  ),
+                  const SizedBox(height: 18),
+                  Text('Tu siguiente jugada\nte espera.', textAlign: TextAlign.center,
+                    style: woodTitleStyle.copyWith(fontSize: 29, height: 1.12)),
+                  const SizedBox(height: 9),
+                  const Text('Estrategia, suerte y libertad. Reúne a tu equipo y escapa de la cárcel.',
+                    textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, height: 1.45)),
+                  const SizedBox(height: 22),
+                  AmberButton(
+                    key: const ValueKey('start-game-button'),
+                    label: 'Iniciar partida', icon: Icons.play_arrow_rounded, height: 60,
+                    onPressed: _startGame,
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 24),
+              _sectionTitle('PREPARA TU PARTIDA'),
+              const SizedBox(height: 12),
+              _glassPanel(children: [
+                const Text('Jugadores', style: woodLabelStyle),
+                const SizedBox(height: 10),
+                Row(children: [for(final n in [2,3,4]) Expanded(child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _segment('$n', playerCount == n, () => setState(() {
+                    playerCount=n;
+                    if(!activeColors.contains(humanColor)) humanColor=PlayerColor.red;
+                  })),
+                ))]),
+                const SizedBox(height: 20),
+                const Text('Modo de juego', style: woodLabelStyle),
+                const SizedBox(height: 10),
+                _modeButton(
+                  key: const ValueKey('mode-cpu-button'),
+                  title: 'Contra la CPU', subtitle: 'Juega contra oponentes controlados por la máquina',
+                  icon: Icons.smart_toy_outlined, selected: vsCpu,
+                  onTap: () => setState(() => vsCpu=true),
+                ),
+                const SizedBox(height: 9),
+                _modeButton(
+                  key: const ValueKey('mode-local-button'),
+                  title: 'Local entre amigos', subtitle: 'Comparte el teléfono y juega por turnos',
+                  icon: Icons.groups_2_outlined, selected: !vsCpu,
+                  onTap: () => setState(() => vsCpu=false),
+                ),
+                if(!vsCpu) ...[
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _openLobby,
+                      icon: const Icon(Icons.meeting_room_outlined),
+                      label: const Text('Abrir lobby de juego'),
+                    ),
+                  ),
+                ],
+                if(vsCpu) ...[
+                  const SizedBox(height: 20),
+                  const Text('TU EQUIPO', style: woodLabelStyle),
+                  const SizedBox(height: 10),
+                  Wrap(spacing: 9, runSpacing: 9, children: [for(final c in activeColors) _colorPick(c)]),
+                ] else ...[
+                  const SizedBox(height: 16),
+                  _nameField(),
+                ],
+              ]),
+              const SizedBox(height: 18),
+              Row(children: [
+                Expanded(child: _secondaryAction(Icons.menu_book_outlined, 'Tutorial', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RulesScreen())))),
+                const SizedBox(width: 10),
+                Expanded(child: _secondaryAction(Icons.leaderboard_outlined, 'Resultados', _showResults)),
+              ]),
+              const SizedBox(height: 18),
+              const Text('El tablero real de Poleana · 3D interactivo · Reglas de la casa v1',
+                textAlign: TextAlign.center, style: TextStyle(color: Wood.muted, fontSize: 11)),
+              ],
+            );
+          }),
         ),
       ),
     );
   }
+
+  Widget _homeHero({bool compact = false}) => Container(
+    constraints: BoxConstraints(minHeight: compact ? 210 : 480),
+    margin: EdgeInsets.all(compact ? 0 : 22),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(28),
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1A3552), Color(0xFF0B1B31), Color(0xFF071426)],
+      ),
+      border: Border.all(color: Wood.line),
+      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 28, offset: Offset(0, 14))],
+    ),
+    child: Stack(
+      children: [
+        Positioned(right: -30, top: -24, child: Icon(Icons.shield_rounded, size: compact ? 180 : 380, color: Color(0x143488F5))),
+        Positioned(left: 18, bottom: 18, child: Icon(Icons.casino_rounded, size: compact ? 52 : 90, color: Color(0xFF3488F5))),
+        Padding(
+          padding: EdgeInsets.all(compact ? 18 : 34),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('POLEANA', style: woodTitleStyle.copyWith(fontSize: compact ? 24 : 44, letterSpacing: 3)),
+              const SizedBox(height: 8),
+              Text('Táctica, suerte y libertad.', style: woodTitleStyle.copyWith(fontSize: compact ? 15 : 22)),
+              const SizedBox(height: 8),
+              const Text('Cada lanzamiento abre una oportunidad. Reúne a tu equipo y encuentra la salida.',
+                style: TextStyle(color: Wood.muted, height: 1.45)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _brandMark() => Container(
     width: 48, height: 48,
@@ -276,7 +439,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ));
     }
     Navigator.push(context,MaterialPageRoute(
-      builder:(_)=>LobbyScreen(configs:configs,allow3d:widget.allow3d),
+      builder:(_)=>LobbyScreen(configs:configs,allow3d:widget.allow3d,sound:sound,haptics:haptics),
     ));
   }
 
@@ -286,11 +449,11 @@ class _HomeScreenState extends State<HomeScreen> {
     for(var i=0;i<playerCount;i++){
       final isHuman=!vsCpu || colors[i]==humanColor;
       configs.add(PlayerConfig(
-        name: isHuman ? (vsCpu ? 'Tú (${colors[i].label})' : (i==0 ? playerName : 'Jugador ${i+1}')) : 'CPU ${colors[i].label}',
+        name: isHuman ? (vsCpu ? playerName : (i==0 ? playerName : 'Jugador ${i+1}')) : 'CPU ${colors[i].label}',
         color: colors[i], isCpu: !isHuman,
       ));
     }
-    Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(configs:configs,allow3d:widget.allow3d)));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(configs:configs,allow3d:widget.allow3d,sound:sound,haptics:haptics)));
   }
 
   void _showOptions() {
@@ -306,17 +469,91 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _showProfile() {
     showDialog(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Perfil'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-        CircleAvatar(radius:32,backgroundColor:Wood.blue,child:const Icon(Icons.person,size:36,color:Colors.white)),
-        const SizedBox(height:14),Text(playerName,style:const TextStyle(fontWeight:FontWeight.w800)),
-        const SizedBox(height:6),const Text('Tus estadísticas aparecerán aquí al guardar partidas.',textAlign:TextAlign.center,style:TextStyle(color:Wood.muted)),
-      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cerrar'))],
+      title:const Text('Perfil'),
+      content:SizedBox(width:360,child:FutureBuilder<LocalPlayerStats>(
+        future:LocalStats.forPlayer(playerName),
+        builder:(context,snapshot){
+          final stats=snapshot.data ?? LocalPlayerStats(name:playerName,games:0,wins:0);
+          return Column(mainAxisSize:MainAxisSize.min,children:[
+            CircleAvatar(radius:34,backgroundColor:Wood.blue,child:const Icon(Icons.person,size:38,color:Colors.white)),
+            const SizedBox(height:14),
+            Text(playerName,style:woodTitleStyle.copyWith(fontSize:20)),
+            const SizedBox(height:18),
+            const Align(alignment:Alignment.centerLeft,child:Text('ESTADÍSTICAS',style:woodLabelStyle)),
+            const SizedBox(height:10),
+            _statLine('Partidas jugadas','${stats.games}'),
+            _statLine('Victorias','${stats.wins}'),
+            _statLine('Efectividad','${(stats.winRate*100).round()}%'),
+          ]);
+        },
+      )),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cerrar')),
+        FilledButton(onPressed:() async {
+          var edited=playerName;
+          await showDialog<void>(context:ctx,builder:(editContext)=>AlertDialog(
+            title:const Text('Editar nombre'),
+            content:TextFormField(initialValue:playerName,autofocus:true,
+              onChanged:(value)=>edited=value,
+              decoration:const InputDecoration(labelText:'Nombre del jugador')),
+            actions:[
+              TextButton(onPressed:()=>Navigator.pop(editContext),child:const Text('Cancelar')),
+              FilledButton(onPressed:()=>Navigator.pop(editContext),child:const Text('Guardar')),
+            ],
+          ));
+          if(!mounted)return;
+          final nextName=edited.trim().isEmpty?'Jugador 1':edited.trim();
+          await LocalStats.renamePlayer(playerName,nextName);
+          setState(()=>playerName=nextName);
+          if(ctx.mounted)Navigator.pop(ctx);
+          _showProfile();
+        },child:const Text('Editar nombre')),
+      ],
     ));
   }
 
+  Widget _statLine(String label,String value)=>Padding(
+    padding:const EdgeInsets.symmetric(vertical:6),
+    child:Row(children:[
+      Expanded(child:Text(label,style:const TextStyle(color:Wood.muted))),
+      Text(value,style:const TextStyle(color:Wood.ink,fontWeight:FontWeight.w800)),
+    ]),
+  );
+
   void _showResults() {
     showDialog(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Resultados'),content:const Text('La clasificación se habilitará cuando exista un historial de partidas guardadas.'),
+      title:const Text('Resultados'),
+      content:SizedBox(width:380,child:FutureBuilder<List<LocalPlayerStats>>(
+        future:LocalStats.leaderboard(),
+        builder:(context,snapshot){
+          final entries=snapshot.data ?? const <LocalPlayerStats>[];
+          if(entries.isEmpty)return const Padding(
+            padding:EdgeInsets.symmetric(vertical:20),
+            child:Text('Todavía no hay partidas terminadas. Juega una partida para crear la clasificación.',
+              textAlign:TextAlign.center,style:TextStyle(color:Wood.muted)),
+          );
+          return Column(mainAxisSize:MainAxisSize.min,children:[
+            const Row(children:[
+              Expanded(child:Text('Jugador',style:woodLabelStyle)),
+              Text('Victorias',style:woodLabelStyle),
+            ]),
+            const SizedBox(height:10),
+            for(var i=0;i<entries.length;i++)
+              Container(
+                margin:const EdgeInsets.only(bottom:7),
+                padding:const EdgeInsets.symmetric(horizontal:12,vertical:11),
+                decoration:BoxDecoration(
+                  color:i.isEven?Wood.chipBg:Colors.transparent,
+                  borderRadius:BorderRadius.circular(12),
+                ),
+                child:Row(children:[
+                  Expanded(child:Text('${i+1} · ${entries[i].name}',style:const TextStyle(color:Wood.ink))),
+                  Text('${entries[i].wins}',style:const TextStyle(color:Wood.ink,fontWeight:FontWeight.w800)),
+                ]),
+              ),
+          ]);
+        },
+      )),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Volver al menú'))],
     ));
   }
