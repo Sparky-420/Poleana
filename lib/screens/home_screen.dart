@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../game/poleana_engine.dart';
 import '../game/local_stats.dart';
@@ -188,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
           SizedBox(height: compact ? 12 : 20),
           Expanded(child: Center(child: LayoutBuilder(builder: (context, box) {
-            final size = min(box.maxWidth, box.maxHeight);
+            final size = math.min(box.maxWidth, box.maxHeight);
             return SizedBox(width: size, height: size * .82, child: Stack(alignment: Alignment.center, children: [
               Transform.rotate(angle: -.13, child: Container(
                 width: size * .82, height: size * .62,
@@ -467,4 +468,28 @@ class _HomeScreenState extends State<HomeScreen> {
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Volver al menú'))],
     ));
   }
+}
+
+
+class _HeroLinesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0x1FFFFFFF)
+      ..strokeWidth = 1;
+    for (var i = -size.height; i < size.width + size.height; i += 34) {
+      canvas.drawLine(Offset(i.toDouble(), 0), Offset(i + size.height, size.height), line);
+    }
+    final glow = Paint()
+      ..shader = const RadialGradient(
+        colors: [Color(0x224C9EFF), Colors.transparent],
+      ).createShader(Rect.fromCircle(
+        center: Offset(size.width * .72, size.height * .28),
+        radius: size.width * .55,
+      ));
+    canvas.drawRect(Offset.zero & size, glow);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
