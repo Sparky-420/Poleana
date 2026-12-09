@@ -49,9 +49,7 @@ REGLAS DE LA CASA — POLEANA v1
 
 • Torre / tapón: dos fichas del mismo jugador en una casilla
   forman una torre. No se puede comer una torre y ningún rival
-  puede pasar por esa casilla. La torre se mueve junta usando
-  un dado o la suma de los dos dados; también puede separarse
-  cuando el motor ofrezca esa jugada legal.
+  puede pasar por esa casilla. La torre se mueve junta, usando un dado o la suma de los dos dados.
 
 • Cárcel y prioridad: tener fichas encarceladas no bloquea las
   jugadas de las fichas que ya están en el tablero. Si la tirada
