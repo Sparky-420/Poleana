@@ -1,0 +1,8 @@
+{
+  "name": "Poleana",
+  "description": "Poleana, el clásico juego de mesa mexicano de dados y fichas con tablero 3D interactivo y respaldo 2D, modo contra la CPU y juego local para 2 a 4 jugadores.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
