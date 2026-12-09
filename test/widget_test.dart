@@ -12,7 +12,7 @@ void main() {
       home: const HomeScreen(allow3d: false),
     ));
 
-    expect(find.text('POLEANA'), findsOneWidget);
+    expect(find.text('POLEANA'), findsNWidgets(2));
     await tester.tap(find.byKey(const ValueKey('start-game-button')));
     await tester.pumpAndSettle();
 
