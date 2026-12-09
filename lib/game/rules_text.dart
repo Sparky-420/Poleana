@@ -19,10 +19,6 @@ REGLAS DE LA CASA — POLEANA v1
   y conduce al hueco central (la meta). Para entrar a la meta
   necesitas obtener el número exacto.
 
-• En la casilla 14 eliges una de las dos rutas señaladas en
-  el tablero: por debajo (14-X-1-2-3) o por arriba
-  (14-1-2-3). La elección debe respetar el recorrido marcado.
-
 • Salir de la cárcel:
   - Suma de dados = 6 (5+1, 4+2 o 3+3): 1 ficha a la casilla 0.
   - Dados 6 y 3 (en cualquier orden): 1 ficha directo a la
