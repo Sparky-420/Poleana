@@ -81,8 +81,13 @@ function cellBlock(group, side) {
   cells.forEach(([c,r],i) => {
     const [x,z]=world(c,r);
     box(group,0.92,0.13,0.92,x,TOP+0.065,z,concreteDark);
-    // Cuatro celdas abiertas por arriba: se distinguen los barrotes y el interior.
-    bars(group,x,z,0.82,0.82,1.22,0.14);
+    // Separadores bajos: dejan ver a cada reo sin encerrarlo
+    // visualmente detrás de una jaula de barrotes.
+    for (const [dx,dz] of [[-0.36,-0.36],[0.36,-0.36],[-0.36,0.36],[0.36,0.36]]) {
+      box(group,0.055,0.48,0.055,x+dx,TOP+0.34,z+dz,iron,false);
+    }
+    box(group,0.76,0.045,0.045,x,TOP+0.24,z+0.38,iron,false);
+    box(group,0.76,0.045,0.045,x,TOP+0.24,z-0.38,iron,false);
     box(group,0.62,0.025,0.62,x,TOP+0.15,z,mat(0x575b55),false);
     box(group,0.12,0.08,0.12,x-0.23,TOP+0.22,z+0.2,tint,false);
     if (i===0) {
@@ -95,14 +100,6 @@ function cellBlock(group, side) {
   const [x,z]=world(center[0],center[1]);
   box(group,2.35,0.18,0.22,x,TOP+1.34,z-0.62,concreteLight);
   box(group,2.15,0.08,0.12,x,TOP+1.48,z-0.62,rust);
-}
-function watchTower(group,x,z) {
-  box(group,0.78,1.65,0.78,x,TOP+0.825,z,concreteDark);
-  box(group,0.94,0.14,0.94,x,TOP+1.68,z,concreteLight);
-  box(group,0.52,0.52,0.52,x,TOP+2.0,z,iron);
-  box(group,0.58,0.08,0.58,x,TOP+2.29,z,rust);
-  const lamp = new THREE.PointLight(0xffc477, 1.2, 4);
-  lamp.position.set(x,TOP+2.1,z); group.add(lamp);
 }
 function perimeter(group) {
   const y=TOP+0.95, h=1.9, half=7.85;
@@ -125,21 +122,6 @@ function perimeter(group) {
   box(group,16.1,0.08,0.08,0,TOP+1.9,half,iron,false);
   box(group,0.08,0.08,16.1,-half,TOP+1.9,0,iron,false);
   box(group,0.08,0.08,16.1,half,TOP+1.9,0,iron,false);
-}
-function centralYard(group) {
-  // Patio central de cemento, drenajes y garita de vigilancia.
-  box(group,4.0,0.12,4.0,0,TOP+0.06,0,asphalt);
-  for(let i=-1;i<=1;i++){
-    box(group,3.65,0.018,0.025,0,TOP+0.13,i*0.9,concreteLight,false);
-    box(group,0.025,0.018,3.65,i*0.9,TOP+0.13,0,concreteLight,false);
-  }
-  watchTower(group,0,0);
-  // Bancas y luminarias en el patio.
-  for(const [x,z] of [[-1.35,-1.25],[1.35,1.25]]){
-    box(group,0.85,0.12,0.24,x,TOP+0.25,z,rust);
-    box(group,0.08,0.32,0.08,x-0.28,TOP+0.16,z,iron);
-    box(group,0.08,0.32,0.08,x+0.28,TOP+0.16,z,iron);
-  }
 }
 function labelTrack(group) {
   for(let t=0;t<60;t++){
@@ -192,10 +174,7 @@ export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green',
   }
   labelTrack(group);
   prisonBuildings(group);
-  centralYard(group);
   goal(group);
   perimeter(group);
-  // Torres en esquinas, separadas de los cuatro pabellones.
-  for(const [x,z] of [[-7.25,-7.25],[7.25,-7.25],[7.25,7.25],[-7.25,7.25]]) watchTower(group,x,z);
-  return group;
+    return group;
 }
