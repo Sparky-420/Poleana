@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _homeHero({bool compact = false}) => Container(
-    constraints: BoxConstraints(minHeight: compact ? 260 : 560),
+    height: compact ? 320 : 560,
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(28),
       gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
