@@ -7,7 +7,7 @@ import {
   COLOR_KEYS, SIDE_THETA, FINISH, LAST_CIRCUIT, progressWorld, circuitIndexFor,
 } from './geometry.js';
 import { buildBoard, BOARD_TOP } from './board.js';
-import { createPiece, createPolice } from './pieces.js';
+import { createPiece, createPolice, animateCharacter } from './pieces.js';
 import { createDice, rollDice, orientationFor } from './dice.js';
 import { sfx, setSound } from './sound.js';
 import { startDemo } from './demo.js';
@@ -146,7 +146,7 @@ function init() {
     lastCurrent = -1;
     players.forEach((pl) => {
       for (let id = 0; id < 4; id++) {
-        const mesh = createPiece(pl.color);
+        const mesh = createPiece(pl.color, id);
         mesh.userData.key = keyOf(pl.index, id);
         const pos = progressWorld(pl.color, -1, id);
         mesh.position.set(pos.x, BOARD_TOP, pos.z);
@@ -530,11 +530,7 @@ function init() {
     for (const k in pieces) {
       const pc = pieces[k];
       const m = pc.mesh;
-      if (m.userData.leftArm && !pc.anim) {
-        const swing = Math.sin(now / 520 + pc.id) * 0.035;
-        m.userData.leftArm.rotation.z = -0.28 + swing;
-        m.userData.rightArm.rotation.z = 0.28 - swing;
-      }
+      animateCharacter(m, now / 1000, pc.anim ? 1 : 0, !!pc.celebrate);
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
         const lift = pc.selected ? 0.22 : 0;
