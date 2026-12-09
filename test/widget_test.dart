@@ -5,21 +5,19 @@ import 'package:poleana/screens/home_screen.dart';
 import 'package:poleana/theme/wood_theme.dart';
 
 void main() {
-  testWidgets('inicio -> partida local 2D -> tirar los dados', (tester) async {
+  testWidgets('menú -> selección de equipo -> partida 2D -> tirar los dados', (tester) async {
     await tester.binding.setSurfaceSize(const Size(420, 900));
     await tester.pumpWidget(MaterialApp(
       theme: Wood.theme(),
       home: const HomeScreen(allow3d: false),
     ));
 
-    expect(find.text('Poleana'), findsOneWidget);
-    await tester.scrollUntilVisible(find.byKey(const ValueKey('mode-local-button')), 260);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('mode-local-button')));
-    await tester.pump();
-    await tester.drag(find.byType(ListView).first, const Offset(0, 1100));
-    await tester.pumpAndSettle();
+    expect(find.text('POLEANA'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('start-game-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Elige tu equipo'), findsOneWidget);
+    await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Turno · Jugador 1'), findsOneWidget);
