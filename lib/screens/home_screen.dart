@@ -104,19 +104,35 @@ class _HomeScreenState extends State<HomeScreen> {
     ]),
   );
 
-  Widget _menuAction(IconData icon, String label, VoidCallback action) => Padding(
-    padding: const EdgeInsets.only(top: 5),
-    child: Material(color: Colors.transparent, borderRadius: BorderRadius.circular(15),
-      child: InkWell(onTap: action, borderRadius: BorderRadius.circular(15),
-        child: Container(height: 50, padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(color: const Color(0x33102035), borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0x223F5D7B))),
-          child: Row(children: [
-            Icon(icon, color: Wood.muted, size: 20), const SizedBox(width: 12),
-            Expanded(child: Text(label, style: const TextStyle(color: Wood.ink, fontWeight: FontWeight.w700))),
-            const Icon(Icons.chevron_right_rounded, color: Wood.muted),
-          ]))),
-  );
+  Widget _menuAction(IconData icon, String label, VoidCallback action) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(15),
+        child: InkWell(
+          onTap: action,
+          borderRadius: BorderRadius.circular(15),
+          child: Container(
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: const Color(0x33102035),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: const Color(0x223F5D7B)),
+            ),
+            child: Row(children: [
+              Icon(icon, color: Wood.muted, size: 20),
+              const SizedBox(width: 12),
+              Expanded(child: Text(label,
+                style: const TextStyle(color: Wood.ink, fontWeight: FontWeight.w700))),
+              const Icon(Icons.chevron_right_rounded, color: Wood.muted),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _chooseTeam() async {
     final nameController = TextEditingController(text: playerName);
