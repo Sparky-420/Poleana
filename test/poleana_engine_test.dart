@@ -160,6 +160,18 @@ void main() {
     expect(g.players[1].pieces[0].progress, 0);
   });
 
+  test('no conviven colores distintos en una casilla no segura', () {
+    final g = newGame(players: 3);
+    // Rojo está en 5 y llegaría a circuito 8 con la suma 1+2.
+    g.setPieceProgressForTest(0, 0, 5);
+    // Azul y Verde ocupan la misma casilla no segura (circuito 8).
+    g.setPieceProgressForTest(1, 0, 53);
+    g.setPieceProgressForTest(2, 0, 38);
+    g.setDiceForTest(1, 2);
+    final moves = g.legalMoves();
+    expect(moves.where((m) => m.targetProgress == 8), isEmpty);
+  });
+
   test('un apilamiento ilegal de tres fichas nunca se mueve como torre', () {
     final g = newGame(players: 3);
     g.setCurrentPlayerForTest(2);
@@ -276,7 +288,7 @@ void main() {
     expect(moves.single.kind, MoveKind.exitStart);
   });
 
-  test('una torre de dos puede moverse junta o desacoplar una ficha', () {
+  test('una torre de dos siempre se mueve junta con un dado o con la suma', () {
     final g = newGame();
     g.setPieceProgressForTest(0, 0, 10);
     g.setPieceProgressForTest(0, 1, 10);
@@ -284,16 +296,16 @@ void main() {
     g.setPieceProgressForTest(0, 3, 40);
     g.setDiceForTest(2, 3);
     final moves = g.legalMoves();
-    expect(moves.any((m) => m.pieceIds.length == 2), isTrue);
-    expect(moves.any((m) => m.pieceIds.length == 1 && m.pieceIds.single == 0), isTrue);
-    expect(moves.any((m) => m.pieceIds.length == 1 && m.pieceIds.single == 1), isTrue);
+    final towerMoves = moves.where((m) => m.pieceIds.length == 2).toList();
+    expect(towerMoves, isNotEmpty);
+    expect(towerMoves.any((m) => m.steps == 2), isTrue);
+    expect(towerMoves.any((m) => m.steps == 3), isTrue);
+    expect(moves.where((m) => m.pieceIds.contains(0) || m.pieceIds.contains(1))
+        .every((m) => m.pieceIds.length == 2), isTrue);
 
-    final split = moves.firstWhere(
-      (m) => m.pieceIds.length == 1 && m.pieceIds.single == 0,
-    );
-    g.applyMove(split);
+    g.applyMove(towerMoves.first);
+    expect(g.players[0].pieces[0].progress, g.players[0].pieces[1].progress);
     expect(g.players[0].pieces[0].progress, isNot(10));
-    expect(g.players[0].pieces[1].progress, 10);
   });
 
   test('una torre no puede aterrizar sobre una ficha propia y formar tres', () {

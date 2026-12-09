@@ -301,6 +301,14 @@ class PoleanaGame {
     final circuit = circuitIndexFor(player, targetProgress);
     if (_rivalTowerAtCircuit(circuit)) return false;
     if (piecesAt(player, targetProgress).length >= 2) return false;
+
+    // Fuera de las casillas seguras no pueden convivir colores distintos.
+    // Una ficha rival solitaria sí puede ser capturada al aterrizar; si
+    // hubiera más de una ficha rival en esa casilla, el destino es ilegal.
+    final rivals = _rivalsAtCircuit(circuit);
+    if (!isSafeProgress(player, targetProgress) && rivals.length > 1) {
+      return false;
+    }
     return true;
   }
 
@@ -400,11 +408,8 @@ class PoleanaGame {
       if (piece.inJail || piece.isFree) continue;
       // Una torre se mueve junta: un solo grupo de jugadas.
       final group = groupOf(piece);
-      // Una torre válida puede avanzar junta o desacoplarse moviendo
-      // cualquiera de sus dos integrantes por separado.
-      final candidateGroups = group.length == 2
-          ? <List<Piece>>[group, [piece]]
-          : <List<Piece>>[group];
+      // Una torre válida siempre se mueve como una sola unidad.
+      final candidateGroups = <List<Piece>>[group];
       for (final candidate in candidateGroups) {
         final key = candidate.map((p) => p.id).toList()..sort();
         final keyText = key.join(',');
