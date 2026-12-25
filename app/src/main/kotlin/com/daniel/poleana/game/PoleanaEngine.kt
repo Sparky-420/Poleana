@@ -131,6 +131,8 @@ class PoleanaGame(
         private set
     var lastRollWasDouble: Boolean = false
         private set
+    var consecutiveDoubles: Int = 0
+        private set
     var winnerIndex: Int? = null
         private set
 
@@ -314,7 +316,8 @@ class PoleanaGame(
             if (piece.inJail || piece.isFree) continue
             val group = groupOf(piece)
             val candidateGroups = if (group.size == 2) {
-                listOf(group, listOf(piece))
+                // La bonificación +10 mueve una torre completa; nunca la divide.
+                if (kind == MoveKind.BONUS) listOf(group) else listOf(group, listOf(piece))
             } else {
                 listOf(group)
             }
@@ -363,6 +366,19 @@ class PoleanaGame(
         die2 = v2
         remainingDice = mutableListOf(v1, v2)
         lastRollWasDouble = v1 == v2
+        consecutiveDoubles = if (lastRollWasDouble) consecutiveDoubles + 1 else 0
+        if (consecutiveDoubles >= 3) {
+            // Regresa a prisión el reo más adelantado, no necesariamente el último movido.
+            val furthest = currentPlayer.pieces
+                .filter { !it.inJail && !it.isFree }
+                .maxByOrNull { it.progress }
+            furthest?.progress = -1
+            remainingDice.clear()
+            pendingBonus = 0
+            consecutiveDoubles = 0
+            lastRollWasDouble = false
+            endTurn()
+        }
     }
 
     /** Aplica una jugada legal. Avanza el turno automáticamente cuando se agotan los dados. */
