@@ -42,11 +42,13 @@ object BoardGeometry {
         listOf(listOf(1, 1), listOf(2, 1), listOf(1, 2), listOf(2, 2), listOf(3, 2), listOf(2, 3), listOf(3, 3))
     )
 
+    // Canonical seven-cell safe branches (Y, X), with the same half-cell
+    // offsets used by the shared web route graph. Order: RED, BLUE, GREEN, YELLOW.
     val safeRows: List<List<List<Double>>> = listOf(
-        listOf(listOf(5.0, 14.0), listOf(5.1, 13.0), listOf(6.3, 13.0), listOf(7.5, 13.0), listOf(8.7, 13.0), listOf(9.9, 13.0), listOf(10.0, 14.0)),
-        listOf(listOf(14.0, 10.0), listOf(13.0, 9.9), listOf(13.0, 8.7), listOf(13.0, 7.5), listOf(13.0, 6.3), listOf(13.0, 5.1), listOf(14.0, 5.0)),
-        listOf(listOf(10.0, 1.0), listOf(9.9, 2.0), listOf(8.7, 2.0), listOf(7.5, 2.0), listOf(6.3, 2.0), listOf(5.1, 2.0), listOf(5.0, 1.0)),
-        listOf(listOf(1.0, 5.0), listOf(2.0, 5.1), listOf(2.0, 6.3), listOf(2.0, 7.5), listOf(2.0, 8.7), listOf(2.0, 9.9), listOf(1.0, 10.0))
+        listOf(listOf(1.5, 10.5), listOf(2.5, 9.0), listOf(2.5, 8.0), listOf(2.5, 7.0), listOf(2.5, 6.0), listOf(2.5, 5.0), listOf(1.5, 5.5)),
+        listOf(listOf(5.5, 1.5), listOf(6.0, 2.5), listOf(7.0, 2.5), listOf(8.0, 2.5), listOf(9.0, 2.5), listOf(10.0, 2.5), listOf(10.5, 1.5)),
+        listOf(listOf(10.5, 14.5), listOf(10.0, 13.5), listOf(9.0, 13.5), listOf(8.0, 13.5), listOf(7.0, 13.5), listOf(6.0, 13.5), listOf(5.5, 14.5)),
+        listOf(listOf(14.5, 5.5), listOf(13.5, 6.0), listOf(13.5, 7.0), listOf(13.5, 8.0), listOf(13.5, 9.0), listOf(13.5, 10.0), listOf(14.5, 10.5))
     )
 
     val yards: List<List<List<Int>>> = listOf(
