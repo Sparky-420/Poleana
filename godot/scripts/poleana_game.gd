@@ -392,7 +392,7 @@ func _build_track_advance(token: Dictionary, dice_used: Array, steps: int, kind_
 		return {}
 	var to_track := get_track_index_for_steps(int(player.seat_index), to_steps)
 	var casa_slot := to_steps - (MAX_TRACK_STEPS + 1) if to_steps >= MAX_TRACK_STEPS + 1 and to_steps < META_STEP else -1
-	var victims: Array[Dictionary] = []
+	var victims: Array = []
 	if to_track >= 0:
 		var landing := _can_land(to_track, current_player_idx, 1)
 		if not landing.ok:
@@ -442,7 +442,7 @@ func _build_alt_moves(token: Dictionary, dice_used: Array, steps: int) -> Array[
 			return result
 		var to_track := get_track_index_for_steps(int(player.seat_index), to_steps)
 		var casa_slot := to_steps - 55 if to_steps >= 55 and to_steps < META_STEP else -1
-		var victims: Array[Dictionary] = []
+		var victims: Array = []
 		if to_track >= 0:
 			var landing := _can_land(to_track, current_player_idx, 1)
 			if not landing.ok:
