@@ -4,7 +4,7 @@ class_name PoleanaGame
 const GEOMETRY = preload("res://scripts/poleana_geometry.gd")
 
 # Port Godot 4 del motor canónico src/game/rulesEngine.ts de AI-Studio-.
-# Convención de coordenadas invariable: (Y, X). Progreso 0..54, casa 55..61, META 62.
+# Convención de coordenadas invariable: (Y, X). Progreso 0..54, meta 55..61, META 62.
 const CIRCUIT_SIZE := 60
 const MAX_TRACK_STEPS := 54
 const META_STEP := 62
@@ -23,7 +23,7 @@ const LANE_DATA := {
  "bottom": {"bif": 20, "conv": 25, "coords": GEOMETRY.SAFE_ZONES[3]}
 }
 const BIF_SIDE := {5:"left", 20:"bottom", 35:"right", 50:"top"}
-const CASA_COORDS := GEOMETRY.ESCAPE_ZIGZAGS
+const META_COORDS := GEOMETRY.ESCAPE_ZIGZAGS
 const START_INDEX := GEOMETRY.START_INDEX
 const COLORED3_INDEX := GEOMETRY.COLORED3_INDEX
 const PLAYER_NAMES := ["Azul", "Verde", "Amarillo", "Rojo"]
@@ -76,7 +76,7 @@ func _init(player_count: int = 4, police_enabled: bool = false) -> void:
 				"steps_walked": -1,
 				"track_index": -1,
 				"alt_lane": {},
-				"casa_slot": -1,
+				"meta_slot": -1,
 				"logical_coord_yx": []
 			})
 		if corrupt_police_enabled:
@@ -107,7 +107,7 @@ func _make_police_token(seat: int, owner: int) -> Dictionary:
 		"steps_walked": POLICE_HOME_STEPS,
 		"track_index": COLORED3_INDEX[seat],
 		"alt_lane": {},
-		"casa_slot": -1,
+		"meta_slot": -1,
 		"logical_coord_yx": TRACK_COORDS[COLORED3_INDEX[seat]].duplicate()
 	}
 
@@ -158,8 +158,8 @@ func _token_coord(token: Dictionary, seat: int) -> Array:
 	if token.location == "ALT_LANE":
 		var lane: Dictionary = LANE_DATA[token.alt_lane.side]
 		return lane.coords[int(token.alt_lane.slot)].duplicate()
-	if token.location == "CASA":
-		return CASA_COORDS[seat][int(token.casa_slot)].duplicate()
+	if token.location == "META":
+		return META_COORDS[seat][int(token.meta_slot)].duplicate()
 	return get_coord_yx_for_track(int(token.track_index))
 
 func _sync_token(token: Dictionary, seat: int) -> void:
@@ -175,45 +175,45 @@ func _sync_token(token: Dictionary, seat: int) -> void:
 	elif token.location == "ALT_LANE":
 		token.prison_state = "EN_RUTA_SEGURA"
 		token.logical_coord_yx = _token_coord(token, seat)
-	elif token.location == "CASA":
+	elif token.location == "META":
 		token.prison_state = "EN_META"
 		token.logical_coord_yx = _token_coord(token, seat)
 	else:
 		token.prison_state = "EN_CIRCUITO"
 		token.logical_coord_yx = get_coord_yx_for_track(int(token.track_index))
 
-func _set_token_position(token: Dictionary, seat: int, steps: int, track: int, alt: Dictionary = {}, casa_slot: int = -1) -> void:
+func _set_token_position(token: Dictionary, seat: int, steps: int, track: int, alt: Dictionary = {}, meta_slot: int = -1) -> void:
 	token.steps_walked = steps
 	if token.is_police:
 		token.location = "TRACK"
 		token.track_index = track
 		token.alt_lane = {}
-		token.casa_slot = -1
+		token.meta_slot = -1
 	elif steps < 0:
 		token.location = "CELDA"
 		token.track_index = -1
 		token.alt_lane = {}
-		token.casa_slot = -1
+		token.meta_slot = -1
 	elif steps == META_STEP:
 		token.location = "META"
 		token.track_index = -1
 		token.alt_lane = {}
-		token.casa_slot = -1
+		token.meta_slot = -1
 	elif not alt.is_empty():
 		token.location = "ALT_LANE"
 		token.track_index = -1
 		token.alt_lane = alt.duplicate()
-		token.casa_slot = -1
-	elif casa_slot >= 0:
-		token.location = "CASA"
+		token.meta_slot = -1
+	elif meta_slot >= 0:
+		token.location = "META"
 		token.track_index = -1
 		token.alt_lane = {}
-		token.casa_slot = casa_slot
+		token.meta_slot = meta_slot
 	else:
 		token.location = "TRACK"
 		token.track_index = track
 		token.alt_lane = {}
-		token.casa_slot = -1
+		token.meta_slot = -1
 	_sync_token(token, seat)
 
 func pieces_at(player_index: int, progress: int) -> Array[int]:
@@ -239,10 +239,10 @@ func _tokens_at_lane(side: String, slot: int) -> Array[Dictionary]:
 				result.append(token)
 	return result
 
-func _own_casa_tokens(player: Dictionary, slot: int) -> Array[Dictionary]:
+func _own_meta_tokens(player: Dictionary, slot: int) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for token in player.tokens:
-		if token.location == "CASA" and int(token.casa_slot) == slot:
+		if token.location == "META" and int(token.meta_slot) == slot:
 			result.append(token)
 	return result
 
@@ -324,7 +324,7 @@ func _path_clear(player_idx: int, from_steps: int, to_steps: int) -> bool:
 				return false
 		elif step < META_STEP:
 			var slot := step - (MAX_TRACK_STEPS + 1)
-			if not _own_casa_tokens(player, slot).is_empty():
+			if not _own_meta_tokens(player, slot).is_empty():
 				return false
 	return true
 
@@ -336,12 +336,12 @@ func _partner_in_tower(player: Dictionary, token: Dictionary) -> Dictionary:
 			return other
 	return {}
 
-func _move_dict(token: Dictionary, kind: String, dice_used: Array, steps: int, to_steps: int, to_track: int, alt: Dictionary, casa_slot: int, victims: Array, tier: String, partner_id := "") -> Dictionary:
+func _move_dict(token: Dictionary, kind: String, dice_used: Array, steps: int, to_steps: int, to_track: int, alt: Dictionary, meta_slot: int, victims: Array, tier: String, partner_id := "") -> Dictionary:
 	var coord: Array = []
 	if not alt.is_empty():
 		coord = LANE_DATA[alt.side].coords[int(alt.slot)].duplicate()
-	elif casa_slot >= 0:
-		coord = CASA_COORDS[int(players[current_player_idx].seat_index)][casa_slot].duplicate()
+	elif meta_slot >= 0:
+		coord = META_COORDS[int(players[current_player_idx].seat_index)][meta_slot].duplicate()
 	elif to_track >= 0:
 		coord = get_coord_yx_for_track(to_track)
 	return {
@@ -357,7 +357,7 @@ func _move_dict(token: Dictionary, kind: String, dice_used: Array, steps: int, t
 		"to_steps": to_steps,
 		"to_track_index": to_track,
 		"to_alt_lane": alt.duplicate(),
-		"to_casa_slot": casa_slot,
+		"to_meta_slot": meta_slot,
 		"to_coord_yx": coord,
 		"will_capture_token_ids": _victim_ids(victims),
 		"will_reach_meta": to_steps == META_STEP,
@@ -378,16 +378,16 @@ func _build_track_advance(token: Dictionary, dice_used: Array, steps: int, kind_
 	if to_steps > META_STEP or not _path_clear(current_player_idx, int(token.steps_walked), to_steps):
 		return {}
 	var to_track := get_track_index_for_steps(int(player.seat_index), to_steps)
-	var casa_slot := to_steps - (MAX_TRACK_STEPS + 1) if to_steps >= MAX_TRACK_STEPS + 1 and to_steps < META_STEP else -1
+	var meta_slot := to_steps - (MAX_TRACK_STEPS + 1) if to_steps >= MAX_TRACK_STEPS + 1 and to_steps < META_STEP else -1
 	var victims: Array = []
 	if to_track >= 0:
 		var landing := _can_land(to_track, current_player_idx, 1)
 		if not landing.ok:
 			return {}
 		victims = landing.victims
-	elif casa_slot >= 0 and not _own_casa_tokens(player, casa_slot).is_empty():
+	elif meta_slot >= 0 and not _own_meta_tokens(player, meta_slot).is_empty():
 		return {}
-	return _move_dict(token, kind_override, dice_used, steps, to_steps, to_track, {}, casa_slot, victims, "PEGAR" if not victims.is_empty() else "MOVER")
+	return _move_dict(token, kind_override, dice_used, steps, to_steps, to_track, {}, meta_slot, victims, "PEGAR" if not victims.is_empty() else "MOVER")
 
 func _build_tower_advance(token: Dictionary, partner: Dictionary, dice_used: Array, steps: int) -> Dictionary:
 	if token.location != "TRACK" or partner.location != "TRACK" or str(token.id) > str(partner.id):
@@ -428,16 +428,16 @@ func _build_alt_moves(token: Dictionary, dice_used: Array, steps: int) -> Array[
 		if extra_after_conv > 0 and not _path_clear(current_player_idx, conv_step - 1, to_steps):
 			return result
 		var to_track := get_track_index_for_steps(int(player.seat_index), to_steps)
-		var casa_slot := to_steps - 55 if to_steps >= 55 and to_steps < META_STEP else -1
+		var meta_slot := to_steps - 55 if to_steps >= 55 and to_steps < META_STEP else -1
 		var victims: Array = []
 		if to_track >= 0:
 			var landing := _can_land(to_track, current_player_idx, 1)
 			if not landing.ok:
 				return result
 			victims = landing.victims
-		elif casa_slot >= 0 and not _own_casa_tokens(player, casa_slot).is_empty():
+		elif meta_slot >= 0 and not _own_meta_tokens(player, meta_slot).is_empty():
 			return result
-		result.append(_move_dict(token, "ADVANCE", dice_used, steps, to_steps, to_track, {}, casa_slot, victims, "PEGAR" if not victims.is_empty() else "MOVER"))
+		result.append(_move_dict(token, "ADVANCE", dice_used, steps, to_steps, to_track, {}, meta_slot, victims, "PEGAR" if not victims.is_empty() else "MOVER"))
 		return result
 	if token.location == "TRACK":
 		var seat: int = player.seat_index
@@ -498,7 +498,7 @@ func _build_police_arrest(token: Dictionary, die: int) -> Dictionary:
 		"to_steps": posmod(to_track - START_INDEX[int(player.seat_index)], 60),
 		"to_track_index": to_track,
 		"to_alt_lane": {},
-		"to_casa_slot": -1,
+		"to_meta_slot": -1,
 		"to_coord_yx": coord,
 		"will_capture_token_ids": _victim_ids(inmate_victims),
 		"will_reach_meta": false,
@@ -557,7 +557,7 @@ func compute_legal_moves() -> Array[Dictionary]:
 					bonus_move.kind = "CAPTURE_BONUS_10"
 					bonus_move.id = "%s_bonus10_%d" % [token.id,int(move.to_steps)]
 					bonus_moves.append(bonus_move)
-			elif token.location == "TRACK" or token.location == "CASA":
+			elif token.location == "TRACK" or token.location == "META":
 				var move := _build_track_advance(token, [], bonus_steps, "CAPTURE_BONUS_10")
 				if not move.is_empty():
 					bonus_moves.append(move)
@@ -593,7 +593,7 @@ func compute_legal_moves() -> Array[Dictionary]:
 			if token.is_police:
 				if corrupt_police_enabled and token.location == "TRACK":
 					push_unique.call(_build_police_arrest(token, die))
-			elif token.location == "TRACK" or token.location == "CASA":
+			elif token.location == "TRACK" or token.location == "META":
 				push_unique.call(_build_track_advance(token, [die], die))
 				for move in _build_alt_moves(token, [die], die):
 					push_unique.call(move)
@@ -610,7 +610,7 @@ func compute_legal_moves() -> Array[Dictionary]:
 		for token in player.tokens:
 			if token.is_police:
 				continue
-			if token.location == "TRACK" or token.location == "CASA":
+			if token.location == "TRACK" or token.location == "META":
 				push_unique.call(_build_track_advance(token, [d1,d2], sum))
 				for move in _build_alt_moves(token, [d1,d2], sum):
 					push_unique.call(move)
@@ -741,9 +741,9 @@ func apply_move(chosen: Dictionary) -> void:
 				partner = candidate
 				break
 	var is_escape: bool = valid.priority_tier == "SACAR"
-	_set_token_position(token, int(mover.seat_index), int(valid.to_steps), int(valid.to_track_index), valid.to_alt_lane, int(valid.to_casa_slot))
+	_set_token_position(token, int(mover.seat_index), int(valid.to_steps), int(valid.to_track_index), valid.to_alt_lane, int(valid.to_meta_slot))
 	if not partner.is_empty():
-		_set_token_position(partner, int(mover.seat_index), int(valid.to_steps), int(valid.to_track_index), valid.to_alt_lane, int(valid.to_casa_slot))
+		_set_token_position(partner, int(mover.seat_index), int(valid.to_steps), int(valid.to_track_index), valid.to_alt_lane, int(valid.to_meta_slot))
 	if is_escape:
 		var escaped_count := 2 if not partner.is_empty() else 1
 		mover.escapes = int(mover.escapes) + escaped_count
