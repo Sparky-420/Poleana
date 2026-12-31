@@ -1,6 +1,8 @@
 extends RefCounted
 class_name PoleanaGame
 
+const GEOMETRY = preload("res://scripts/poleana_geometry.gd")
+
 # Port Godot 4 del motor canónico src/game/rulesEngine.ts de AI-Studio-.
 # Convención de coordenadas invariable: (Y, X). Progreso 0..54, casa 55..61, META 62.
 const CIRCUIT_SIZE := 60
@@ -11,34 +13,19 @@ const POLICE_HOME_STEPS := 3
 const COLORS := ["blue", "green", "yellow", "red"] # seat geometry index
 const TURN_ORDER := ["blue", "red", "yellow", "green"]
 const SEAT_ASSIGNMENTS := {2: [0, 2], 3: [0, 3, 2], 4: [0, 3, 2, 1]}
-const TRACK_COORDS := [
-	[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],
-	[15,0],[15,1],[15,2],[15,3],[15,4],[15,5],[15,6],[15,7],[15,8],[15,9],[15,10],[15,11],[15,12],[15,13],[15,14],
-	[15,15],[14,15],[13,15],[12,15],[11,15],[10,15],[9,15],[8,15],[7,15],[6,15],[5,15],[4,15],[3,15],[2,15],[1,15],
-	[0,15],[0,14],[0,13],[0,12],[0,11],[0,10],[0,9],[0,8],[0,7],[0,6],[0,5],[0,4],[0,3],[0,2],[0,1]
-]
+const TRACK_COORDS := GEOMETRY.TRACK_COORDS
 const SAFE_TRACK := [0, 6, 9, 15, 21, 24, 30, 36, 39, 45, 51, 54]
-const BASE_COORDS := [
-	[[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3]], # Azul
-	[[1,14],[2,14],[1,13],[2,13],[3,13],[2,12],[3,12]], # Verde
-	[[14,14],[14,13],[13,14],[13,13],[13,12],[12,13],[12,12]], # Amarillo
-	[[14,1],[13,1],[14,2],[13,2],[12,2],[13,3],[12,3]] # Rojo
-]
+const BASE_COORDS := GEOMETRY.ESCAPE_ZIGZAGS
 const LANE_DATA := {
-	"left": {"bif": 5, "conv": 10, "coords": [[5,1],[6,2],[7,2],[8,2],[9,2],[10,2],[10,1]]},
-	"bottom": {"bif": 20, "conv": 25, "coords": [[14,5],[13,6],[13,7],[13,8],[13,9],[13,10],[14,10]]},
-	"right": {"bif": 35, "conv": 40, "coords": [[10,14],[9,13],[8,13],[7,13],[6,13],[5,13],[5,14]]},
-	"top": {"bif": 50, "conv": 55, "coords": [[1,10],[2,9],[2,8],[2,7],[2,6],[2,5],[1,5]]}
+ "left": {"bif": 5, "conv": 10, "coords": GEOMETRY.SAFE_ZONES[0]},
+ "top": {"bif": 50, "conv": 55, "coords": GEOMETRY.SAFE_ZONES[1]},
+ "right": {"bif": 35, "conv": 40, "coords": GEOMETRY.SAFE_ZONES[2]},
+ "bottom": {"bif": 20, "conv": 25, "coords": GEOMETRY.SAFE_ZONES[3]}
 }
 const BIF_SIDE := {5:"left", 20:"bottom", 35:"right", 50:"top"}
-const CASA_COORDS := [
-	[[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3]],
-	[[1,14],[2,14],[1,13],[2,13],[3,13],[2,12],[3,12]],
-	[[14,14],[14,13],[13,14],[13,13],[13,12],[12,13],[12,12]],
-	[[14,1],[13,1],[14,2],[13,2],[12,2],[13,3],[12,3]]
-]
-const START_INDEX := [6, 51, 36, 21] # Azul, Verde, Amarillo, Rojo por seatIndex
-const COLORED3_INDEX := [9, 54, 39, 24]
+const CASA_COORDS := GEOMETRY.ESCAPE_ZIGZAGS
+const START_INDEX := GEOMETRY.START_INDEX
+const COLORED3_INDEX := GEOMETRY.COLORED3_INDEX
 const PLAYER_NAMES := ["Azul", "Verde", "Amarillo", "Rojo"]
 
 var players: Array[Dictionary] = []
