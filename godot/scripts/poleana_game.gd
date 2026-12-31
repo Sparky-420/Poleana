@@ -918,11 +918,13 @@ func set_corrupt_police_enabled(enabled: bool) -> void:
 	corrupt_police_enabled = enabled
 	for p in range(players.size()):
 		var player: Dictionary = players[p]
-		var inmates: Array[Dictionary] = []
+		var inmates: Array = []
 		for token in player.tokens:
 			if not token.is_police:
 				inmates.append(token)
-		player.tokens = inmates
+		player.tokens.clear()
+		for inmate in inmates:
+			player.tokens.append(inmate)
 		if enabled:
 			player.tokens.append(_make_police_token(int(player.seat_index), p))
 	legal_cache = compute_legal_moves() if phase == "SELECCIONANDO_REO" else []
