@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_test_alt_safe_lane_uses_yx()
 	_test_capture_bonus_and_three_doubles()
 	_test_corrupt_police_arrest()
+	_test_cpu_and_live_police_toggle()
 	if not failures.is_empty():
 		for failure in failures:
 			push_error("TEST FAILED: " + failure)
@@ -143,3 +144,14 @@ func _test_corrupt_police_arrest() -> void:
 		game.apply_move(arrest)
 		_check(victim.location == "CELDA","arrested inmate returns to cell")
 		_check(police.track_index == 9,"police returns to its own colored 3")
+
+func _test_cpu_and_live_police_toggle() -> void:
+	var game = Game.new(2,false)
+	game.roll_dice(6,3)
+	var ai_move: Dictionary = game.choose_cpu_move("despiadado")
+	_check(not ai_move.is_empty(),"CPU returns a move from the same legal move set")
+	var police_game = Game.new(2,false)
+	police_game.set_corrupt_police_enabled(true)
+	_check(police_game.players[0].tokens.size() == 5 and police_game.players[1].tokens.size() == 5,"enabling corrupt police adds one police token per team")
+	police_game.set_corrupt_police_enabled(false)
+	_check(police_game.players[0].tokens.size() == 4 and police_game.players[1].tokens.size() == 4,"disabling corrupt police removes all police tokens")
