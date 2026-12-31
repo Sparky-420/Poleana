@@ -4,7 +4,7 @@ object BoardGeometry {
     data class CellPos(val c: Double, val r: Double)
     data class BoardPoint(val x: Double, val y: Double)
 
-    fun sideOf(color: PlayerColor): Int = color.ordinal
+    fun sideOf(color: PlayerColor): Int = when (color) {\n        PlayerColor.RED -> 0\n        PlayerColor.BLUE -> 3 // Azul: esquina superior izquierda\n        PlayerColor.GREEN -> 2\n        PlayerColor.YELLOW -> 1 // Amarillo: esquina inferior derecha\n    }
 
     val sideLabels: List<String?> = listOf(
         "9", "10", "11", "12", "13", "14", null, "1", "2", "3", "4", "5", "6", "7", "8"
