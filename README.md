@@ -30,3 +30,8 @@ Disponibles en la pantalla **"Cómo se juega"** (`RulesText.kt` / `RulesScreen.k
 ```
 
 Incluye pruebas unitarias del motor de reglas (`PoleanaEngineTest.kt`), del protocolo 3D (`BoardProtocolTest.kt`) y prueba de interfaz con Robolectric + Compose UI (`PoleanaUiRobolectricTest.kt`).
+
+
+## Godot 4 — prototipo jugable independiente
+
+La primera integración Godot 4 se encuentra en [godot/](godot/README.md), en la rama [godot4-prototype](https://github.com/Sparky-420/Poleana/tree/godot4-prototype/godot). Es un proyecto separado del cliente Android Kotlin y del tablero Three.js; no reemplaza esos módulos.
