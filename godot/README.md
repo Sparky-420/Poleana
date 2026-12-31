@@ -1,18 +1,43 @@
 # Poleana — integración Godot 4
 
-Proyecto Godot 4 independiente dentro del repositorio principal Sparky-420/Poleana. No reemplaza la aplicación Android/Kotlin ni los módulos Three.js existentes.
+Proyecto Godot 4 independiente dentro del repositorio principal `Sparky-420/Poleana`. No reemplaza la aplicación Android/Kotlin ni los módulos Three.js existentes.
 
-## Abrir y ejecutar
-1. Instala Godot 4.x (recomendado 4.3 o posterior).
-2. En Godot, selecciona Importar y abre godot/project.godot.
+## Motor y fuente de reglas
+
+El motor de esta integración se porta desde el repositorio **[Sparky-420/AI-Studio-](https://github.com/Sparky-420/AI-Studio-)**, rama `main`, commit fuente `5a5951363857b057aa53b2049b0bd7a6c44211ef`.
+
+Archivos canónicos consultados:
+- `src/game/rulesEngine.ts`
+- `src/game/boardGeometry.ts`
+- `src/game/turnSystem.ts`
+- `src/game/types.ts`
+
+La geometría y el motor Godot usan la misma convención estricta **(Y, X)**, una matriz lógica de 16×16 y perímetro de 60 posiciones en sentido antihorario.
+
+## Reglas integradas
+
+- Orden fijo Azul → Rojo → Amarillo → Verde, sin tirada preliminar.
+- Salidas de prisión mediante tabla explícita: suma 6, combinación 6+3, doble 6 con un reo a casilla 6 o dos reos en torre a X.
+- Prioridad obligatoria de jugadas: SACAR → PEGAR → MOVER.
+- Dos dados: movimiento individual o suma de ambos; se consumen los dados usados.
+- Torres de dos reos como máximo; movimiento conjunto y separación mediante movimiento individual.
+- Capturas en casillas no seguras; una torre rival bloquea y no puede capturarse.
+- Captura ordinaria concede +10 pasos, con prioridad inmediata antes de los dados restantes.
+- Rutas seguras alternativas de siete casillas en las cuatro bifurcaciones 14→4; sin saltar casillas ocupadas.
+- Casa propia: pasos 55–61; META en el paso 62.
+- Dobles conceden repetición; tercer doble consecutivo devuelve a prisión el reo activo más adelantado.
+- Modo opcional de policías corruptos: un policía por equipo, arresto con un solo dado desde su casilla 3, regreso a su casilla 3 y sin bonus +10.
+
+## Escena y controles
+
+1. Instala Godot 4.x (el workflow valida con Godot 4.3).
+2. Importa `godot/project.godot`.
 3. Ejecuta la escena principal con F6/F5.
+4. Pulsa **TIRAR LOS DADOS** y elige una jugada legal. La casilla de destino se muestra como `(Y,X)`.
+5. El control **Policías corruptos** activa o desactiva ese modo durante la partida.
 
-## Integración incluida
-- Escena 3D generada por código: tablero, circuito, escaleras, zonas seguras, cárceles, perímetro penitenciario y cámara orbital.
-- 16 personajes 3D procedurales (cuatro por color) con uniforme, cabeza, gorra, brazos y piernas.
-- HUD en español, dos dados, selección de jugadas legales, capturas, torres, salidas de prisión, bonus +10, dobles, triple doble y victoria.
-- CPU equivalente a la heurística del archivo CpuAi.kt, disponible en el motor.
-- Cámara giratoria con arrastre y zoom con rueda.
+El HUD es horizontal para pantallas panorámicas y el tablero 3D se puede girar con arrastre y acercar/alejar con rueda.
 
-## Alcance y validación
-Esta es la primera integración jugable de Godot 4. El motor de reglas se porta desde PoleanaEngine.kt y la CPU desde CpuAi.kt; la geometría se porta desde board3d/src/geometry.js. No incluye todavía red multijugador, autenticación ni exportación APK automatizada. Debe abrirse y probarse en el editor Godot antes de considerar validado el APK final.
+## Validación y alcance
+
+El workflow `Godot 4 validation` importa y analiza el proyecto, inicia la escena en modo headless y ejecuta pruebas del motor. La integración no incluye todavía multijugador en red ni un APK exportado y probado físicamente en Android.
