@@ -30,4 +30,7 @@ jobs:
           godot --headless --path godot --quit-after 3 2>&1 | tee godot-runtime.log
           if grep -E "SCRIPT ERROR|Parse Error" godot-runtime.log; then exit 1; fi
       - name: Run rules smoke tests
-        run: godot --headless --path godot --script res://tests/test_rules.gd
+        run: |
+          set -o pipefail
+          godot --headless --path godot --script res://tests/test_rules.gd 2>&1 | tee godot-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|TEST FAILED" godot-tests.log; then exit 1; fi
