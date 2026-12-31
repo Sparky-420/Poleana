@@ -40,8 +40,8 @@ export const PIECE_TYPE = {
 };
 
 // Lado del tablero de cada color: 0 abajo, 1 derecha, 2 arriba, 3 izquierda.
-export const SIDE = { red: 0, blue: 1, green: 2, yellow: 3 };
-export const START_OFFSET = { red: 0, blue: 15, green: 30, yellow: 45 };
+export const SIDE = { red: 0, blue: 3, green: 2, yellow: 1 };
+export const START_OFFSET = { red: 0, blue: 45, green: 30, yellow: 15 };
 export const CIRCUIT_SIZE = 60;
 export const LAST_CIRCUIT = 54;
 export const STAIRS_START = 55;
@@ -152,7 +152,7 @@ export function progressWorld(color, progress, pieceId = 0, freeIndex = 0) {
 // Ángulo de la cámara detrás de cada lado (coordenadas esféricas).
 export const SIDE_THETA = {
   red: 0,
-  blue: Math.PI / 2,
+  blue: -Math.PI / 2,
   green: Math.PI,
-  yellow: -Math.PI / 2,
+  yellow: Math.PI / 2,
 };
