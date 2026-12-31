@@ -24,5 +24,7 @@ jobs:
           use-dotnet: false
       - name: Import and parse project
         run: godot --headless --editor --path godot --quit
-      - name: Launch main scene headlessly\n        run: godot --headless --path godot --quit-after 3\n      - name: Run rules smoke tests
+      - name: Launch main scene headlessly
+        run: godot --headless --path godot --quit-after 3
+      - name: Run rules smoke tests
         run: godot --headless --path godot --script res://tests/test_rules.gd
