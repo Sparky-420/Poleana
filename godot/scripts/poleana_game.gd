@@ -878,7 +878,7 @@ func choose_cpu_move(difficulty := "tactico") -> Dictionary:
 		if not move.is_police_move:
 			score += float(move.to_steps) * 0.35
 
-		var final_safe := bool(move.will_land_safe_shadow) or (bool(move.is_police_move) and not move.will_capture_token_ids.is_empty())
+		var final_safe: bool = bool(move.will_land_safe_shadow) or (bool(move.is_police_move) and not move.will_capture_token_ids.is_empty())
 		if difficulty != "novato" and int(move.to_track_index) >= 0 and not final_safe:
 			var threat := 0.0
 			for other_idx in range(players.size()):
