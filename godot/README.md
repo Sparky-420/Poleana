@@ -26,7 +26,7 @@ La geometría y el motor Godot usan la misma convención estricta **(Y, X)**, un
 - Rutas seguras alternativas de siete casillas en las cuatro bifurcaciones 14→4; sin saltar casillas ocupadas.
 - Casa propia: pasos 55–61; META en el paso 62.
 - Dobles conceden repetición; tercer doble consecutivo devuelve a prisión el reo activo más adelantado.
-- Modo opcional de policías corruptos: un policía por equipo, arresto con un solo dado desde su casilla 3, regreso a su casilla 3 y sin bonus +10.
+- Modo opcional de policías corruptos: un policía por equipo, arresto con un solo dado desde su casilla 3, regreso a su casilla 3 y sin bonus +10.\n- Heurística de CPU portada con dificultades novato, táctico y despiadado, usando el mismo generador de jugadas legales que los jugadores humanos.
 
 ## Escena y controles
 
