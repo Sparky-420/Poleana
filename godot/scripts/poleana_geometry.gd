@@ -45,4 +45,3 @@ static func build_yard() -> Array:
  for col in range(6,10): cells.append([12,col])
  return cells
 
-const YARD_COORDS := build_yard()
