@@ -11,7 +11,12 @@ const POLICE_HOME_STEPS := 3
 const COLORS := ["blue", "green", "yellow", "red"] # seat geometry index
 const TURN_ORDER := ["blue", "red", "yellow", "green"]
 const SEAT_ASSIGNMENTS := {2: [0, 2], 3: [0, 3, 2], 4: [0, 3, 2, 1]}
-const TRACK_COORDS := _make_track_coords()
+const TRACK_COORDS := [
+	[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],
+	[15,0],[15,1],[15,2],[15,3],[15,4],[15,5],[15,6],[15,7],[15,8],[15,9],[15,10],[15,11],[15,12],[15,13],[15,14],
+	[15,15],[14,15],[13,15],[12,15],[11,15],[10,15],[9,15],[8,15],[7,15],[6,15],[5,15],[4,15],[3,15],[2,15],[1,15],
+	[0,15],[0,14],[0,13],[0,12],[0,11],[0,10],[0,9],[0,8],[0,7],[0,6],[0,5],[0,4],[0,3],[0,2],[0,1]
+]
 const SAFE_TRACK := [0, 6, 9, 15, 21, 24, 30, 36, 39, 45, 51, 54]
 const BASE_COORDS := [
 	[[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3]], # Azul
@@ -527,13 +532,13 @@ func _build_escape_moves(dice_pair: Array[int]) -> Array[Dictionary]:
 	if jailed.is_empty():
 		return result
 	var rules := [
-		{"kind":"ESCAPE_DOUBLE6_PAIR","target":0,"count":2,"match":d1 == 6 and d2 == 6},
-		{"kind":"ESCAPE_DOUBLE6_ADV6","target":6,"count":1,"match":d1 == 6 and d2 == 6},
-		{"kind":"ESCAPE_6_3","target":3,"count":1,"match":(d1 == 6 and d2 == 3) or (d1 == 3 and d2 == 6)},
-		{"kind":"ESCAPE_SUM6","target":0,"count":1,"match":d1 + d2 == 6 and d1 != 6 and d2 != 6}
+		{"kind":"ESCAPE_DOUBLE6_PAIR","target":0,"count":2,"matches":d1 == 6 and d2 == 6},
+		{"kind":"ESCAPE_DOUBLE6_ADV6","target":6,"count":1,"matches":d1 == 6 and d2 == 6},
+		{"kind":"ESCAPE_6_3","target":3,"count":1,"matches":(d1 == 6 and d2 == 3) or (d1 == 3 and d2 == 6)},
+		{"kind":"ESCAPE_SUM6","target":0,"count":1,"matches":d1 + d2 == 6 and d1 != 6 and d2 != 6}
 	]
 	for rule in rules:
-		if not rule.match or jailed.size() < int(rule.count):
+		if not rule.matches or jailed.size() < int(rule.count):
 			continue
 		var target_steps: int = rule.target
 		if target_steps > 0 and not _path_clear(current_player_idx, -1, target_steps):
@@ -594,7 +599,7 @@ func compute_legal_moves() -> Array[Dictionary]:
 			push_unique.call(move)
 	var unique_dice: Array[int] = []
 	for die in remaining_dice:
-		if not die in unique_dice:
+		if not unique_dice.has(die):
 			unique_dice.append(die)
 	for die in unique_dice:
 		for token in player.tokens:
