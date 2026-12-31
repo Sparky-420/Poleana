@@ -245,4 +245,15 @@ class PoleanaEngineTest {
         g.passTurn()
         assertEquals(1, g.currentPlayerIndex)
     }
+    @Test
+    fun `colores respetan las esquinas canonicas del plano`() {
+        assertEquals(0, com.daniel.poleana.game.BoardGeometry.sideOf(PlayerColor.RED))
+        assertEquals(3, com.daniel.poleana.game.BoardGeometry.sideOf(PlayerColor.BLUE))
+        assertEquals(2, com.daniel.poleana.game.BoardGeometry.sideOf(PlayerColor.GREEN))
+        assertEquals(1, com.daniel.poleana.game.BoardGeometry.sideOf(PlayerColor.YELLOW))
+        assertEquals(0, PlayerColor.RED.startOffset)
+        assertEquals(45, PlayerColor.BLUE.startOffset)
+        assertEquals(30, PlayerColor.GREEN.startOffset)
+        assertEquals(15, PlayerColor.YELLOW.startOffset)
+    }
 }
