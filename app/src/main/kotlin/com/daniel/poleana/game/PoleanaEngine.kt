@@ -4,9 +4,9 @@ import kotlin.random.Random
 
 enum class PlayerColor(val label: String, val startOffset: Int, val protocolName: String) {
     RED("Rojo", 0, "red"),
-    BLUE("Azul", 15, "blue"),
+    BLUE("Azul", 45, "blue"),
     GREEN("Verde", 30, "green"),
-    YELLOW("Amarillo", 45, "yellow");
+    YELLOW("Amarillo", 15, "yellow");
 }
 
 data class Piece(
