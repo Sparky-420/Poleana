@@ -128,6 +128,7 @@ func _refresh() -> void:
 	if game.winner_index >= 0:
 		status_label.text = "¡%s GANÓ LA PARTIDA!" % game.players[game.winner_index].name
 	board.update_pieces(game,legal)
+	board.update_dice(game.die1,game.die2)
 
 func _jail_count(player: int) -> int:
 	var count := 0
