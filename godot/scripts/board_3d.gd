@@ -73,8 +73,9 @@ func progress_position(player: int, progress: int, piece_id: int) -> Vector3:
 	if progress < 0:
 		return _cell_world(YARDS[player][piece_id % 4]) + Vector3(0,0.32,0)
 	if progress >= 69:
-		var q := [[-0.72,0.72],[0.72,0.72],[0.72,-0.72],[-0.72,-0.72]][player]
-		return Vector3(float(q[0]),0.32,float(q[1]))
+		var goals: Array[Vector2] = [Vector2(-0.72,0.72),Vector2(0.72,0.72),Vector2(0.72,-0.72),Vector2(-0.72,-0.72)]
+		var q: Vector2 = goals[player]
+		return Vector3(q.x,0.32,q.y)
 	if progress <= 54:
 		var circuit := posmod(START_OFFSETS[player] + progress, 60)
 		return _cell_world(_track_cell(posmod(circuit + 6,60))) + Vector3(0,0.32,0)
@@ -256,7 +257,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			orbit_distance = minf(34.0,orbit_distance+1.0)
 			_update_camera()
 	elif event is InputEventMouseMotion and dragging:
-		var delta := event.position-last_mouse
+		var delta: Vector2 = event.position-last_mouse
 		last_mouse = event.position
 		orbit_angle -= delta.x*0.008
 		orbit_pitch = clampf(orbit_pitch+delta.y*0.006,-1.35,-0.25)
