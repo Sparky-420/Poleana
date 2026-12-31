@@ -1,27 +1,35 @@
 extends Node3D
 class_name PoleanaBoard3D
 
-const COLORS := [Color("#c62828"), Color("#1565c0"), Color("#2e7d32"), Color("#f2b705")]
-const SIDE_LABELS := ["9","10","11","12","13","14","","1","2","3","4","5","6","7","8"]
-const STAIRS := [
-	[[1,14],[1,13],[2,14],[2,13],[2,12],[3,13],[3,12]],
-	[[14,14],[13,14],[14,13],[13,13],[12,13],[13,12],[12,12]],
-	[[14,1],[14,2],[13,1],[13,2],[13,3],[12,2],[12,3]],
-	[[1,1],[2,1],[1,2],[2,2],[3,2],[2,3],[3,3]]
+# Tablero 16x16 del motor AI-Studio. Todos los pares se leen y guardan como (Y,X).
+const TRACK_COORDS := [
+	[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],
+	[15,0],[15,1],[15,2],[15,3],[15,4],[15,5],[15,6],[15,7],[15,8],[15,9],[15,10],[15,11],[15,12],[15,13],[15,14],
+	[15,15],[14,15],[13,15],[12,15],[11,15],[10,15],[9,15],[8,15],[7,15],[6,15],[5,15],[4,15],[3,15],[2,15],[1,15],
+	[0,15],[0,14],[0,13],[0,12],[0,11],[0,10],[0,9],[0,8],[0,7],[0,6],[0,5],[0,4],[0,3],[0,2],[0,1]
 ]
-const ROWS := [
-	[[5,14],[5.1,13],[6.3,13],[7.5,13],[8.7,13],[9.9,13],[10,14]],
-	[[14,10],[13,9.9],[13,8.7],[13,7.5],[13,6.3],[13,5.1],[14,5]],
-	[[10,1],[9.9,2],[8.7,2],[7.5,2],[6.3,2],[5.1,2],[5,1]],
-	[[1,5],[2,5.1],[2,6.3],[2,7.5],[2,8.7],[2,9.9],[1,10]]
+const TRACK_LABELS := ["9","10","11","12","13","14","X","1","2","3","4","5","6","7","8"]
+const TRACK_COLORS := [Color("#1565c0"),Color("#c62828"),Color("#f2b705"),Color("#2e7d32")] # Azul, Rojo, Amarillo, Verde
+const SEAT_COLORS := [Color("#1565c0"),Color("#2e7d32"),Color("#f2b705"),Color("#c62828")] # Blue, Green, Yellow, Red
+const START_INDEX := [6,51,36,21]
+const CASA := [
+	[[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3]],
+	[[1,14],[2,14],[1,13],[2,13],[3,13],[2,12],[3,12]],
+	[[14,14],[14,13],[13,14],[13,13],[13,12],[12,13],[12,12]],
+	[[14,1],[13,1],[14,2],[13,2],[12,2],[13,3],[12,3]]
 ]
-const YARDS := [
-	[[4,10],[5,10],[4,11],[5,11]],
-	[[11,10],[10,10],[11,11],[10,11]],
-	[[11,5],[10,5],[11,4],[10,4]],
-	[[4,5],[5,5],[4,4],[5,4]]
+const LANES := {
+	"left":[[5,1],[6,2],[7,2],[8,2],[9,2],[10,2],[10,1]],
+	"bottom":[[14,5],[13,6],[13,7],[13,8],[13,9],[13,10],[14,10]],
+	"right":[[10,14],[9,13],[8,13],[7,13],[6,13],[5,13],[5,14]],
+	"top":[[1,10],[2,9],[2,8],[2,7],[2,6],[2,5],[1,5]]
+}
+const COURTYARD_ANCHORS := [
+	[[6.24,6.45],[6.72,5.52],[7.42,6.42],[7.66,5.48]],
+	[[6.24,9.55],[6.72,10.48],[7.42,9.58],[7.66,10.52]],
+	[[8.55,9.55],[9.05,10.48],[9.85,9.55],[10.08,8.55]],
+	[[8.55,6.45],[9.05,5.52],[9.85,6.45],[10.08,7.45]]
 ]
-const START_OFFSETS := [0,15,30,45]
 var camera: Camera3D
 var orbit_angle := 0.0
 var orbit_pitch := -0.82
@@ -33,11 +41,11 @@ func _ready() -> void:
 	_build_scene()
 
 func _material(color: Color, roughness := 0.82, metalness := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = roughness
-	m.metallic = metalness
-	return m
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = roughness
+	material.metallic = metalness
+	return material
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, roughness := 0.82) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -49,39 +57,11 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, roughness :
 	parent.add_child(node)
 	return node
 
-func _cell_world(cell: Array) -> Vector3:
-	return Vector3(float(cell[0]) - 7.5, 0.0, float(cell[1]) - 7.5)
+func _cell_world(yx: Array) -> Vector3:
+	return Vector3(float(yx[1]) - 7.5, 0.0, float(yx[0]) - 7.5)
 
-func _track_xy(t: int) -> Array:
-	if t < 15: return [t, 15]
-	if t < 30: return [15, 30 - t]
-	if t < 45: return [45 - t, 0]
-	return [0, t - 45]
-
-func _track_cell(t: int) -> Array:
-	var cell := _track_xy(t)
-	var pos := t % 15
-	var side := int(t / 15)
-	if pos >= 7 and pos <= 9:
-		if side == 0: cell[1] -= 0.35
-		elif side == 1: cell[0] -= 0.35
-		elif side == 2: cell[1] += 0.35
-		else: cell[0] += 0.35
-	return cell
-
-func progress_position(player: int, progress: int, piece_id: int) -> Vector3:
-	if progress < 0:
-		return _cell_world(YARDS[player][piece_id % 4]) + Vector3(0,0.32,0)
-	if progress >= 69:
-		var goals: Array[Vector2] = [Vector2(-0.72,0.72),Vector2(0.72,0.72),Vector2(0.72,-0.72),Vector2(-0.72,-0.72)]
-		var q: Vector2 = goals[player]
-		return Vector3(q.x,0.32,q.y)
-	if progress <= 54:
-		var circuit := posmod(START_OFFSETS[player] + progress, 60)
-		return _cell_world(_track_cell(posmod(circuit + 6,60))) + Vector3(0,0.32,0)
-	if progress < 62:
-		return _cell_world(STAIRS[player][progress-55]) + Vector3(0,0.32,0)
-	return _cell_world(ROWS[player][progress-62]) + Vector3(0,0.32,0)
+func _track_cell(index: int) -> Array:
+	return TRACK_COORDS[posmod(index,60)]
 
 func _build_scene() -> void:
 	var world := WorldEnvironment.new()
@@ -101,8 +81,8 @@ func _build_scene() -> void:
 	_box(self,Vector3(17.2,0.8,17.2),Vector3(0,-0.48,0),Color("#292b29"))
 	_box(self,Vector3(16.85,0.08,16.85),Vector3(0,-0.04,0),Color("#777873"))
 	_build_grid()
-	_build_prison()
-	_build_center()
+	_build_courtyard()
+	_build_center_meta()
 	camera = Camera3D.new()
 	camera.current = true
 	add_child(camera)
@@ -112,18 +92,23 @@ func _build_grid() -> void:
 	for i in range(-7,8):
 		_box(self,Vector3(16.2,0.018,0.018),Vector3(0,0.012,i),Color("#555953"))
 		_box(self,Vector3(0.018,0.018,16.2),Vector3(i,0.012,0),Color("#555953"))
-	for t in range(60):
-		var cell := _track_cell(t)
-		var side := int(t/15)
-		var label: String = SIDE_LABELS[t%15]
-		_tile(cell,COLORS[side] if label == "" else Color("#c9c3b3"),label)
-	for side in range(4):
-		for i in range(7):
-			_tile(STAIRS[side][i],COLORS[side].darkened(0.12),str(i+1))
-			_tile(ROWS[side][i],Color("#e4dfd2"),str(i+1))
+	for index in range(60):
+		var yx := _track_cell(index)
+		var quadrant := int(index / 15)
+		var label: String = TRACK_LABELS[index % 15]
+		var tile_color := Color("#c9c3b3")
+		if index % 15 == 0 or index % 15 == 6 or index % 15 == 9:
+			tile_color = TRACK_COLORS[quadrant]
+		_tile(yx,tile_color,label)
+	for seat in range(4):
+		for slot in range(7):
+			_tile(CASA[seat][slot],SEAT_COLORS[seat].darkened(0.12),str(slot+1))
+	for side in LANES.keys():
+		for slot in range(7):
+			_tile(LANES[side][slot],Color("#6c9b88"),str(slot+1))
 
-func _tile(cell: Array, color: Color, label: String) -> void:
-	var p := _cell_world(cell)
+func _tile(yx: Array, color: Color, label: String) -> void:
+	var p := _cell_world(yx)
 	_box(self,Vector3(0.91,0.1,0.91),Vector3(p.x,0.08,p.z),color)
 	if label != "":
 		var text := Label3D.new()
@@ -135,31 +120,47 @@ func _tile(cell: Array, color: Color, label: String) -> void:
 		text.rotation_degrees.x = -90
 		add_child(text)
 
-func _build_prison() -> void:
-	for side in range(4):
-		var center := Vector3.ZERO
-		for cell in YARDS[side]:
-			var p := _cell_world(cell)
-			_box(self,Vector3(0.93,0.12,0.93),Vector3(p.x,0.13,p.z),Color("#454a46"))
-			for k in range(5):
-				var angle := TAU*float(k)/5.0
-				_box(self,Vector3(0.045,1.05,0.045),Vector3(p.x+cos(angle)*0.43,0.68,p.z+sin(angle)*0.43),Color("#252b2b"),0.35)
-			center += p/4.0
-		_box(self,Vector3(2.35,0.16,0.22),Vector3(center.x,1.35,center.z-0.62),Color("#aaa99e"))
-	for i in range(17):
-		var v := -7.85+float(i)*15.7/16.0
-		for p in [Vector3(v,0.95,-7.85),Vector3(v,0.95,7.85),Vector3(-7.85,0.95,v),Vector3(7.85,0.95,v)]:
-			_box(self,Vector3(0.07,1.9,0.07),p,Color("#303634"))
-	for p in [Vector3(-7.2,0.9,-7.2),Vector3(7.2,0.9,-7.2),Vector3(7.2,0.9,7.2),Vector3(-7.2,0.9,7.2)]:
-		_box(self,Vector3(0.75,1.8,0.75),p,Color("#414541"))
-		_box(self,Vector3(0.95,0.14,0.95),p+Vector3(0,0.98,0),Color("#aaa99e"))
-
-func _build_center() -> void:
-	_box(self,Vector3(4,0.14,4),Vector3(0,0.1,0),Color("#343936"))
-	_box(self,Vector3(1.8,0.2,1.8),Vector3(0,0.22,0),Color("#202522"))
+func _build_courtyard() -> void:
+	# Patio/celdas visuales centrales. Las posiciones de los reos se toman del motor.
+	var center := Vector3.ZERO
+	_box(self,Vector3(5.6,0.12,5.6),Vector3(0,0.13,0),Color("#454a46"))
+	for i in range(25):
+		var angle := TAU*float(i)/25.0
+		var x := cos(angle)*3.0
+		var z := sin(angle)*3.0
+		_box(self,Vector3(0.055,1.0,0.055),Vector3(x,0.65,z),Color("#252b2b"),0.35)
 	for i in range(4):
 		var angle := TAU*float(i)/4.0
-		_box(self,Vector3(0.55,0.05,0.55),Vector3(cos(angle)*0.75,0.36,sin(angle)*0.75),Color("#aaa99e"))
+		var post := Vector3(cos(angle)*3.0,0.68,sin(angle)*3.0)
+		_box(self,Vector3(0.16,1.25,0.16),post,Color("#aaa99e"))
+	# Accesos abiertos hacia los cuatro corredores del patio.
+	for p in [Vector3(0,0.08,-3.0),Vector3(3.0,0.08,0),Vector3(0,0.08,3.0),Vector3(-3.0,0.08,0)]:
+		_box(self,Vector3(0.8,0.12,0.8),p,Color("#777873"))
+
+func _build_center_meta() -> void:
+	_box(self,Vector3(2.2,0.16,2.2),Vector3(0,0.18,0),Color("#343936"))
+	_box(self,Vector3(1.2,0.22,1.2),Vector3(0,0.34,0),Color("#202522"))
+	for seat in range(4):
+		var p := Vector3(-0.68 if seat == 0 or seat == 3 else 0.68,0.48,-0.68 if seat == 0 or seat == 1 else 0.68)
+		_box(self,Vector3(0.46,0.06,0.46),p,SEAT_COLORS[seat])
+
+func progress_position(seat: int, progress: int, token_number: int, alt: Dictionary = {}, is_police := false) -> Vector3:
+	if is_police:
+		var track_idx := posmod(START_INDEX[seat] + 3,60)
+		return _cell_world(_track_cell(track_idx)) + Vector3(0,0.34,0)
+	if progress < 0:
+		var anchor: Array = COURTYARD_ANCHORS[seat][token_number % 4]
+		return Vector3(float(anchor[1])-7.5,0.34,float(anchor[0])-7.5)
+	if progress >= 62:
+		var goal_offsets := [Vector2(-0.62,-0.62),Vector2(0.62,-0.62),Vector2(0.62,0.62),Vector2(-0.62,0.62)]
+		var offset: Vector2 = goal_offsets[seat]
+		return Vector3(offset.x,0.52,offset.y)
+	if not alt.is_empty():
+		return _cell_world(LANES[alt.side][int(alt.slot)]) + Vector3(0,0.34,0)
+	if progress <= 54:
+		var track_idx := posmod(START_INDEX[seat] + progress,60)
+		return _cell_world(_track_cell(track_idx)) + Vector3(0,0.34,0)
+	return _cell_world(CASA[seat][clampi(progress-55,0,6)]) + Vector3(0,0.34,0)
 
 func update_dice(first: int, second: int) -> void:
 	for child in get_children():
@@ -189,7 +190,7 @@ func _create_die(value: int, position: Vector3) -> void:
 	pip.position = Vector3(0,0.286,0)
 	pip.rotation_degrees.x = -90
 	root.add_child(pip)
-	root.rotation_degrees = Vector3(12.0, -18.0 + value*9.0, 8.0)
+	root.rotation_degrees = Vector3(12.0,-18.0+value*9.0,8.0)
 	var tween := create_tween()
 	tween.tween_property(root,"rotation_degrees",Vector3(0,-12.0+value*7.0,0),0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
@@ -199,21 +200,23 @@ func update_pieces(game: PoleanaGame, legal: Array[Dictionary]) -> void:
 			child.queue_free()
 	var allowed := {}
 	for move in legal:
-		for id in move.piece_ids:
-			allowed[str(game.current_player)+":"+str(id)] = true
-	for p in range(game.players.size()):
-		for piece in game.players[p].pieces:
-			var node := _make_character(p,piece.id)
-			node.position = progress_position(p,piece.progress,piece.id)
-			node.set_meta("player",p)
-			node.set_meta("piece",piece.id)
-			node.set_meta("selectable",allowed.has(str(p)+":"+str(piece.id)))
+		allowed[str(move.token_id)] = true
+		if str(move.partner_token_id) != "":
+			allowed[str(move.partner_token_id)] = true
+	for player in game.players:
+		var seat: int = player.seat_index
+		for token in player.tokens:
+			var node := _make_character(seat,bool(token.is_police))
+			node.position = progress_position(seat,int(token.steps_walked),int(token.token_number),token.alt_lane,bool(token.is_police))
+			node.set_meta("player",player.id)
+			node.set_meta("token",token.id)
+			node.set_meta("selectable",allowed.has(str(token.id)))
 			add_child(node)
 			node.add_to_group("poleana_piece")
 
-func _make_character(player: int, piece_id: int) -> Node3D:
+func _make_character(seat: int, is_police: bool) -> Node3D:
 	var root := Node3D.new()
-	var uniform := _material(COLORS[player])
+	var uniform := _material(SEAT_COLORS[seat])
 	var skin := _material(Color("#b77c59"))
 	var dark := _material(Color("#20252a"))
 	var body := MeshInstance3D.new()
@@ -222,7 +225,7 @@ func _make_character(player: int, piece_id: int) -> Node3D:
 	torso.height = 0.65
 	body.mesh = torso
 	body.position.y = 0.55
-	body.material_override = uniform
+	body.material_override = _material(Color("#30343a") if is_police else SEAT_COLORS[seat])
 	root.add_child(body)
 	var head := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
@@ -240,6 +243,14 @@ func _make_character(player: int, piece_id: int) -> Node3D:
 	hat.position.y = 1.2
 	hat.material_override = dark
 	root.add_child(hat)
+	if is_police:
+		var beacon := MeshInstance3D.new()
+		var beacon_mesh := SphereMesh.new()
+		beacon_mesh.radius = 0.09
+		beacon.mesh = beacon_mesh
+		beacon.position.y = 1.31
+		beacon.material_override = _material(Color("#e53935"),0.25,0.15)
+		root.add_child(beacon)
 	for side in [-1.0,1.0]:
 		var arm := MeshInstance3D.new()
 		var arm_mesh := CapsuleMesh.new()
@@ -265,7 +276,7 @@ func _make_character(player: int, piece_id: int) -> Node3D:
 	base_mesh.height = 0.08
 	base.mesh = base_mesh
 	base.position.y = 0.04
-	base.material_override = _material(COLORS[player].darkened(0.2))
+	base.material_override = _material(SEAT_COLORS[seat].darkened(0.2))
 	root.add_child(base)
 	root.scale = Vector3.ONE*0.78
 	return root
