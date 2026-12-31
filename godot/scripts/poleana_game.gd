@@ -842,26 +842,70 @@ func pass_turn() -> void:
 	pending_bonus_roll = false
 	_advance_player()
 
-func choose_cpu_move() -> Dictionary:
+func choose_cpu_move(difficulty := "tactico") -> Dictionary:
 	var moves := compute_legal_moves()
 	if moves.is_empty():
 		return {}
+	if difficulty == "novato" and rng.randf() < 0.35:
+		return moves[rng.randi_range(0,moves.size()-1)]
+	var player: Dictionary = players[current_player_idx]
 	var best: Dictionary = moves[0]
-	var best_score := -999999.0
+	var best_score := -INF
 	for move in moves:
 		var score := 0.0
-		if move.priority_tier == "SACAR": score += 140.0
-		if move.will_reach_meta: score += 120.0
+		if move.priority_tier == "SACAR":
+			score += 140.0
+		if move.will_reach_meta:
+			score += 120.0
 		if not move.will_capture_token_ids.is_empty():
-			score += (95.0 if move.is_police_move else 93.0) * move.will_capture_token_ids.size()
-		if move.kind == "ESCAPE_DOUBLE6_PAIR": score += 35.0
-		elif move.kind == "ESCAPE_6_3" or move.kind == "ESCAPE_DOUBLE6_ADV6": score += 28.0
-		if int(move.to_steps) > MAX_TRACK_STEPS and int(move.from_steps) <= MAX_TRACK_STEPS and not move.is_police_move: score += 68.0
-		if move.kind == "ENTER_ALT_LANE": score += 38.0
-		if move.kind == "ADVANCE_TOWER": score += 24.0
-		if move.will_land_safe_shadow: score += 34.0
+			score += (95.0 if difficulty == "despiadado" else 75.0) * move.will_capture_token_ids.size()
+			if not move.is_police_move:
+				score += 18.0
+		if move.kind == "ESCAPE_DOUBLE6_PAIR":
+			score += 35.0
+		elif move.kind == "ESCAPE_6_3" or move.kind == "ESCAPE_DOUBLE6_ADV6":
+			score += 28.0
+		if int(move.to_steps) > MAX_TRACK_STEPS and int(move.from_steps) <= MAX_TRACK_STEPS and not move.is_police_move:
+			score += 68.0
+		if move.kind == "ENTER_ALT_LANE":
+			score += 38.0
+		if move.kind == "ADVANCE_TOWER":
+			score += 24.0
+		if move.will_land_safe_shadow:
+			score += 34.0
 		score += float(move.steps) * 1.4
-		if not move.is_police_move: score += float(move.to_steps) * 0.35
+		if not move.is_police_move:
+			score += float(move.to_steps) * 0.35
+
+		var final_safe := bool(move.will_land_safe_shadow) or (bool(move.is_police_move) and not move.will_capture_token_ids.is_empty())
+		if difficulty != "novato" and int(move.to_track_index) >= 0 and not final_safe:
+			var threat := 0.0
+			for other_idx in range(players.size()):
+				if other_idx == current_player_idx:
+					continue
+				for other_token in players[other_idx].tokens:
+					if other_token.location == "TRACK" and int(other_token.track_index) >= 0:
+						var distance := posmod(int(move.to_track_index) - int(other_token.track_index),60)
+						if distance >= 1 and distance <= 6:
+							threat += 18.0
+						elif distance >= 7 and distance <= 12:
+							threat += 8.0
+			var moving_token: Dictionary = {}
+			for candidate in player.tokens:
+				if candidate.id == move.token_id:
+					moving_token = candidate
+					break
+			var in_tower := not _partner_in_tower(player,moving_token).is_empty() if not moving_token.is_empty() else false
+			if not moving_token.is_empty() and int(moving_token.track_index) >= 0 and not in_tower and not is_safe_track(int(moving_token.track_index)):
+				for other_idx in range(players.size()):
+					if other_idx == current_player_idx:
+						continue
+					for other_token in players[other_idx].tokens:
+						if other_token.location == "TRACK" and int(other_token.track_index) >= 0:
+							var distance := posmod(int(moving_token.track_index) - int(other_token.track_index),60)
+							if distance >= 1 and distance <= 6:
+								score += 16.0
+			score -= threat * (1.2 if difficulty == "despiadado" else 0.8)
 		if score > best_score:
 			best_score = score
 			best = move
