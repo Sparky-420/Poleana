@@ -113,21 +113,19 @@ func _tile(yx: Array, color: Color, label: String) -> void:
 		add_child(text)
 
 func _build_courtyard() -> void:
-	# Patio/celdas visuales centrales. Las posiciones de los reos se toman del motor.
-	var center := Vector3.ZERO
-	_box(self,Vector3(5.6,0.12,5.6),Vector3(0,0.13,0),Color("#454a46"))
-	for i in range(25):
-		var angle := TAU*float(i)/25.0
-		var x := cos(angle)*3.0
-		var z := sin(angle)*3.0
-		_box(self,Vector3(0.055,1.0,0.055),Vector3(x,0.65,z),Color("#252b2b"),0.35)
-	for i in range(4):
-		var angle := TAU*float(i)/4.0
-		var post := Vector3(cos(angle)*3.0,0.68,sin(angle)*3.0)
-		_box(self,Vector3(0.16,1.25,0.16),post,Color("#aaa99e"))
-	# Accesos abiertos hacia los cuatro corredores del patio.
-	for p in [Vector3(0,0.08,-3.0),Vector3(3.0,0.08,0),Vector3(0,0.08,3.0),Vector3(-3.0,0.08,0)]:
-		_box(self,Vector3(0.8,0.12,0.8),p,Color("#777873"))
+	# Patio canónico: 76 casillas interiores. Cárcel es el recinto general.
+	for yx in GEOMETRY.build_yard():
+		_tile(yx,Color("#454a46"),"")
+	# Enrejado perimetral del patio, fuera de las 76 casillas.
+	for i in range(11):
+		var offset := -5.0 + float(i)
+		for z in [-5.0,5.0]:
+			_box(self,Vector3(0.055,1.0,0.055),Vector3(offset,0.65,z),Color("#252b2b"),0.35)
+		for x in [-5.0,5.0]:
+			_box(self,Vector3(0.055,1.0,0.055),Vector3(x,0.65,offset),Color("#252b2b"),0.35)
+	for x in [-5.0,5.0]:
+		for z in [-5.0,5.0]:
+			_box(self,Vector3(0.16,1.25,0.16),Vector3(x,0.68,z),Color("#aaa99e"))
 
 func _build_center_meta() -> void:
 	_box(self,Vector3(2.2,0.16,2.2),Vector3(0,0.18,0),Color("#343936"))
