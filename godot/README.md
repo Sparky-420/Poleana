@@ -26,11 +26,12 @@ La geometría y el motor Godot usan la misma convención estricta **(Y, X)**, un
 - Rutas seguras alternativas de siete casillas en las cuatro bifurcaciones 14→4; sin saltar casillas ocupadas.
 - Casa propia: pasos 55–61; META en el paso 62.
 - Dobles conceden repetición; tercer doble consecutivo devuelve a prisión el reo activo más adelantado.
-- Modo opcional de policías corruptos: un policía por equipo, arresto con un solo dado desde su casilla 3, regreso a su casilla 3 y sin bonus +10.\n- Heurística de CPU portada con dificultades novato, táctico y despiadado, usando el mismo generador de jugadas legales que los jugadores humanos.
+- Modo opcional de policías corruptos: un policía por equipo, arresto con un solo dado desde su casilla 3, regreso a su casilla 3 y sin bonus +10.
+- Heurística de CPU portada con dificultades novato, táctico y despiadado, usando el mismo generador de jugadas legales que los jugadores humanos.
 
 ## Escena y controles
 
-1. Instala Godot 4.x (el workflow valida con Godot 4.3).
+1. Instala Godot 4.8.
 2. Importa `godot/project.godot`.
 3. Ejecuta la escena principal con F6/F5.
 4. Pulsa **TIRAR LOS DADOS** y elige una jugada legal. La casilla de destino se muestra como `(Y,X)`.
@@ -40,4 +41,4 @@ El HUD es horizontal para pantallas panorámicas y el tablero 3D se puede girar 
 
 ## Validación y alcance
 
-El workflow `Godot 4 validation` importa y analiza el proyecto, inicia la escena en modo headless y ejecuta pruebas del motor. La integración no incluye todavía multijugador en red ni un APK exportado y probado físicamente en Android.
+El workflow `Godot 4 validation` instala Godot **4.8.0**, importa y analiza el proyecto, inicia la escena en modo headless y ejecuta pruebas del motor. La ejecución del workflow es la comprobación automatizada; cambiar la versión del runner no equivale por sí solo a que las pruebas ya hayan pasado. La integración no incluye todavía multijugador en red ni un APK exportado y probado físicamente en Android.
