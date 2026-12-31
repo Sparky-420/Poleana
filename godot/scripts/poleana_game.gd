@@ -927,5 +927,8 @@ func set_corrupt_police_enabled(enabled: bool) -> void:
 			player.tokens.append(inmate)
 		if enabled:
 			player.tokens.append(_make_police_token(int(player.seat_index), p))
-	legal_cache = compute_legal_moves() if phase == "SELECCIONANDO_REO" else []
+	if phase == "SELECCIONANDO_REO":
+		legal_cache = compute_legal_moves()
+	else:
+		legal_cache.clear()
 	logs.push_front("Policías corruptos %s." % ("ACTIVADOS" if enabled else "DESACTIVADOS"))
