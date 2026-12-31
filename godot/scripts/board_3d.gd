@@ -261,3 +261,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		orbit_angle -= delta.x*0.008
 		orbit_pitch = clampf(orbit_pitch+delta.y*0.006,-1.35,-0.25)
 		_update_camera()
+	elif event is InputEventScreenTouch:
+		dragging = event.pressed
+		last_mouse = event.position
+	elif event is InputEventScreenDrag and dragging:
+		var delta := event.position-last_mouse
+		last_mouse = event.position
+		orbit_angle -= delta.x*0.008
+		orbit_pitch = clampf(orbit_pitch+delta.y*0.006,-1.35,-0.25)
+		_update_camera()
