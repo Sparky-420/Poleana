@@ -17,6 +17,7 @@ func _initialize() -> void:
 	assert(game.can_roll())
 	game.roll_dice(2,4)
 	moves = game.legal_moves()
-	assert(moves.size() == 1)\n\tassert(moves[0].kind == "exit_start") # suma 6: salida obligatoria
+	assert(moves.size() == 1)
+	assert(moves[0].kind == "exit_start") # suma 6: salida obligatoria
 	print("Poleana rules smoke tests: OK")
 	quit(0)
