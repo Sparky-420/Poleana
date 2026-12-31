@@ -818,6 +818,7 @@ func advance_after_animation() -> void:
 	_advance_player()
 
 func _advance_player() -> void:
+	consecutive_doubles = 0
 	var old_color: String = players[current_player_idx].color
 	var next_idx := _next_player_index()
 	if next_idx == current_player_idx:
