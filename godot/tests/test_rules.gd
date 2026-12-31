@@ -1,9 +1,11 @@
 extends SceneTree
 
 const Game = preload("res://scripts/poleana_game.gd")
+const Geometry = preload("res://scripts/poleana_geometry.gd")
 var failures: Array[String] = []
 
 func _initialize() -> void:
+	_test_canonical_board_geometry()
 	_test_fixed_turn_order_and_release_sum6()
 	_test_release_63_and_double6_tower()
 	_test_alt_safe_lane_uses_yx()
@@ -21,6 +23,22 @@ func _initialize() -> void:
 func _check(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+func _test_canonical_board_geometry() -> void:
+	_check(Geometry.TRACK_COORDS.size() == 60,"canonical perimeter has 60 cells")
+	_check(Geometry.TRACK_COORDS[6] == [6,0],"Blue X is row 7, column 1")
+	_check(Geometry.TRACK_COORDS[21] == [15,6],"Red X is row 16, column 7")
+	_check(Geometry.TRACK_COORDS[36] == [9,15],"Yellow X is row 10, column 16")
+	_check(Geometry.TRACK_COORDS[51] == [0,9],"Green X is row 1, column 10")
+	_check(Geometry.SAFE_ZONES[0][1] == [5.5,2],"Blue safe-zone fractional cell is preserved")
+	_check(Geometry.SAFE_ZONES[1][1] == [2,9.5],"Green safe-zone fractional cell is preserved")
+	_check(Geometry.SAFE_ZONES[2][1] == [9.5,13],"Yellow safe-zone fractional cell is preserved")
+	_check(Geometry.SAFE_ZONES[3][1] == [13,5.5],"Red safe-zone fractional cell is preserved")
+	_check(Geometry.ESCAPE_ZIGZAGS[0][6] == [3,3],"Blue escape zigzag remains distinct")
+	_check(Geometry.ESCAPE_ZIGZAGS[1][6] == [3,12],"Green escape zigzag remains distinct")
+	_check(Geometry.ESCAPE_ZIGZAGS[2][6] == [12,12],"Yellow escape zigzag remains distinct")
+	_check(Geometry.ESCAPE_ZIGZAGS[3][6] == [12,3],"Red escape zigzag remains distinct")
+	_check(Geometry.build_yard().size() == 76,"canonical courtyard contains exactly 76 cells")
 
 func _test_fixed_turn_order_and_release_sum6() -> void:
 	var game = Game.new(4,false)
