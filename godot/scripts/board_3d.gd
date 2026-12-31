@@ -161,6 +161,38 @@ func _build_center() -> void:
 		var angle := TAU*float(i)/4.0
 		_box(self,Vector3(0.55,0.05,0.55),Vector3(cos(angle)*0.75,0.36,sin(angle)*0.75),Color("#aaa99e"))
 
+func update_dice(first: int, second: int) -> void:
+	for child in get_children():
+		if child.is_in_group("poleana_dice"):
+			child.queue_free()
+	if first <= 0 or second <= 0:
+		return
+	_create_die(first,Vector3(-0.62,0.58,0.0))
+	_create_die(second,Vector3(0.62,0.58,0.0))
+
+func _create_die(value: int, position: Vector3) -> void:
+	var root := Node3D.new()
+	root.position = position
+	add_child(root)
+	root.add_to_group("poleana_dice")
+	var cube := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.56,0.56,0.56)
+	cube.mesh = mesh
+	cube.material_override = _material(Color("#eee9dc"),0.3)
+	root.add_child(cube)
+	var pip := Label3D.new()
+	pip.text = str(value)
+	pip.font_size = 96
+	pip.pixel_size = 0.003
+	pip.modulate = Color("#222522")
+	pip.position = Vector3(0,0.286,0)
+	pip.rotation_degrees.x = -90
+	root.add_child(pip)
+	root.rotation_degrees = Vector3(12.0, -18.0 + value*9.0, 8.0)
+	var tween := create_tween()
+	tween.tween_property(root,"rotation_degrees",Vector3(0,-12.0+value*7.0,0),0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func update_pieces(game: PoleanaGame, legal: Array[Dictionary]) -> void:
 	for child in get_children():
 		if child.is_in_group("poleana_piece"):
