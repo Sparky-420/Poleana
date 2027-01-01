@@ -489,4 +489,87 @@ class PoleanaEngineTest {
         assertTrue(bonus.any { RouteChoice.STRAIGHT in it.routeChoices })
         assertTrue(bonus.any { RouteChoice.SAFE in it.routeChoices })
     }
+
+    @Test
+    fun `decision 2026-12-31 bono +10 encadena capturas y da otro +10`() {
+        val g = newGame()
+        g.setPieceProgressForTest(0, 0, 5)
+        releaseOtherPieces(g, 0)
+        // Tres rivales solos en la ruta recta de Azul: índices 8, 18 y 28.
+        g.setPieceNodeForTest(1, 0, "PERIMETER:8", 53)
+        g.setPieceNodeForTest(1, 1, "PERIMETER:18", 3)
+        g.setPieceNodeForTest(1, 2, "PERIMETER:28", 13)
+        g.setDiceForTest(1, 2)
+
+        val firstCapture = g.legalMoves().first {
+            it.pieceIds == listOf(0) && it.isCapture && it.steps == 3
+        }
+        g.applyMove(firstCapture)
+        assertEquals(PoleanaGame.CAPTURE_BONUS, g.pendingBonus)
+        assertTrue(g.players[1].pieces[0].inPatio)
+
+        val chainedCapture = g.legalMoves().first {
+            it.pieceIds == listOf(0) && it.kind == MoveKind.BONUS && it.isCapture
+        }
+        assertEquals(18, chainedCapture.targetProgress)
+        g.applyMove(chainedCapture)
+        // La captura hecha con el bono desencadena otro bono completo.
+        assertEquals(PoleanaGame.CAPTURE_BONUS, g.pendingBonus)
+        assertTrue(g.players[1].pieces[1].inPatio)
+        assertEquals(0, g.currentPlayerIndex)
+
+        val secondChain = g.legalMoves().first {
+            it.pieceIds == listOf(0) && it.kind == MoveKind.BONUS && it.isCapture
+        }
+        assertEquals(28, secondChain.targetProgress)
+        g.applyMove(secondChain)
+        assertEquals(PoleanaGame.CAPTURE_BONUS, g.pendingBonus)
+        assertTrue(g.players[1].pieces[2].inPatio)
+    }
+
+    @Test
+    fun `decision 2026-12-31 torre no entra a casa segura y debe separarse`() {
+        val g = newGame()
+        // Torre de Azul en la divergencia 14 de Rojo.
+        g.setPieceProgressForTest(0, 0, 14)
+        g.setPieceProgressForTest(0, 1, 14)
+        g.setPieceProgressForTest(0, 2, 30)
+        g.setPieceProgressForTest(0, 3, 40)
+        g.setDiceForTest(2, 3)
+        val moves = g.legalMoves()
+        val towerMoves = moves.filter { it.pieceIds.size == 2 }
+        assertTrue(towerMoves.isNotEmpty())
+        assertTrue(towerMoves.none { RouteChoice.SAFE in it.routeChoices })
+        assertTrue(towerMoves.none { it.pathNodeIds.any { node -> node.startsWith("SAFE:") } })
+        assertTrue(towerMoves.any { RouteChoice.STRAIGHT in it.routeChoices })
+        // Separada, una sola ficha sí puede entrar a la casa ajena.
+        assertTrue(
+            moves.any {
+                it.pieceIds == listOf(0) && RouteChoice.SAFE in it.routeChoices
+            }
+        )
+
+        // Uno por casilla: no se puede caer en una casa ya ocupada.
+        val occupied = newGame()
+        occupied.setPieceProgressForTest(0, 0, 14)
+        occupied.setPieceNodeForTest(0, 1, "SAFE:RED:2", 16)
+        occupied.setPieceProgressForTest(0, 2, 30)
+        occupied.setPieceProgressForTest(0, 3, 40)
+        occupied.setDiceForTest(2, 3)
+        assertTrue(
+            occupied.legalMoves().none {
+                it.pieceIds == listOf(0) && it.steps == 2 &&
+                    RouteChoice.SAFE in it.routeChoices
+            }
+        )
+    }
+
+    @Test
+    fun `decision 2026-12-31 policias corruptos desactivados por defecto`() {
+        assertFalse(PoleanaGame.CORRUPT_POLICE_ENABLED_BY_DEFAULT)
+        assertTrue(RULES_TEXT.contains("Policías Corruptos: desactivados por defecto"))
+        assertTrue(RULES_TEXT.contains("no\n  hay modo jugable de Policías Corruptos"))
+        assertTrue(RULES_TEXT.contains("desencadena otro"))
+        assertTrue(RULES_TEXT.contains("No\n  pueden entrar a la casa/zona segura"))
+    }
 }

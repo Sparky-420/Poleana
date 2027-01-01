@@ -5,7 +5,10 @@
 > meta = zigzag 1–7 sin extra; casa = zona segura desplazada con Ruta Recta/Segura
 > en cada 14 ajena; patio de 76; cárcel = toda la interfaz; 61/70 movimientos).
 > Lo de abajo es historial del frente y ya no manda donde contradiga eso.
-> Bono +10, torres y Policías Corruptos siguen sin decisión de Daniel.
+> Decisiones de Daniel (2026-12-31): el bono +10 puede encadenar otra captura
+> y dar otro +10 si las condiciones lo permiten; las torres no entran a la
+> casa/zona segura (solo reos solos, uno por casilla); Policías Corruptos
+> desactivados por defecto salvo activación expresa (sin modo en esta app).
 
 
 ## Problema original

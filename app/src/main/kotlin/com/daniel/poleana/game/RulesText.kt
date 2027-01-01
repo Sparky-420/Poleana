@@ -49,10 +49,24 @@ const val RULES_TEXT = """REGLAMENTO CANÓNICO — POLEANA
 • Gana quien mete primero sus 4 fichas al zigzag 7
   de su meta.
 
+• Bono +10: al capturar consumiendo los dos dados,
+  avanzas 10 (con elección Ruta Recta/Ruta Segura si
+  cruzas una divergencia). Si ese avance captura otra
+  vez y las condiciones lo permiten, desencadena otro
+  +10; la cadena puede repetirse mientras cada captura
+  sea legal.
+
+• Torres: dos reos propios en la misma casilla. No
+  pueden entrar a la casa/zona segura: ahí solo entran
+  reos individuales/solos, uno por casilla. Una torre
+  que quiera usar la Ruta Segura debe separarse y
+  entrar de uno en uno.
+
+• Policías Corruptos: desactivados por defecto; solo
+  actuarían si se decide activarlos. En esta app no
+  hay modo jugable de Policías Corruptos.
+
 Pendientes sin decisión de Daniel (no son reglamento
-canónico; se conservan como estaban y respetan las
-divergencias): bono +10 al capturar consumiendo los
-dos dados, torres que bloquean y se mueven juntas,
-dobles con turno extra y penalización al tercer par,
-prioridad obligatoria de golpe/salida, y Policías
-Corruptos (no implementados como modo en esta app)."""
+canónico; se conservan como estaban): dobles con
+turno extra y penalización al tercer par, y prioridad
+obligatoria de golpe/salida."""

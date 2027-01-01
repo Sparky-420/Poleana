@@ -51,8 +51,8 @@
     <string name="game_resume">Reanudar</string>
     <string name="game_exit">Salir</string>
     <string name="game_capture_title">¡Capturado!</string>
-    <string name="game_capture_bonus_body">El prisionero rival vuelve a su cárcel. Tienes una bonificación de +10 para una sola ficha.</string>
-    <string name="game_capture_continue_body">El prisionero rival vuelve a su cárcel. Continúa con tu jugada.</string>
+    <string name="game_capture_bonus_body">El reo rival vuelve al patio. Tienes un bono de +10; si capturas otra vez, se encadena otro +10.</string>
+    <string name="game_capture_continue_body">El reo rival vuelve al patio. Continúa con tu jugada.</string>
     <string name="action_continue">Continuar</string>
     <string name="action_play_again">Jugar otra vez</string>
     <string name="action_back_home">Volver al inicio</string>

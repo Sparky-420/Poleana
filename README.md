@@ -28,9 +28,14 @@ sincronizado con AI-Studio- y Poleana-2.5D contra la misma fuente:
   CÁRCEL = toda la interfaz. Las posiciones antes moradas no son nada.
 - Salir del patio: suma 6 a la X; 6 y 3 directo a la casilla 3; par de 6, torre
   en la X o una ficha a la casilla 6.
-- Pendientes sin decisión de Daniel (no canónicos, conservados y respetando
-  divergencias): bono +10, torres, dobles/penalización, prioridades obligatorias
-  y Policías Corruptos (sin modo implementado en esta app).
+- Bono +10 al capturar consumiendo los dos dados; si ese avance captura otra
+  vez, desencadena otro +10, repetible mientras cada captura sea legal.
+- Torres: no entran a la casa/zona segura; ahí solo reos individuales/solos,
+  uno por casilla. La torre debe separarse para usar la Ruta Segura.
+- Policías Corruptos: desactivados por defecto salvo activación expresa; en
+  esta app no hay modo jugable de Policías Corruptos.
+- Pendientes sin decisión de Daniel (no canónicos, conservados):
+  dobles/penalización y prioridades obligatorias.
 
 ## Tests
 

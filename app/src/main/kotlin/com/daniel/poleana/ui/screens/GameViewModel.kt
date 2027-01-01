@@ -200,7 +200,7 @@ class GameViewModel(
             val hint = when {
                 g.isGameOver -> "¡${g.players[g.winnerIndex!!].name} ganó!"
                 g.currentPlayer.isCpu -> "${g.currentPlayer.name} está pensando…"
-                g.needsBonusMove -> "¡Comiste! +10 para UNA sola ficha."
+                g.needsBonusMove -> "¡Comiste! Bono +10; si capturas otra vez, se encadena otro +10."
                 g.canRoll -> "${g.currentPlayer.name}: tira los dados."
                 moves.isEmpty() -> "Sin jugada legal."
                 s.selectedKey == null -> "Toca una ficha iluminada."
@@ -293,7 +293,7 @@ class GameViewModel(
         g.applyMove(move)
         var text = "${player.name}: $moveLabel"
         if (move.isCapture) {
-            text += " ¡Capturado! +10."
+            text += if (g.pendingBonus > 0) " ¡Capturado! +10." else " ¡Capturado!"
             if (_uiState.value.haptics) _effects.tryEmit(GameEffect.HapticStrong)
         }
         addLog(text)

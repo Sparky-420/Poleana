@@ -210,7 +210,7 @@ class PoleanaGame(
         return byPlayer.values.any { it >= 2 }
     }
 
-    /** Una torre rival en el perímetro bloquea el paso (pendiente de Daniel). */
+    /** Una torre rival en el perímetro bloquea el paso. */
     private fun pathBlockedByTower(path: List<RouteNode>): Boolean =
         path.dropLast(1).any { node ->
             node.kind == RouteNodeKind.PERIMETER && rivalTowerAtNode(node.id)
@@ -236,6 +236,11 @@ class PoleanaGame(
         // En el zigzag 7 caben las 4 fichas que terminan la partida.
         if (target.isMetaFinish) return true
         val ownThere = piecesAt(player, target.id).count { it.id !in candidateIds }
+        // Casa/zona segura: solo reos individuales/solos, uno por casilla.
+        // Una torre no entra; debe separarse y entrar de uno en uno.
+        if (target.kind == RouteNodeKind.SAFE) {
+            return candidateSize == 1 && ownThere == 0 && rivalsAtNode(target.id).isEmpty()
+        }
         return ownThere + candidateSize <= 2
     }
 
@@ -245,8 +250,8 @@ class PoleanaGame(
         val player = currentPlayer
 
         if (pendingBonus > 0) {
-            // El bono +10 (sin decisión de Daniel) respeta divergencias:
-            // genera Ruta Recta y Ruta Segura igual que un tiro normal.
+            // Bono +10 canónico: respeta divergencias (Ruta Recta/Ruta
+            // Segura) y puede encadenar otro +10 si captura otra vez.
             val bonus = normalMoves(player, listOf(pendingBonus), MoveKind.BONUS)
             if (bonus.isNotEmpty()) return bonus
             pendingBonus = 0
@@ -335,8 +340,9 @@ class PoleanaGame(
             if (piece.inPatio || piece.isFree) continue
             val group = groupOf(piece)
             val candidateGroups = if (group.size == 2) {
-                // La bonificación +10 mueve una torre completa; nunca la divide.
-                if (kind == MoveKind.BONUS) listOf(group) else listOf(group, listOf(piece))
+                // La torre puede avanzar junta por el perímetro o separarse;
+                // separarse es obligatorio para entrar a una casa segura.
+                listOf(group, listOf(piece))
             } else {
                 listOf(group)
             }
@@ -354,7 +360,27 @@ class PoleanaGame(
                     val walks = PoleanaRouteGraph.walk(player.color, piece.node, steps)
                     for (walk in walks) {
                         val target = walk.target
-                        if (pathBlockedByTower(walk.path.drop(1))) continue
+                        val pathAfterOrigin = walk.path.drop(1)
+                        // Ninguna torre entra ni atraviesa una casa/zona
+                        // segura: ahí solo reos solos, uno por casilla.
+                        if (candidate.size > 1 &&
+                            pathAfterOrigin.any { it.kind == RouteNodeKind.SAFE }
+                        ) {
+                            continue
+                        }
+                        val safeOccupied = pathAfterOrigin
+                            .filter { it.kind == RouteNodeKind.SAFE }
+                            .any { node ->
+                                players.any { owner ->
+                                    owner.pieces.any { other ->
+                                        other.nodeId == node.id &&
+                                            !(owner.playerIndex == player.playerIndex &&
+                                                other.id in candidate.map { it.id })
+                                    }
+                                }
+                            }
+                        if (safeOccupied) continue
+                        if (pathBlockedByTower(pathAfterOrigin)) continue
                         if (!destinationOk(
                                 player,
                                 target,
@@ -433,11 +459,15 @@ class PoleanaGame(
         if (chosen.isCapture) {
             val rival = players[chosen.capturedPlayerIndex!!].pieces[chosen.capturedPieceId!!]
             sendToPatio(rival)
-            if (chosen.captureConsumesBothDice) pendingBonus = CAPTURE_BONUS
+            // Cadena canónica: si el propio avance +10 captura otra vez,
+            // desencadena otro +10, repetible mientras la captura sea legal.
+            if (chosen.captureConsumesBothDice || chosen.kind == MoveKind.BONUS) {
+                pendingBonus = CAPTURE_BONUS
+            }
         }
 
         when (chosen.kind) {
-            MoveKind.BONUS -> pendingBonus = 0
+            MoveKind.BONUS -> if (!chosen.isCapture) pendingBonus = 0
             MoveKind.EXIT_START, MoveKind.EXIT_THREE, MoveKind.EXIT_SIX, MoveKind.EXIT_TOWER -> {
                 remainingDice.clear()
             }
@@ -525,5 +555,7 @@ class PoleanaGame(
         /** Movimientos X → zigzag 7 entrando a las tres casas ajenas. */
         const val SAFE_ROUTE_MOVES = 70
         const val CAPTURE_BONUS = 10
+        /** Policías Corruptos: desactivados por defecto; sin modo en esta app. */
+        const val CORRUPT_POLICE_ENABLED_BY_DEFAULT = false
     }
 }
