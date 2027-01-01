@@ -43,7 +43,9 @@ class BoardProtocolTest {
         assertEquals("setup", m.getString("type"))
         val players = m.getJSONArray("players")
         assertEquals(3, players.length())
-        assertEquals("blue", players.getJSONObject(1).getString("color"))
+        assertEquals("blue", players.getJSONObject(0).getString("color"))
+        assertEquals("red", players.getJSONObject(1).getString("color"))
+        assertEquals("yellow", players.getJSONObject(2).getString("color"))
         assertEquals("blue", m.getString("viewerColor"))
         assertTrue(m.getBoolean("followTurn"))
         assertFalse(m.getBoolean("sound"))
@@ -103,7 +105,9 @@ class BoardProtocolTest {
         val captured = msg.getJSONObject("captured")
         assertEquals(1, captured.getInt("p"))
         assertEquals(0, captured.getInt("id"))
-        assertEquals("blue", captured.getString("color"))
+        assertEquals("red", captured.getString("color"))
+        assertEquals("PERIMETER:27", msg.getString("toNode"))
+        assertTrue(msg.getJSONArray("path").length() > 0)
     }
 
     @Test
@@ -126,7 +130,7 @@ class BoardProtocolTest {
         g.setDiceForTest(6, 6)
         val labels = g.legalMoves().map { moveChipLabel(g, it) }.toSet()
         assertTrue("Salir a la casilla 6" in labels)
-        assertTrue("Torre a la 0" in labels)
+        assertTrue("Torre en la X" in labels)
         assertFalse("Mover 6 · dado" in labels)
 
         val g3 = newGame()
@@ -146,5 +150,31 @@ class BoardProtocolTest {
         }
         val js = jsCallFor(payload)
         assertTrue(js.startsWith("window.Board3D&&window.Board3D.receive(\""))
+    }
+
+    @Test
+    fun `state y targets llevan nodo y ruta recta o segura`() {
+        val g = newGame(2)
+        // Azul parado en la 14 de Rojo: debe ofrecer Ruta Recta y Ruta Segura.
+        g.setPieceProgressForTest(0, 0, 14)
+        releaseOtherPieces(g, 0)
+        g.setDiceForTest(2, 3)
+        val moves = g.legalMoves()
+        val s = encodeState(g, moves = moves, interactive = true, selectedKey = "0-0")
+        val piece0 = s.getJSONArray("pieces").getJSONObject(0)
+        assertEquals("PERIMETER:14", piece0.getString("node"))
+        assertEquals(16.0, piece0.getDouble("row"), 0.0)
+        assertEquals(6.0, piece0.getDouble("col"), 0.0)
+        val targets = s.getJSONArray("targets")
+        val routes = (0 until targets.length())
+            .map { targets.getJSONObject(it) }
+            .filter { !it.isNull("route") }
+            .map { it.getString("route") }
+            .toSet()
+        assertTrue("Ruta Recta" in routes)
+        assertTrue("Ruta Segura" in routes)
+        val labels = moves.map { moveChipLabel(g, it) }
+        assertTrue(labels.any { it.contains("Ruta Segura") })
+        assertTrue(labels.any { it.contains("Ruta Recta") })
     }
 }

@@ -1,5 +1,13 @@
 # Poleana 3D — tablero 3D del prototipo Muse dentro de la app Flutter
 
+> **Actualización 2026-12-31:** el reglamento vigente es el canónico compartido
+> (perímetro 60 X,1..14; Azul izquierda/Rojo abajo/Amarillo derecha/Verde arriba;
+> meta = zigzag 1–7 sin extra; casa = zona segura desplazada con Ruta Recta/Segura
+> en cada 14 ajena; patio de 76; cárcel = toda la interfaz; 61/70 movimientos).
+> Lo de abajo es historial del frente y ya no manda donde contradiga eso.
+> Bono +10, torres y Policías Corruptos siguen sin decisión de Daniel.
+
+
 La app Flutter actual sigue siendo la app principal. Su motor de reglas v1 y su CPU deciden cada jugada, y el tablero pasa a ser una escena 3D real (cámara giratoria, fichas y dados en volumen) hecha a partir del prototipo `muse-poleana-3d.html`.
 El tablero 3D funciona como un módulo web independiente: se puede abrir solo en el navegador y también va dentro de la app mediante un WebView conectado a Flutter. El resultado final es un APK de Android instalable.
 

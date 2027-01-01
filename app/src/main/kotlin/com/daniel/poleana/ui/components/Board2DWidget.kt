@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -41,6 +40,7 @@ import com.daniel.poleana.game.BoardGeometry
 import com.daniel.poleana.game.Piece
 import com.daniel.poleana.game.PlayerColor
 import com.daniel.poleana.game.PoleanaGame
+import com.daniel.poleana.game.RouteNode
 import com.daniel.poleana.ui.theme.WoodColors
 import com.daniel.poleana.ui.theme.boardColorFor
 import kotlin.math.roundToInt
@@ -48,11 +48,9 @@ import kotlin.math.roundToInt
 private val Ivory = Color(0xFFF8EFDB)
 private val Ink = Color(0xFF16130F)
 private val BoardWood = Color(0xFFECD9A8)
-private val JailWood = Color(0xFFE2C98D)
+private val PatioWood = Color(0xFFE2C98D)
 private val MarkWood = Color(0xFFD9BD7F)
 private val WalnutFrame = Color(0xFF6B3F1D)
-private val GoalRim = Color(0xFFC9A86A)
-private val GoalPit = Color(0xFF241708)
 
 private data class PieceGroupKey(val key: String)
 
@@ -82,37 +80,38 @@ fun Board2DWidget(
         val u = sizePx / 17f
 
         Canvas(modifier = Modifier.fillMaxSize()) {
-            fun e(v: Double): Float = ((v + 0.5) * u).toFloat()
+            // Coordenadas canónicas (fila, columna) 1-16, centro en la casilla.
+            // El tablero deja media casilla de margen: 17 unidades.
+            fun px(col: Double): Float = (col.toFloat()) * u
+            fun py(row: Double): Float = (row.toFloat()) * u
             val strokeWidth = u * 0.04f
             val strokeColor = Ink.copy(alpha = 0.85f)
+            // Rotación por lado: 0 abajo, 1 derecha, 2 arriba, 3 izquierda.
             val rotDeg = floatArrayOf(0f, -90f, 180f, 90f)
 
             fun drawTile(
-                cx: Double,
-                cy: Double,
-                w: Double,
-                h: Double,
+                centerRow: Double,
+                centerCol: Double,
                 fill: Color,
                 label: String?,
                 side: Int,
                 labelColor: Color
             ) {
                 val m = 0.045
-                val left = e(cx + m)
-                val top = e(cy + m)
-                val width = ((w - 2 * m) * u).toFloat()
-                val height = ((h - 2 * m) * u).toFloat()
+                val left = px(centerCol - 0.5 + m)
+                val top = py(centerRow - 0.5 + m)
+                val size = ((1.0 - 2 * m) * u).toFloat()
                 val radius = CornerRadius(u * 0.07f, u * 0.07f)
                 drawRoundRect(
                     color = fill,
                     topLeft = Offset(left, top),
-                    size = Size(width, height),
+                    size = Size(size, size),
                     cornerRadius = radius
                 )
                 drawRoundRect(
                     color = strokeColor,
                     topLeft = Offset(left, top),
-                    size = Size(width, height),
+                    size = Size(size, size),
                     cornerRadius = radius,
                     style = Stroke(width = strokeWidth)
                 )
@@ -123,88 +122,56 @@ fun Board2DWidget(
                         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
                         textSize = u * if (label.length > 1) 0.42f else 0.5f
                     }
-                    val cxPx = e(cx + w / 2.0)
-                    val cyPx = e(cy + h / 2.0)
                     val fm = paint.fontMetrics
                     val textOffsetY = -(fm.ascent + fm.descent) / 2f
                     drawContext.canvas.nativeCanvas.save()
-                    drawContext.canvas.nativeCanvas.translate(cxPx, cyPx)
+                    drawContext.canvas.nativeCanvas.translate(px(centerCol), py(centerRow))
                     drawContext.canvas.nativeCanvas.rotate(rotDeg[side])
                     drawContext.canvas.nativeCanvas.drawText(label, 0f, textOffsetY, paint)
                     drawContext.canvas.nativeCanvas.restore()
                 }
             }
 
-            for (side in 0 until 4) {
-                val color = boardColorFor(PlayerColor.entries[side])
-                val pts = BoardGeometry.jailBlocks[side]
-                val path = Path().apply {
-                    moveTo(e(pts[0][0]), e(pts[0][1]))
-                    for (idx in 1 until pts.size) {
-                        lineTo(e(pts[idx][0]), e(pts[idx][1]))
-                    }
-                    close()
-                }
-                drawPath(path, color = JailWood)
-                drawPath(path, color = strokeColor, style = Stroke(width = strokeWidth))
-
-                for (y in BoardGeometry.yards[side]) {
-                    val center = Offset(e(y[0] + 0.5), e(y[1] + 0.5))
-                    drawCircle(color = Color(0x473C240C), radius = u * 0.36f, center = center)
-                    drawCircle(
-                        color = color,
-                        radius = u * 0.36f,
-                        center = center,
-                        style = Stroke(width = u * 0.05f)
-                    )
-                }
-
-                val b = BoardGeometry.sideBars[side]
-                val barLeft = e(b[0])
-                val barTop = e(b[1])
-                val barSize = Size((b[2] * u).toFloat(), (b[3] * u).toFloat())
-                drawRect(color = MarkWood, topLeft = Offset(barLeft, barTop), size = barSize)
-                drawRect(color = strokeColor, topLeft = Offset(barLeft, barTop), size = barSize, style = Stroke(width = strokeWidth))
+            fun drawNode(node: RouteNode, fill: Color, labelColor: Color = Ink) {
+                val owner = node.color ?: PlayerColor.BLUE
+                drawTile(
+                    centerRow = node.coord.row,
+                    centerCol = node.coord.col,
+                    fill = fill,
+                    label = node.label.substringAfterLast(' '),
+                    side = BoardGeometry.sideOf(owner),
+                    labelColor = labelColor
+                )
             }
 
-            for (side in 0 until 4) {
-                for (k in 0 until 7) {
-                    val s = BoardGeometry.stairs[side][k]
-                    drawTile(s[0].toDouble(), s[1].toDouble(), 1.0, 1.0, Ivory, "${k + 1}", side, Ink)
-                }
-                val horiz = side == 0 || side == 2
-                for (k in 0 until 7) {
-                    val r = BoardGeometry.safeRows[side][k]
-                    val wide = k in 1..5
-                    val w = if (wide && horiz) 1.24 else 1.0
-                    val h = if (wide && !horiz) 1.24 else 1.0
-                    drawTile(r[0] + 0.5 - w / 2.0, r[1] + 0.5 - h / 2.0, w, h, Ivory, "${k + 1}", side, Ink)
+            // Patio: 76 casillas dentro del enrejado.
+            for (cell in BoardGeometry.patioCells) {
+                drawTile(cell.row, cell.col, PatioWood, null, 0, Ink)
+            }
+
+            // Casa / zona segura 1-7 desplazada de cada color.
+            for ((color, cells) in BoardGeometry.safeCells) {
+                val tint = boardColorFor(color).copy(alpha = 0.35f)
+                for (node in cells) drawNode(node, tint)
+            }
+
+            // Meta: zigzag 1-7 de cada esquina, sin casilla extra.
+            for ((color, cells) in BoardGeometry.metaCells) {
+                for (node in cells) {
+                    drawNode(node, boardColorFor(color).copy(alpha = 0.75f), Color.White)
                 }
             }
 
-            for (t in 0 until 60) {
-                val c = BoardGeometry.trackCell(t)
-                val pos = t % 15
-                val side = t / 15
-                val label = BoardGeometry.sideLabels[pos]
-                val colored = label == null || pos == 0 || pos == 9
-                drawTile(c.c, c.r, 1.0, 1.0, if (colored) MarkWood else Ivory, label, side, Ink)
+            // Perímetro de 60: X,1..14 por lado. X y 3 de color, 9 de la esquina.
+            for (node in BoardGeometry.perimeter) {
+                val sideColor = node.color ?: PlayerColor.BLUE
+                val fill = when (node.slot) {
+                    0 -> boardColorFor(sideColor)
+                    3, 9 -> MarkWood
+                    else -> Ivory
+                }
+                drawNode(node, fill, if (node.slot == 0) Color.White else Ink)
             }
-
-            val o = BoardGeometry.goalOuter
-            val i = BoardGeometry.goalInner
-            drawRoundRect(
-                color = GoalRim,
-                topLeft = Offset(e(o.first), e(o.first)),
-                size = Size(e(o.second) - e(o.first), e(o.second) - e(o.first)),
-                cornerRadius = CornerRadius(u * 0.22f, u * 0.22f)
-            )
-            drawRoundRect(
-                color = GoalPit,
-                topLeft = Offset(e(i.first), e(i.first)),
-                size = Size(e(i.second) - e(i.first), e(i.second) - e(i.first)),
-                cornerRadius = CornerRadius(u * 0.12f, u * 0.12f)
-            )
         }
 
         // Group pieces by cell for stacking/offsetting
@@ -214,13 +181,12 @@ fun Board2DWidget(
             var f = 0
             for (piece in p.pieces) {
                 val gKey = when {
-                    piece.inJail -> "j${p.playerIndex}-${piece.id}"
+                    piece.inPatio -> "patio-${p.playerIndex}-${piece.id}"
                     piece.isFree -> {
                         freeIdx[pieceKey(p.playerIndex, piece.id)] = f
-                        "f${p.playerIndex}-${f++}"
+                        "meta-${p.playerIndex}-${f++}"
                     }
-                    piece.onCircuit -> "c${game.circuitIndexFor(p, piece.progress)}"
-                    else -> "l${p.playerIndex}_${piece.progress}"
+                    else -> piece.nodeId
                 }
                 groups.getOrPut(PieceGroupKey(gKey)) { mutableListOf() }.add(piece)
             }
@@ -231,9 +197,9 @@ fun Board2DWidget(
                 val piece = list[sub]
                 val player = game.players[piece.playerIndex]
                 val key = pieceKey(piece.playerIndex, piece.id)
-                val c = BoardGeometry.progressCenter(
+                val c = BoardGeometry.nodeCenter(
                     color = player.color,
-                    progress = piece.progress,
+                    nodeId = piece.nodeId,
                     pieceId = piece.id,
                     freeIndex = freeIdx[key] ?: 0
                 )

@@ -1,10 +1,10 @@
 // Poleana 3D — escena del tablero. Solo muestra y escucha:
-// las reglas y las jugadas las decide Flutter (motor v1).
+// las reglas y las jugadas las decide el motor Kotlin canónico.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
-  COLOR_KEYS, SIDE_THETA, FINISH, LAST_CIRCUIT, progressWorld, circuitIndexFor,
+  COLOR_KEYS, SIDE_THETA, nodeWorld, straightRouteNodes,
 } from './geometry.js';
 import { buildBoard, BOARD_TOP } from './board.js';
 import { createPiece, createPolice, animateCharacter } from './pieces.js';
@@ -111,7 +111,7 @@ function init() {
 
   // ---------------- Estado ----------------
   let players = []; // {index, color, name, isCpu}
-  let viewerColor = 'red';
+  let viewerColor = 'blue';
   let followTurn = false;
   let snapshot = null;
   let lastCurrent = -1;
@@ -139,7 +139,7 @@ function init() {
   function setup(msg) {
     clearPieces();
     players = msg.players || [];
-    viewerColor = msg.viewerColor || (players[0] && players[0].color) || 'red';
+    viewerColor = msg.viewerColor || (players[0] && players[0].color) || 'blue';
     followTurn = !!msg.followTurn;
     setSound(msg.sound !== false);
     winnerShown = false;
@@ -148,7 +148,7 @@ function init() {
       for (let id = 0; id < 4; id++) {
         const mesh = createPiece(pl.color, id);
         mesh.userData.key = keyOf(pl.index, id);
-        const pos = progressWorld(pl.color, -1, id);
+        const pos = nodeWorld('PATIO', pl.color, id);
         mesh.position.set(pos.x, BOARD_TOP, pos.z);
         mesh.scale.setScalar(0.86);
         mesh.traverse((o) => { o.userData.key = mesh.userData.key; });
@@ -174,22 +174,22 @@ function init() {
     for (const pc of list) {
       const color = colorOf(pc.p);
       let gk; let fi = 0;
-      if (pc.progress < 0) gk = `j${pc.p}-${pc.id}`;
-      else if (pc.progress >= FINISH) {
+      const node = pc.node || (pc.progress < 0 ? 'PATIO' : null);
+      if (!node || node === 'PATIO') gk = `patio-${pc.p}-${pc.id}`;
+      else if (node.startsWith('META:') && node.endsWith(':7')) {
         fi = freeIdx[pc.p] = (freeIdx[pc.p] === undefined ? 0 : freeIdx[pc.p] + 1);
-        gk = `f${pc.p}-${fi}`;
-      } else if (pc.progress <= LAST_CIRCUIT) gk = `c${circuitIndexFor(color, pc.progress)}`;
-      else gk = `l${pc.p}_${pc.progress}`;
+        gk = `meta-${pc.p}-${fi}`;
+      } else gk = node;
       (groups[gk] = groups[gk] || []).push({ ...pc, color, fi });
     }
     const out = {};
     for (const gk of Object.keys(groups)) {
       const g = groups[gk];
-      const base = progressWorld(g[0].color, g[0].progress, g[0].id, g[0].fi);
-      const inJail = g[0].progress < 0;
-      const inGoal = g[0].progress >= FINISH;
+      const base = nodeWorld(g[0].node || 'PATIO', g[0].color, g[0].id, g[0].fi);
+      const inPatio = !g[0].node || g[0].node === 'PATIO';
+      const inMeta = g[0].node && g[0].node.startsWith('META:') && g[0].node.endsWith(':7');
       if (g.length === 1) {
-        out[keyOf(g[0].p, g[0].id)] = { x: base.x, y: BOARD_TOP, z: base.z, s: inJail ? 0.86 : inGoal ? 0.5 : 1 };
+        out[keyOf(g[0].p, g[0].id)] = { x: base.x, y: BOARD_TOP, z: base.z, s: inPatio ? 0.86 : inMeta ? 0.5 : 1 };
       } else if (g.length === 2 && g[0].p === g[1].p) {
         // Torre: dos fichas apiladas.
         const h = pieces[keyOf(g[0].p, g[0].id)]?.mesh.userData.height || 0.85;
@@ -220,8 +220,7 @@ function init() {
     clearMarkers();
     (targets || []).forEach((t) => {
       const color = t.color || colorOf(t.player);
-      const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === t.player && pc.progress >= FINISH).length : 0;
-      const pos = progressWorld(color, t.progress, 0, freeCount);
+      const pos = nodeWorld(t.node || 'PATIO', color, 0, 0);
       const tint = t.capture ? 0xff5a3c : 0xe8a33d;
       const g = new THREE.Group();
       g.position.set(pos.x, BOARD_TOP + 0.03, pos.z);
@@ -327,29 +326,35 @@ function init() {
     // el encuadre del turno y evita acercamientos que cortan el tablero.
     group.forEach((pc) => { pc.anim = true; pc.selected = false; });
     clearMarkers();
-    const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
-    const path = [];
-    if (msg.from < 0) path.push(msg.to);
-    else for (let k = msg.from + 1; k <= msg.to; k++) path.push(k);
+    const isMetaNode = (n) => n && n.startsWith('META:') && n.endsWith(':7');
+    const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && isMetaNode(pc.node)).length : 0;
+    // Camino real del grafo (incluye casa si eligió Ruta Segura); respaldo
+    // por progreso recto para mensajes viejos sin path.
+    let path = (msg.path || []).map((step) => step.node);
+    if (!path.length) {
+      const route = straightRouteNodes(color);
+      if (msg.from < 0) path = [route[Math.max(0, msg.to)]];
+      else path = route.slice(msg.from + 1, msg.to + 1);
+    }
     const stepDur = Math.max(95, Math.min(210, 2000 / path.length));
     const h = group[0].mesh.userData.height;
     for (let i = 0; i < path.length; i++) {
-      const prog = path[i];
+      const node = path[i];
       const last = i === path.length - 1;
       await Promise.all(group.map((pc, gi) => {
-        const pos = progressWorld(color, prog, pc.id, freeCount + gi);
-        const stacked = group.length > 1 && prog < FINISH;
+        const pos = nodeWorld(node, color, pc.id, freeCount + gi);
+        const stacked = group.length > 1 && !isMetaNode(node);
         const y = BOARD_TOP + (stacked && gi === 1 ? h * 0.95 * 0.9 : 0);
-        const s = stacked ? (gi === 1 ? 0.78 : 0.95) : (prog >= FINISH ? 0.5 : 1);
+        const s = stacked ? (gi === 1 ? 0.78 : 0.95) : (isMetaNode(node) ? 0.5 : 1);
         const dur = msg.from < 0 ? 520 : (last ? stepDur * 1.5 : stepDur);
         return hop(pc.mesh, new THREE.Vector3(pos.x, y, pos.z), msg.from < 0 ? 1.4 : (last ? 0.55 : 0.32), dur, s);
       }));
       if (msg.from < 0) sfx.exit(); else sfx.step();
     }
-    if (msg.to >= FINISH) sfx.goal();
+    if (isMetaNode(msg.toNode)) sfx.goal();
     if (msg.captured) {
       const cp = pieces[keyOf(msg.captured.p, msg.captured.id)];
-      const end = progressWorld(color, msg.to);
+      const end = nodeWorld(msg.toNode || 'PATIO', color);
       flash(end.x, end.z, 0xff6a3c);
       sfx.capture();
       // Policía entra brevemente en escena para representar la captura.
@@ -362,12 +367,12 @@ function init() {
       scene.remove(officer);
       if (cp) {
         cp.anim = true;
-        const jail = progressWorld(cp.color, -1, cp.id);
-        await hop(cp.mesh, new THREE.Vector3(jail.x, BOARD_TOP, jail.z), 3.2, 720, 0.86);
+        const patio = nodeWorld('PATIO', cp.color, cp.id);
+        await hop(cp.mesh, new THREE.Vector3(patio.x, BOARD_TOP, patio.z), 3.2, 720, 0.86);
         cp.anim = false; cp.hold = true;
       }
     } else if (msg.from < 0) {
-      const end = progressWorld(color, msg.to);
+      const end = nodeWorld(msg.toNode || 'PATIO', color);
       flash(end.x, end.z, 0xe8a33d);
     }
     group.forEach((pc) => { pc.anim = false; pc.hold = true; });
@@ -408,12 +413,12 @@ function init() {
 
   // Encuadra el centro real de las fichas del jugador, no solo su orientación.
   function playerFocus(playerIndex, list = (snapshot && snapshot.pieces) || []) {
-    const owned = list.filter((pc) => pc.p === playerIndex && pc.progress >= 0 && pc.progress < FINISH);
+    const owned = list.filter((pc) => pc.p === playerIndex && pc.node && pc.node !== 'PATIO');
     const color = colorOf(playerIndex);
-    const positions = owned.map((pc) => progressWorld(color, pc.progress, pc.id));
+    const positions = owned.map((pc) => nodeWorld(pc.node, color, pc.id));
     if (!positions.length) {
-      const jailed = list.filter((pc) => pc.p === playerIndex && pc.progress < 0);
-      positions.push(...jailed.map((pc) => progressWorld(color, -1, pc.id)));
+      const inPatio = list.filter((pc) => pc.p === playerIndex && (!pc.node || pc.node === 'PATIO'));
+      positions.push(...inPatio.map((pc) => nodeWorld('PATIO', color, pc.id)));
     }
     if (!positions.length) return new THREE.Vector3(0, BOARD_TOP, 0);
     const center = positions.reduce((v, p) => v.add(new THREE.Vector3(p.x, BOARD_TOP, p.z)), new THREE.Vector3());
@@ -600,7 +605,7 @@ function init() {
   }
 
   window.Board3D = { receive, version: 1, debug: () => ({ pos: camera.position.toArray(), aspect: camera.aspect, w: root.clientWidth, h: root.clientHeight, fit: fitRadius(), snap: snapshot }) };
-  cameraTo(SIDE_THETA.red, DEFAULT_PHI, fitRadius(), 0);
+  cameraTo(SIDE_THETA.blue, DEFAULT_PHI, fitRadius(), 0);
   if (loading) loading.style.display = 'none';
 
   if (!(window.PoleanaBridge && window.PoleanaBridge.postMessage)) {

@@ -1,5 +1,13 @@
 # PRD — Poleana 3D
 
+> **Actualización 2026-12-31:** el reglamento vigente es el canónico compartido
+> (perímetro 60 X,1..14; Azul izquierda/Rojo abajo/Amarillo derecha/Verde arriba;
+> meta = zigzag 1–7 sin extra; casa = zona segura desplazada con Ruta Recta/Segura
+> en cada 14 ajena; patio de 76; cárcel = toda la interfaz; 61/70 movimientos).
+> Lo de abajo es historial del frente y ya no manda donde contradiga eso.
+> Bono +10, torres y Policías Corruptos siguen sin decisión de Daniel.
+
+
 ## Problema original
 Planificar e integrar, a partir de https://juegopoleana.com/ como referencia de calidad, una app de Poleana con interfaz profesional, distintas fichas de jugadores, torneos, ranking, juego local, salas, diseños de tablero e implementación 3D. Plan aprobado: el tablero 3D del prototipo Muse se integra en la app Flutter existente, y el motor de reglas v1 de Flutter es el que manda.
 

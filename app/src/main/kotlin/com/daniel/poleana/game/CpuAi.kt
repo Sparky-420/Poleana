@@ -16,26 +16,22 @@ fun chooseCpuMove(game: PoleanaGame): Move? {
             MoveKind.BONUS -> s += 40
             MoveKind.MOVE -> Unit
         }
-        if (m.targetProgress == PoleanaGame.FINISH_PROGRESS) s += 90
+        if (m.reachesMeta) s += 90
         s += m.targetProgress
-        if (m.targetProgress in 0..PoleanaGame.LAST_CIRCUIT_PROGRESS &&
-            game.isSafeProgress(player, m.targetProgress)
-        ) {
-            s += 30
+        val target = m.targetNode
+        if (game.isSafeNode(target)) s += 30
+        // La Ruta Segura protege, aunque cuesta +3 frente a la recta.
+        if (RouteChoice.SAFE in m.routeChoices) s += 8
+        if (!m.reachesMeta && game.piecesAt(player, m.targetNodeId).size == 1) {
+            s += 25
         }
-        if (m.targetProgress in 0 until PoleanaGame.FINISH_PROGRESS) {
-            val ownThere = game.piecesAt(player, m.targetProgress).size
-            if (ownThere == 1) s += 25
-        }
-        if (m.targetProgress in 0..PoleanaGame.LAST_CIRCUIT_PROGRESS &&
-            !game.isSafeProgress(player, m.targetProgress)
-        ) {
-            val myCircuit = game.circuitIndexFor(player, m.targetProgress)
+        if (target.kind == RouteNodeKind.PERIMETER && !game.isSafeNode(target)) {
+            val myCircuit = requireNotNull(target.circuitIndex)
             for (rival in game.players) {
                 if (rival.playerIndex == player.playerIndex) continue
                 for (rp in rival.pieces) {
                     if (!rp.onCircuit) continue
-                    val rivalCircuit = game.circuitIndexFor(rival, rp.progress)
+                    val rivalCircuit = requireNotNull(rp.node.circuitIndex)
                     val behind = Math.floorMod(myCircuit - rivalCircuit, PoleanaGame.CIRCUIT_SIZE)
                     if (behind in 1..6) s -= 15
                 }

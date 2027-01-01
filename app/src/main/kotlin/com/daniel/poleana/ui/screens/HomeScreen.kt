@@ -89,7 +89,7 @@ fun HomeScreen(
 ) {
     var playerCount by rememberSaveable { mutableIntStateOf(2) }
     var vsCpu by rememberSaveable { mutableStateOf(true) }
-    var humanColorOrdinal by rememberSaveable { mutableIntStateOf(PlayerColor.RED.ordinal) }
+    var humanColorOrdinal by rememberSaveable { mutableIntStateOf(PlayerColor.BLUE.ordinal) }
     var playerName by rememberSaveable { mutableStateOf("Jugador 1") }
     var sound by rememberSaveable { mutableStateOf(true) }
     var haptics by rememberSaveable { mutableStateOf(true) }
@@ -100,7 +100,7 @@ fun HomeScreen(
 
     val activeColors = PlayerColor.entries.take(playerCount)
     val humanColor = PlayerColor.entries[humanColorOrdinal].let { c ->
-        if (c in activeColors) c else PlayerColor.RED
+        if (c in activeColors) c else PlayerColor.BLUE
     }
 
     fun buildConfigs(forceHuman: Boolean = false): List<PlayerConfig> {
@@ -279,7 +279,7 @@ fun HomeScreen(
                                         playerCount = n
                                         val nextColors = PlayerColor.entries.take(n)
                                         if (PlayerColor.entries[humanColorOrdinal] !in nextColors) {
-                                            humanColorOrdinal = PlayerColor.RED.ordinal
+                                            humanColorOrdinal = PlayerColor.BLUE.ordinal
                                         }
                                     }
                                 ) {

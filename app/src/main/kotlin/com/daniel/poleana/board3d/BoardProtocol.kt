@@ -4,6 +4,7 @@ import com.daniel.poleana.game.Move
 import com.daniel.poleana.game.MoveKind
 import com.daniel.poleana.game.PlayerColor
 import com.daniel.poleana.game.PoleanaGame
+import com.daniel.poleana.game.PoleanaRouteGraph
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -69,6 +70,10 @@ fun encodeState(
                     put("player", current)
                     put("color", game.currentPlayer.color.protocolName)
                     put("progress", m.targetProgress)
+                    put("node", m.targetNodeId)
+                    put("row", m.targetNode.coord.row)
+                    put("col", m.targetNode.coord.col)
+                    put("route", m.routeLabel ?: JSONObject.NULL)
                     put("capture", m.isCapture)
                 }
             )
@@ -82,6 +87,14 @@ fun encodeState(
                     put("p", p.playerIndex)
                     put("id", piece.id)
                     put("progress", piece.progress)
+                    put("node", piece.nodeId)
+                    val coord = if (piece.inPatio) {
+                        PoleanaRouteGraph.patioAnchors.getValue(p.color)[piece.id % 4]
+                    } else {
+                        piece.node.coord
+                    }
+                    put("row", coord.row)
+                    put("col", coord.col)
                 }
             )
         }
@@ -117,7 +130,8 @@ fun encodeRoll(id: Int, d1: Int, d2: Int): JSONObject = JSONObject().apply {
 
 fun encodeMove(id: Int, game: PoleanaGame, move: Move): JSONObject {
     val player = game.currentPlayer
-    val from = player.pieces[move.pieceIds.first()].progress
+    val fromPiece = player.pieces[move.pieceIds.first()]
+    val from = fromPiece.progress
     val capturedObj = if (move.isCapture) {
         val rival = game.players[move.capturedPlayerIndex!!]
         JSONObject().apply {
@@ -139,6 +153,21 @@ fun encodeMove(id: Int, game: PoleanaGame, move: Move): JSONObject {
         put("pieceIds", pieceIdsArray)
         put("from", from)
         put("to", move.targetProgress)
+        put("fromNode", fromPiece.nodeId)
+        put("toNode", move.targetNodeId)
+        put("route", move.routeLabel ?: JSONObject.NULL)
+        val pathArray = JSONArray()
+        for (nodeId in move.pathNodeIds) {
+            val node = PoleanaRouteGraph.node(nodeId)
+            pathArray.put(
+                JSONObject().apply {
+                    put("node", nodeId)
+                    put("row", node.coord.row)
+                    put("col", node.coord.col)
+                }
+            )
+        }
+        put("path", pathArray)
         put("captured", capturedObj)
     }
 }
@@ -152,10 +181,10 @@ fun encodeOptions(followTurn: Boolean? = null, sound: Boolean? = null): JSONObje
 
 fun moveChipLabel(game: PoleanaGame, m: Move): String {
     var label = when (m.kind) {
-        MoveKind.EXIT_START -> "Salir a la casilla 0"
+        MoveKind.EXIT_START -> "Salir a la X"
         MoveKind.EXIT_THREE -> "Salir a la casilla 3"
         MoveKind.EXIT_SIX -> "Salir a la casilla 6"
-        MoveKind.EXIT_TOWER -> "Torre a la 0"
+        MoveKind.EXIT_TOWER -> "Torre en la X"
         MoveKind.BONUS -> "Bonus +10"
         MoveKind.MOVE -> {
             val dice = game.remainingDice
@@ -165,11 +194,12 @@ fun moveChipLabel(game: PoleanaGame, m: Move): String {
             if (isSum) "Suma ${m.steps}" else "Mover ${m.steps} · dado"
         }
     }
+    m.routeLabel?.let { label += " · $it" }
     if (m.pieceIds.size == 2 && m.kind != MoveKind.EXIT_TOWER) {
         label += " · torre"
     }
     if (m.isCapture) label += " · come"
-    if (m.targetProgress == PoleanaGame.FINISH_PROGRESS) label += " · ¡libre!"
+    if (m.reachesMeta) label += " · ¡meta zigzag 7!"
     return label
 }
 

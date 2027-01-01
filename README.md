@@ -4,7 +4,7 @@ Juego tradicional mexicano: 4 fichas por jugador, 2 dados y de 2 a 4 jugadores. 
 
 ## Arquitectura
 
-- **Android nativo (Kotlin + Jetpack Compose):** `PoleanaEngine.kt` (reglas de la casa v1) y `CpuAi.kt` deciden tiradas, jugadas legales y turnos desde `GameViewModel.kt`.
+- **Android nativo (Kotlin + Jetpack Compose):** `PoleanaEngine.kt` + `PoleanaRouteGraph.kt` (reglamento canónico compartido 2026-12-31) y `CpuAi.kt` deciden tiradas, jugadas legales y turnos desde `GameViewModel.kt`.
 - **Tablero 3D embebido:** El módulo web `assets/board3d/` (Three.js) se empaqueta dentro del APK y se ejecuta sin conexión en un `WebView` (`Board3DView.kt`) mediante `PoleanaBridge`.
 - **Protocolo (`BoardProtocol.kt`):**
   - Android → 3D: `setup`, `state`, `roll`, `move`, `options`.
@@ -12,16 +12,25 @@ Juego tradicional mexicano: 4 fichas por jugador, 2 dados y de 2 a 4 jugadores. 
   - Con tiempo máximo de animación de 6 s para que la partida nunca se bloquee.
 - **Respaldo 2D:** Si el dispositivo no soporta WebGL, falla la carga o no responde en 12 s, la app cambia automáticamente a `Board2DWidget.kt` (Canvas nativo en Compose). También se puede alternar entre 2D y 3D desde el menú de la partida.
 
-## Reglas de la casa v1
+## Reglamento canónico (2026-12-31)
 
-Disponibles en la pantalla **"Cómo se juega"** (`RulesText.kt` / `RulesScreen.kt`):
+Disponible en la pantalla **"Cómo se juega"** (`RulesText.kt` / `RulesScreen.kt`) y
+sincronizado con AI-Studio- y Poleana-2.5D contra la misma fuente:
 
-- Circuito de 60 casillas (15 por lado) con salida en Rojo, Azul, Verde y Amarillo, escalera en zigzag de 7 y zona segura blanca de 7 hasta la meta.
-- Salir de la cárcel: suma 6 a la casilla 0; 6 y 3 directo a la 3; doble 6 saca 1 ficha a la 6 o 2 fichas en torre a la 0.
-- Los dobles otorgan turno extra.
-- Comer exacto en casilla no segura devuelve la ficha rival a la cárcel y da +10 si el golpe consumió ambos dados.
-- Una torre (2 fichas propias en la misma casilla) no se puede comer y bloquea el paso rival.
-- Gana quien mete primero sus 4 fichas en la meta con número exacto.
+- Perímetro de 60 casillas, patrón X,1,…,14 por lado. Azul a la izquierda, Rojo
+  abajo, Amarillo a la derecha, Verde arriba. Coordenadas (fila, columna) 1–16.
+- META = zigzag 1–7 de cada esquina, sin casilla extra; se entra desde el 9 propio
+  y se termina en el zigzag 7 con número exacto.
+- CASA / ZONA SEGURA = casillas 1–7 desplazadas de cada color. En cada 14 ajena
+  se elige Ruta Recta o Ruta Segura (nunca la propia); la segura converge en el 4.
+  De la X al zigzag 7: 61 movimientos por la recta, 70 por las tres casas ajenas.
+- PATIO = 76 casillas dentro del enrejado; al capturar, el reo regresa al patio.
+  CÁRCEL = toda la interfaz. Las posiciones antes moradas no son nada.
+- Salir del patio: suma 6 a la X; 6 y 3 directo a la casilla 3; par de 6, torre
+  en la X o una ficha a la casilla 6.
+- Pendientes sin decisión de Daniel (no canónicos, conservados y respetando
+  divergencias): bono +10, torres, dobles/penalización, prioridades obligatorias
+  y Policías Corruptos (sin modo implementado en esta app).
 
 ## Tests
 

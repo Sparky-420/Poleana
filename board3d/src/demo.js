@@ -1,16 +1,20 @@
 // Partida de demostración para ver el módulo 3D en el navegador sin la app.
-// Usa el mismo protocolo que Flutter. Reglas simplificadas solo para mostrar
-// el tablero; las reglas reales v1 viven en el motor de Flutter.
-import { COLOR_KEYS, COLOR_NAME, COLOR_CSS, FINISH, LAST_CIRCUIT, SAFE_CELLS, circuitIndexFor } from './geometry.js';
+// Usa el mismo protocolo y el grafo canónico que el motor Kotlin; reglas
+// simplificadas solo para mostrar el tablero.
+import {
+  COLOR_KEYS, COLOR_NAME, COLOR_CSS, SAFE_CELLS, START_OFFSET, walk,
+} from './geometry.js';
 
 export function startDemo(send) {
   const players = COLOR_KEYS.map((color, index) => ({ index, color, name: COLOR_NAME[color], isCpu: index !== 0 }));
-  const prog = [
-    [-1, -1, 8, 57],
-    [-1, 2, 30, -1],
-    [12, 12, -1, FINISH],
-    [-1, 40, -1, 64],
-  ];
+  // Estado por ficha: nodo del grafo + movimientos desde la X (-1 = patio).
+  const start = (color, progress) => ({
+    node: progress < 0 ? 'PATIO' : `PERIMETER:${(START_OFFSET[color] + progress) % 60}`,
+    progress,
+  });
+  const state = COLOR_KEYS.map((color, p) =>
+    [[-1, -1, 8, 20], [-1, 2, 30, -1], [12, 12, -1, 40], [-1, 33, -1, 50]][p]
+      .map((progress) => start(color, progress)));
   let current = 0;
   let dice = null;
   let remaining = [];
@@ -34,34 +38,47 @@ export function startDemo(send) {
   $('demo-roll').addEventListener('click', () => roll());
 
   const color = (p) => players[p].color;
+  const isMeta = (node) => node.startsWith('META:') && node.endsWith(':7');
 
   function legal() {
     const out = [];
     if (!remaining.length) return out;
     const options = [...new Set(remaining)];
     if (remaining.length === 2) options.push(remaining[0] + remaining[1]);
-    const jail = prog[current].map((v, id) => ({ v, id })).filter((x) => x.v < 0);
-    if (remaining.length === 2 && remaining[0] + remaining[1] === 6 && jail.length) {
-      out.push({ pieceIds: [jail[0].id], from: -1, to: 0, steps: 6, label: 'Salir a la casilla 0', exit: true });
+    const inPatio = state[current]
+      .map((v, id) => ({ v, id }))
+      .filter((x) => x.v.node === 'PATIO');
+    if (remaining.length === 2 && remaining[0] + remaining[1] === 6 && inPatio.length) {
+      const toNode = `PERIMETER:${START_OFFSET[color(current)]}`;
+      out.push({
+        pieceIds: [inPatio[0].id], from: -1, to: 0, steps: 6,
+        label: 'Salir a la X', exit: true, toNode, path: [{ node: toNode }],
+      });
     }
-    prog[current].forEach((v, id) => {
-      if (v < 0 || v >= FINISH) return;
+    state[current].forEach((v, id) => {
+      if (v.node === 'PATIO' || isMeta(v.node)) return;
       [...new Set(options)].forEach((s) => {
-        const to = v + s;
-        if (to > FINISH) return;
-        let captured = null;
-        if (to <= LAST_CIRCUIT) {
-          const ci = circuitIndexFor(color(current), to);
-          if (!SAFE_CELLS.has(ci)) {
-            prog.forEach((row, p) => {
-              if (p === current) return;
-              row.forEach((rv, rid) => {
-                if (rv >= 0 && rv <= LAST_CIRCUIT && circuitIndexFor(color(p), rv) === ci) captured = { p, id: rid };
+        for (const w of walk(color(current), v.node, s)) {
+          const toNode = w.path[w.path.length - 1];
+          let captured = null;
+          if (toNode.startsWith('PERIMETER:')) {
+            const ci = Number(toNode.split(':')[1]);
+            if (!SAFE_CELLS.has(ci)) {
+              state.forEach((row, p) => {
+                if (p === current) return;
+                row.forEach((rv, rid) => {
+                  if (rv.node === toNode) captured = { p, id: rid };
+                });
               });
-            });
+            }
           }
+          const route = w.choices.length ? ` · ${w.choices.join(' + ')}` : '';
+          out.push({
+            pieceIds: [id], from: v.progress, to: v.progress + s, steps: s,
+            label: `Mover ${s}${route}`, captured, toNode,
+            path: w.path.slice(1).map((node) => ({ node })),
+          });
         }
-        out.push({ pieceIds: [id], from: v, to, steps: s, label: `Mover ${s}`, captured });
       });
     });
     return out;
@@ -69,13 +86,19 @@ export function startDemo(send) {
 
   function snapshot() {
     const pieces = [];
-    prog.forEach((row, p) => row.forEach((progress, id) => pieces.push({ p, id, progress })));
+    state.forEach((row, p) => row.forEach((v, id) =>
+      pieces.push({ p, id, progress: v.progress, node: v.node })));
     const human = !players[current].isCpu;
     const legalPieces = human ? [...new Set(moves.flatMap((m) => m.pieceIds.map((id) => `${current}-${id}`)))] : [];
     const targets = [];
     if (human && selected !== null) {
       moves.forEach((m, i) => {
-        if (m.pieceIds.includes(selected)) targets.push({ move: i, player: current, color: color(current), progress: m.to, capture: !!m.captured });
+        if (m.pieceIds.includes(selected)) {
+          targets.push({
+            move: i, player: current, color: color(current),
+            progress: m.to, node: m.toNode, capture: !!m.captured,
+          });
+        }
       });
     }
     return {
@@ -142,9 +165,14 @@ export function startDemo(send) {
     const m = moves[i];
     if (!m || busy) return;
     busy = true; selected = null; refresh();
-    await anim({ type: 'move', player: current, pieceIds: m.pieceIds, from: m.from, to: m.to, captured: m.captured });
-    m.pieceIds.forEach((id) => { prog[current][id] = m.to; });
-    if (m.captured) prog[m.captured.p][m.captured.id] = -1;
+    await anim({
+      type: 'move', player: current, pieceIds: m.pieceIds,
+      from: m.from, to: m.to, toNode: m.toNode, path: m.path, captured: m.captured,
+    });
+    m.pieceIds.forEach((id) => {
+      state[current][id] = { node: m.toNode, progress: m.to };
+    });
+    if (m.captured) state[m.captured.p][m.captured.id] = { node: 'PATIO', progress: -1 };
     if (m.exit || (remaining.length === 2 && m.steps === remaining[0] + remaining[1])) remaining = [];
     else remaining.splice(remaining.indexOf(m.steps), 1);
     busy = false;
@@ -154,15 +182,15 @@ export function startDemo(send) {
 
   function onEvent(msg) {
     if (msg.type === 'ready') {
-      send({ type: 'setup', players, viewerColor: 'red', followTurn: false, sound: true });
+      send({ type: 'setup', players, viewerColor: 'blue', followTurn: false, sound: true });
       refresh();
     } else if (msg.type === 'animDone' && waiters[msg.id]) {
       const w = waiters[msg.id]; delete waiters[msg.id]; w();
     } else if (msg.type === 'pieceTap' && msg.p === current && !players[current].isCpu && !busy) {
       const has = moves.some((m) => m.pieceIds.includes(msg.id));
-      const jailMove = moves.find((m) => m.exit);
+      const exitMove = moves.find((m) => m.exit);
       if (has) selected = selected === msg.id ? null : msg.id;
-      else if (prog[current][msg.id] < 0 && jailMove) selected = jailMove.pieceIds[0];
+      else if (state[current][msg.id].node === 'PATIO' && exitMove) selected = exitMove.pieceIds[0];
       refresh();
     } else if (msg.type === 'chooseMove') {
       play(msg.move);

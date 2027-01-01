@@ -1,60 +1,58 @@
 package com.daniel.poleana.game
 
-const val RULES_TEXT = """REGLAS DE LA CASA — POLEANA v1
+const val RULES_TEXT = """REGLAMENTO CANÓNICO — POLEANA
 
 • 4 fichas por jugador, 2 dados, 2 a 4 jugadores.
-  Colores: Rojo, Azul, Verde y Amarillo.
+  Colores y lados: Azul a la izquierda, Rojo abajo,
+  Amarillo a la derecha y Verde arriba. El recorrido
+  avanza Azul → Rojo → Amarillo → Verde.
 
-• El tablero es el de madera tradicional: un circuito de 60
-  casillas, 15 por lado. Cada lado se lee: 9 (esquina), 10 a
-  14, la SALIDA (de color), 1, 2 y 3 (metidas un escalón hacia
-  dentro, la 3 de color) y 4 a 8. Se avanza en sentido
-  contrario a las manecillas del reloj.
-  Lados: Rojo abajo, Azul a la derecha, Verde arriba y
-  Amarillo a la izquierda.
+• El perímetro tiene 60 casillas. Cada lado se lee:
+  X, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14.
+  Coordenadas (fila, columna) 1–16, con el número en
+  el centro de la casilla.
 
-• Al completar la vuelta llegas a la esquina 9 de tu lado.
-  De ahí subes tu escalera en zigzag (7 casillas de tu color)
-  y cruzas la zona segura blanca 1 a 7 que va encima de tu
-  cárcel hasta el hueco del centro (la meta). Para entrar a
-  la meta hace falta el número exacto.
+• Conceptos:
+  - META: las 7 posiciones zigzag 1–7 de tu esquina.
+    Se entra desde tu 9 propio al zigzag 1 y se termina
+    en el zigzag 7, con número exacto. No hay casilla
+    extra después del 7.
+  - CASA / ZONA SEGURA: las casillas 1–7 desplazadas
+    de cada color (las 2–6 van corridas media casilla).
+  - PATIO: las 76 casillas dentro del enrejado. Al
+    capturar, el reo regresa al patio.
+  - CÁRCEL: toda la interfaz.
+  Las cuatro posiciones antes moradas no son nada.
 
-• Salir de la cárcel:
-  - Suma de dados = 6 (5+1, 4+2, 3+3): 1 ficha a la casilla 0.
-  - Dados 6 y 3 (en cualquier orden): 1 ficha directo a la
-    casilla 3.
-  - Doble 6: 1 ficha a la casilla 6, o 2 fichas en torre
-    a la casilla 0.
+• Salir del patio:
+  - Suma de dados = 6: 1 ficha a la X.
+  - Dados 6 y 3 (en cualquier orden): 1 ficha directo
+    a la casilla 3 de tu color.
+  - Par de 6: torre de 2 fichas en la X, o 1 ficha a
+    la casilla 6 de tu color.
 
-• Dobles: cualquier par igual da turno extra (se vuelve
-  a tirar).
+• Divergencias: en cada casilla 14 ajena eliges
+  Ruta Recta o Ruta Segura. La segura entra a la casa
+  de ese color: 14 → 1 → 2 → 3 → 4 → 5 → 6 → 7 y
+  converge en la casilla 4 del perímetro, también
+  cuando un solo tiro atraviesa toda la casa. Nunca
+  entras a tu propia casa. Cada casa ajena cuesta
+  +3 frente a la recta: de la X al zigzag 7 son 61
+  movimientos por la recta y 70 por las tres casas
+  ajenas.
 
-• Mover: con los dos dados se puede mover una ficha la suma,
-  o dos fichas un dado cada una. Toca una ficha con borde
-  dorado y elige el movimiento.
+• Comer: caer exacto sobre una ficha rival sola en
+  el perímetro, en casilla no segura, la devuelve al
+  patio. No se come en la X, la 3, el 9, en una casa
+  ni en la meta.
 
-• Comer: caer exacto sobre una ficha rival sola, en casilla
-  NO segura, la devuelve a su cárcel. En esta versión de la casa,
-  el premio de +10 solo se obtiene cuando el golpe consume los
-  dos dados en una misma jugada. Si se golpea usando un solo dado,
-  no se genera el premio.
+• Gana quien mete primero sus 4 fichas al zigzag 7
+  de su meta.
 
-• Casillas seguras (no se puede comer ahí): la salida y la
-  casilla 3 de cada lado, y las 4 esquinas 9 del circuito.
-  La escalera y la zona blanca son solo tuyas.
-
-• Torre / tapón: 2 fichas del mismo jugador en la misma
-  casilla forman torre: no se pueden comer y ningún rival
-  puede pasar por esa casilla. Una torre se mueve junta,
-  con un dado o con la suma.
-
-• Orden obligatorio de jugada: primero golpear (comer), después
-  sacar fichas de la cárcel y, solo si no hay golpe ni salida
-  disponible, avanzar fichas que ya están en el tablero.
-
-• Gana quien mete primero sus 4 fichas en la meta.
-
-Simplificaciones declaradas en v1:
-• En partidas de 2-3 jugadores NO hay policías: los lados
-  vacíos simplemente quedan libres.
-• El puente NO está en v1."""
+Pendientes sin decisión de Daniel (no son reglamento
+canónico; se conservan como estaban y respetan las
+divergencias): bono +10 al capturar consumiendo los
+dos dados, torres que bloquean y se mueven juntas,
+dobles con turno extra y penalización al tercer par,
+prioridad obligatoria de golpe/salida, y Policías
+Corruptos (no implementados como modo en esta app)."""

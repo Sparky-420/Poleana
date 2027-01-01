@@ -329,8 +329,8 @@ class GameViewModel(
         }
         var id = pieceId
         var moves = s.legalMoves.filter { id in it.pieceIds }
-        if (moves.isEmpty() && g.currentPlayer.pieces[pieceId].inJail) {
-            val exit = s.legalMoves.filter { g.currentPlayer.pieces[it.pieceIds.first()].inJail }
+        if (moves.isEmpty() && g.currentPlayer.pieces[pieceId].inPatio) {
+            val exit = s.legalMoves.filter { g.currentPlayer.pieces[it.pieceIds.first()].inPatio }
             if (exit.isNotEmpty()) {
                 id = exit.first().pieceIds.first()
                 moves = exit

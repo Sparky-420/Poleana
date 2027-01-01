@@ -360,7 +360,7 @@ fun GameScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Sacó sus 4 fichas (${pieceTypeLabel(winner.color)}) a la meta.",
+                        text = "Metió sus 4 fichas (${pieceTypeLabel(winner.color)}) al zigzag 7 de su meta.",
                         textAlign = TextAlign.Center,
                         color = WoodColors.Muted
                     )
@@ -571,7 +571,7 @@ private fun ScoreRow(state: GameUiState) {
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${p.color.label} · ${pieceTypeLabel(p.color)}  libres ${p.freeCount}/4",
+                        text = "${p.color.label} · ${pieceTypeLabel(p.color)}  en meta ${p.metaCount}/4",
                         fontSize = 13.sp,
                         color = if (isCurrent) WoodColors.Ink else WoodColors.Muted,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
@@ -827,7 +827,7 @@ private fun MoveChip(
         onClick = onClick,
         modifier = Modifier
             .height(42.dp)
-            .testTag("move_chip_${move.kind.protocolName}_${move.steps}_${move.targetProgress}")
+            .testTag("move_chip_${move.kind.protocolName}_${move.steps}_${move.targetProgress}_${move.targetNodeId}")
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),

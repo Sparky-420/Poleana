@@ -3,8 +3,8 @@
 // Three.js r170
 import * as THREE from 'three';
 import {
-  COLOR_KEYS, COLOR_HEX, COLOR_CSS, SIDE_LABELS, SIDE_TEXT_ROT,
-  trackCell, STAIRS, ROWS, YARD, BLOCKS, GOAL_OUTER, GOAL_INNER,
+  COLOR_KEYS, COLOR_HEX, SIDE, PERIMETER, SAFE_ZONE, META_CELLS,
+  PATIO_CELLS, sideLabel, perimeterSideColor,
 } from './geometry.js';
 
 export const PRISON_BOARD_TOP = 0.5;
@@ -21,7 +21,7 @@ const asphalt = mat(0x343936);
 const iron = new THREE.MeshStandardMaterial({ color: 0x252b2b, roughness: 0.42, metalness: 0.72 });
 const rust = new THREE.MeshStandardMaterial({ color: 0x704b36, roughness: 0.68, metalness: 0.35 });
 const fadedWhite = mat(0xd6d0bd);
-const accent = COLOR_KEYS.map((k) => mat(COLOR_HEX[k], 0.72));
+const accent = Object.fromEntries(COLOR_KEYS.map((k) => [k, mat(COLOR_HEX[k], 0.72)]));
 
 function box(group, w, h, d, x, y, z, material, cast = true) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -31,9 +31,9 @@ function box(group, w, h, d, x, y, z, material, cast = true) {
   group.add(mesh);
   return mesh;
 }
-function world(c, r) { return [c + 0.5 - 8, r + 0.5 - 8]; }
-function tile(group, c, r, label, color = fadedWhite, w = 0.94, d = 0.94) {
-  const [x, z] = world(c, r);
+function world(row, col) { return [col - 0.5 - 8, row - 0.5 - 8]; }
+function tile(group, row, col, label, color = fadedWhite, w = 0.94, d = 0.94) {
+  const [x, z] = world(row, col);
   box(group, w, 0.09, d, x, TOP + 0.045, z, color);
   if (label !== null && label !== undefined) {
     const canvas = document.createElement('canvas');
@@ -75,27 +75,6 @@ function bars(group, x, z, width, depth, height = 1.45, spacing = 0.16) {
   box(group,width+0.08,0.055,0.055,x,y0+height,z-depth/2,iron,false);
   box(group,width+0.08,0.055,0.055,x,y0+height,z+depth/2,iron,false);
 }
-function cellBlock(group, side) {
-  const cells = YARD[side];
-  const tint = accent[side];
-  cells.forEach(([c,r],i) => {
-    const [x,z]=world(c,r);
-    box(group,0.92,0.13,0.92,x,TOP+0.065,z,concreteDark);
-    // Cuatro celdas abiertas por arriba: se distinguen los barrotes y el interior.
-    bars(group,x,z,0.82,0.82,1.22,0.14);
-    box(group,0.62,0.025,0.62,x,TOP+0.15,z,mat(0x575b55),false);
-    box(group,0.12,0.08,0.12,x-0.23,TOP+0.22,z+0.2,tint,false);
-    if (i===0) {
-      // Placa esmaltada de identificación del pabellón.
-      box(group,0.22,0.13,0.035,x,TOP+0.55,z-0.43,tint,false);
-    }
-  });
-  // Muro posterior del pabellón y pasarela de vigilancia.
-  const center = cells.reduce((a,[c,r])=>[a[0]+c/4,a[1]+r/4],[0,0]);
-  const [x,z]=world(center[0],center[1]);
-  box(group,2.35,0.18,0.22,x,TOP+1.34,z-0.62,concreteLight);
-  box(group,2.15,0.08,0.12,x,TOP+1.48,z-0.62,rust);
-}
 function watchTower(group,x,z) {
   box(group,0.78,1.65,0.78,x,TOP+0.825,z,concreteDark);
   box(group,0.94,0.14,0.94,x,TOP+1.68,z,concreteLight);
@@ -126,61 +105,26 @@ function perimeter(group) {
   box(group,0.08,0.08,16.1,-half,TOP+1.9,0,iron,false);
   box(group,0.08,0.08,16.1,half,TOP+1.9,0,iron,false);
 }
-function centralYard(group) {
-  // Patio central de cemento, drenajes y garita de vigilancia.
-  box(group,4.0,0.12,4.0,0,TOP+0.06,0,asphalt);
-  for(let i=-1;i<=1;i++){
-    box(group,3.65,0.018,0.025,0,TOP+0.13,i*0.9,concreteLight,false);
-    box(group,0.025,0.018,3.65,i*0.9,TOP+0.13,0,concreteLight,false);
-  }
-  watchTower(group,0,0);
-  // Bancas y luminarias en el patio.
-  for(const [x,z] of [[-1.35,-1.25],[1.35,1.25]]){
-    box(group,0.85,0.12,0.24,x,TOP+0.25,z,rust);
-    box(group,0.08,0.32,0.08,x-0.28,TOP+0.16,z,iron);
-    box(group,0.08,0.32,0.08,x+0.28,TOP+0.16,z,iron);
-  }
-}
 function labelTrack(group) {
-  for(let t=0;t<60;t++){
-    const [c,r]=trackCell(t);
-    const pos=t%15, side=Math.floor(t/15), label=SIDE_LABELS[pos];
-    tile(group,c,r,label,label===null?accent[side]:(pos===0||pos===9?mat(0xb9b4a5):fadedWhite));
+  // Patio: 76 casillas dentro del enrejado.
+  for (const [row, col] of PATIO_CELLS) {
+    tile(group, row, col, null, mat(0x8a8d84));
   }
-  for(let side=0;side<4;side++){
-    STAIRS[side].forEach(([c,r],i)=>tile(group,c,r,i+1,accent[side]));
-    ROWS[side].forEach(([c,r],i)=>tile(group,c,r,i+1,fadedWhite));
+  // Casa / zona segura 1-7 desplazada y meta zigzag 1-7 de cada color.
+  for (const color of COLOR_KEYS) {
+    SAFE_ZONE[color].forEach(([row, col], i) => tile(group, row, col, i + 1, fadedWhite));
+    META_CELLS[color].forEach(([row, col], i) => tile(group, row, col, i + 1, accent[color]));
   }
-}
-function prisonBuildings(group) {
-  // Los cuatro bloques quedan en las zonas de cárcel originales.
-  for(let side=0;side<4;side++){
-    const pts=BLOCKS[side];
-    const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length;
-    const cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
-    const [x,z]=world(cx,cz);
-    box(group,3.6,0.16,3.6,x,TOP+0.08,z,concrete);
-    // Volúmenes bajos de dormitorios alrededor del patio de celdas.
-    box(group,2.45,0.72,0.36,x,TOP+0.52,z-1.28,concreteLight);
-    box(group,0.36,0.72,2.45,x-1.28,TOP+0.52,z,concreteLight);
-    box(group,0.36,0.72,2.45,x+1.28,TOP+0.52,z,concreteLight);
-    cellBlock(group,side);
-    // Banda de color de cada pabellón, como señalización institucional.
-    box(group,2.2,0.08,0.12,x,TOP+0.93,z-1.12,accent[side]);
-  }
-}
-function goal(group) {
-  const [a,b]=GOAL_OUTER,[c,d]=GOAL_INNER;
-  const size=b-a;
-  box(group,size,0.18,size,0,TOP+0.09,0,concreteDark);
-  box(group,d-c,0.06,d-c,0,TOP+0.21,0,mat(0x262b29));
-  // Cuatro accesos de meta marcados en el suelo.
-  for(const [x,z] of [[-0.72,-0.72],[0.72,-0.72],[-0.72,0.72],[0.72,0.72]]){
-    box(group,0.58,0.035,0.58,x,TOP+0.26,z,concreteLight,false);
-  }
+  // Perímetro de 60: X,1..14 por lado; X de color.
+  PERIMETER.forEach(([row, col], index) => {
+    const slot = index % 15;
+    const color = perimeterSideColor(index);
+    const fill = slot === 0 ? accent[color] : (slot === 3 || slot === 9 ? mat(0xb9b4a5) : fadedWhite);
+    tile(group, row, col, sideLabel(slot), fill);
+  });
 }
 
-export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green','yellow']) {
+export function buildPrisonEnvironment(maxAniso=1, colors=['blue','red','yellow','green']) {
   const group=new THREE.Group();
   // La antigua tabla de madera desaparece: plataforma de hormigón armado.
   box(group,17.2,1.0,17.2,0,0,0,concreteDark);
@@ -191,9 +135,6 @@ export function buildPrisonEnvironment(maxAniso=1, colors=['red','blue','green',
     box(group,0.018,0.012,16.2,i,TOP+0.09,0,concreteDark,false);
   }
   labelTrack(group);
-  prisonBuildings(group);
-  centralYard(group);
-  goal(group);
   perimeter(group);
   // Torres en esquinas, separadas de los cuatro pabellones.
   for(const [x,z] of [[-7.25,-7.25],[7.25,-7.25],[7.25,7.25],[-7.25,7.25]]) watchTower(group,x,z);
