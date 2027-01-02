@@ -1,66 +1,89 @@
-// IA sencilla pero sensata para la CPU.
+// IA sencilla pero sensata para la CPU (Reglamento v3.3).
 //
 // Prioridad: comer (+10) > salir de la cárcel > mover la ficha
-// más adelantada. Prefiere casillas seguras y formar torre,
-// y evita dejar fichas solas al alcance si hay alternativa clara.
+// más adelantada. Prefiere tu propia casilla 0 (la única segura) y
+// formar tope, y evita dejar fichas solas al alcance si hay
+// alternativa clara. El motor ya filtra las jugadas obligatorias
+// (salida y captura), así que la CPU solo elige entre las legales.
 import 'poleana_engine.dart';
 
 Move? chooseCpuMove(PoleanaGame game) {
   final moves = game.legalMoves();
   if (moves.isEmpty) return null;
-  final player = game.currentPlayer;
 
-  int score(Move m) {
-    var s = 0;
-    if (m.isCapture) s += 100;
-    switch (m.kind) {
-      case MoveKind.exitTower:
-        s += 80;
-      case MoveKind.exitThree:
-        s += 70;
-      case MoveKind.exitStart:
-        s += 60;
-      case MoveKind.exitSix:
-        s += 50;
-      case MoveKind.bonus:
-        s += 40;
-      case MoveKind.move:
-        break;
+  final player = game.currentPlayer;
+  final playerIndex = game.currentPlayerIndex;
+  Move? best;
+  var bestScore = -1e9;
+
+  for (final move in moves) {
+    var score = 0.0;
+    final targetProgress = move.targetProgress;
+
+    if (move.isCapture) score += 100;
+    if (move.kind == MoveKind.exitStart ||
+        move.kind == MoveKind.exitThree) {
+      score += 60;
     }
-    // Llegar a meta / avanzar mucho.
-    if (m.targetProgress == PoleanaGame.finishProgress) s += 90;
-    s += m.targetProgress;
-    // Casilla segura al llegar.
-    if (m.targetProgress >= 0 &&
-        m.targetProgress <= PoleanaGame.lastCircuitProgress &&
-        game.isSafeProgress(player, m.targetProgress)) {
-      s += 30;
+    if (move.kind == MoveKind.bonus) score += 40;
+    if (move.kind == MoveKind.police) score += 90;
+    if (targetProgress == finishProgress) score += 90;
+    if (targetProgress >= 55 && targetProgress < finishProgress) {
+      // En tu recta final estás a salvo.
+      score += 30 + (targetProgress - 54) * 2;
     }
-    // Formar torre.
-    if (m.targetProgress >= 0 && m.targetProgress < PoleanaGame.finishProgress) {
-      final ownThere = game.piecesAt(player, m.targetProgress).length;
-      if (ownThere == 1) s += 25;
+    if (targetProgress >= 100) {
+      // En el desvío por inmunidad estás a salvo.
+      score += 30;
     }
-    // Evitar dejar una ficha sola en casilla no segura al
-    // alcance de un rival (1..6 casillas por detrás).
-    if (m.targetProgress >= 0 &&
-        m.targetProgress <= PoleanaGame.lastCircuitProgress &&
-        !game.isSafeProgress(player, m.targetProgress)) {
-      final myCircuit = game.circuitIndexFor(player, m.targetProgress);
-      for (final rival in game.players) {
-        if (rival.playerIndex == player.playerIndex) continue;
-        for (final rp in rival.pieces) {
-          if (!rp.onCircuit) continue;
-          final rivalCircuit = game.circuitIndexFor(rival, rp.progress);
-          final behind = (myCircuit - rivalCircuit) %
-              PoleanaGame.circuitSize;
-          if (behind >= 1 && behind <= 6) s -= 15;
+
+    if (move.pieceIds.isNotEmpty) {
+      final piece = player.pieces[move.pieceIds.first];
+      final from = piece.progress;
+      score += (targetProgress - from).clamp(0, 20).toDouble();
+
+      // Tu propia casilla 0 es la única segura del perímetro.
+      if (targetProgress == 0) score += 30;
+
+      // Formar tope con otra ficha propia.
+      if (targetProgress >= 0 && targetProgress < 55) {
+        final cell = game.cellIdFor(player, targetProgress);
+        final ownHere = game
+            .piecesAtCell(cell)
+            .where((e) => e.playerIndex == playerIndex)
+            .length;
+        if (ownHere == 1) score += 25;
+      }
+    }
+
+    // Evita dejar una ficha sola al alcance de una rival cercana.
+    if (move.pieceIds.isNotEmpty &&
+        targetProgress >= 0 &&
+        targetProgress < 55 &&
+        targetProgress != 0) {
+      final cell = game.cellIdFor(player, targetProgress);
+      final ownHere = game
+          .piecesAtCell(cell)
+          .where((e) => e.playerIndex == playerIndex)
+          .length;
+      if (ownHere == 0) {
+        for (var i = 0; i < game.players.length; i++) {
+          if (i == playerIndex) continue;
+          final rival = game.players[i];
+          for (final rp in rival.pieces) {
+            if (!rp.onCircuit) continue;
+            final behind =
+                (cell - game.cellIdFor(rival, rp.progress)) % circuitSize;
+            if (behind > 0 && behind <= 6) score -= 15;
+          }
         }
       }
     }
-    return s;
-  }
 
-  moves.sort((a, b) => score(b).compareTo(score(a)));
-  return moves.first;
+    if (score > bestScore) {
+      bestScore = score;
+      best = move;
+    }
+  }
+  return best;
 }

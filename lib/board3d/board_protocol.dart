@@ -18,6 +18,50 @@ const pieceTypeLabel = {
 
 String pieceKey(int playerIndex, int pieceId) => '$playerIndex-$pieceId';
 
+// Conversión explícita entre el progreso v3.3 y la geometría histórica 3D.
+// El color de ruta puede ser distinto al color de la ficha durante el desvío.
+class BoardPosition {
+  const BoardPosition(this.progress, this.routeColor);
+  final int progress;
+  final String routeColor;
+}
+
+// geometry.js ya define los lados físicos como:
+// rojo abajo, azul izquierda, verde arriba y amarillo derecha.
+// Por tanto, el progreso del circuito debe conservar el color del jugador.
+String _geometryCircuitColor(PlayerColor color) => color.name;
+
+// Las escaleras, zonas seguras y metas usan la misma asignación de lados
+// que el circuito. Solo los desvíos cambian temporalmente de color.
+String _geometryHomeColor(PlayerColor color) => color.name;
+
+BoardPosition boardPositionFor(Player player, int progress) {
+  final circuitRoute = _geometryCircuitColor(player.color);
+  if (progress < 0) return BoardPosition(-1, _geometryHomeColor(player.color));
+  if (progress < 55) {
+    final displayProgress = (3 - progress + 60) % 60;
+    return BoardPosition(displayProgress, circuitRoute);
+  }
+  if (progress < finishProgress) {
+    return BoardPosition(55 + progress - 55, _geometryHomeColor(player.color));
+  }
+  if (progress == finishProgress) {
+    return BoardPosition(69, _geometryHomeColor(player.color));
+  }
+  final baseColor = gameDetourBaseColor(player, progress);
+  final step = (progress - 100) % 10;
+  return BoardPosition(61 + step, _geometryHomeColor(baseColor));
+}
+
+// La misma regla de base que el motor v3.3: cada bloque del desvío
+// corresponde a la siguiente base, en el orden Azul-Amarillo-Rojo-Verde.
+PlayerColor gameDetourBaseColor(Player player, int progress) {
+  final block = (progress - 100) ~/ 10;
+  final baseIndex = (player.color.index + 1 + block) %
+      PlayerColor.values.length;
+  return PlayerColor.values[baseIndex];
+}
+
 Map<String, dynamic> encodeSetup(
   PoleanaGame game, {
   required PlayerColor viewer,
@@ -68,8 +112,10 @@ Map<String, dynamic> encodeState(
       targets.add({
         'move': i,
         'player': current,
-        'color': game.currentPlayer.color.name,
-        'progress': m.targetProgress,
+        'color': boardPositionFor(
+          game.currentPlayer, m.targetProgress).routeColor,
+        'progress': boardPositionFor(
+          game.currentPlayer, m.targetProgress).progress,
         'capture': m.isCapture,
       });
     }
@@ -80,13 +126,18 @@ Map<String, dynamic> encodeState(
     'pieces': [
       for (final p in game.players)
         for (final piece in p.pieces)
-          {'p': p.playerIndex, 'id': piece.id, 'progress': piece.progress},
+          {
+            'p': p.playerIndex,
+            'id': piece.id,
+            'progress': boardPositionFor(p, piece.progress).progress,
+            'routeColor': boardPositionFor(p, piece.progress).routeColor,
+          },
     ],
     'legalPieces': legal.toList(),
     'selected': interactive ? selectedKey : null,
     'targets': targets,
-    'dice': game.die1 != null && game.die2 != null
-        ? [game.die1, game.die2]
+    'dice': game.lastDie1 != null && game.lastDie2 != null
+        ? [game.lastDie1, game.lastDie2]
         : null,
     'interactive': interactive,
     'winner': game.winnerIndex,
@@ -100,7 +151,54 @@ Map<String, dynamic> encodeRoll(int id, int d1, int d2) =>
 /// para conocer el progreso de salida.
 Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
   final player = game.currentPlayer;
+  if (move.kind == MoveKind.police) {
+    final rival = game.players[move.capturedPlayerIndex!];
+    final victim = rival.pieces[move.capturedPieceId!];
+    final victimJail = boardPositionFor(rival, -1);
+    return {
+      'type': 'move',
+      'kind': 'police',
+      'id': id,
+      'player': player.playerIndex,
+      'color': player.color.name,
+      'pieceIds': <int>[],
+      'from': -1,
+      'to': -1,
+      'path': <Map<String, dynamic>>[],
+      'reachesGoal': false,
+      'captured': {
+        'p': rival.playerIndex,
+        'id': victim.id,
+        'color': rival.color.name,
+        'routeColor': victimJail.routeColor,
+      },
+    };
+  }
+  if (move.pieceIds.isEmpty) {
+    return {
+      'type': 'move',
+      'id': id,
+      'player': player.playerIndex,
+      'color': player.color.name,
+      'pieceIds': move.pieceIds,
+      'from': -1,
+      'to': -1,
+      'path': <Map<String, dynamic>>[],
+      'reachesGoal': false,
+      'captured': null,
+    };
+  }
   final from = player.pieces[move.pieceIds.first].progress;
+  // El motor conserva la rama exacta elegida (directa o desvío).
+  // No reconstruirla por orden: dos rutas pueden llegar a estados distintos.
+  final route = move.routePath ??
+      (from < 0 ? <int>[move.targetProgress] : <int>[move.targetProgress]);
+  final path = route.map((progress) {
+    final pos = boardPositionFor(player, progress);
+    return {'progress': pos.progress, 'color': pos.routeColor};
+  }).toList();
+  final start = boardPositionFor(player, from);
+  final end = boardPositionFor(player, move.targetProgress);
   Map<String, dynamic>? captured;
   if (move.isCapture) {
     final rival = game.players[move.capturedPlayerIndex!];
@@ -108,16 +206,26 @@ Map<String, dynamic> encodeMove(int id, PoleanaGame game, Move move) {
       'p': rival.playerIndex,
       'id': move.capturedPieceId,
       'color': rival.color.name,
+      'routeColor': boardPositionFor(rival, -1).routeColor,
     };
   }
   return {
     'type': 'move',
+    'kind': move.kind.name,
+    'captureBySum': move.isCapture &&
+        move.kind == MoveKind.move &&
+        game.remainingDice.length == 2 &&
+        move.steps == game.remainingDice[0] + game.remainingDice[1],
     'id': id,
     'player': player.playerIndex,
     'color': player.color.name,
     'pieceIds': move.pieceIds,
-    'from': from,
-    'to': move.targetProgress,
+    'from': start.progress,
+    'fromColor': start.routeColor,
+    'to': end.progress,
+    'toColor': end.routeColor,
+    'path': path,
+    'reachesGoal': move.targetProgress == finishProgress,
     'captured': captured,
   };
 }
@@ -130,12 +238,10 @@ String moveChipLabel(PoleanaGame game, Move m) {
       label = 'Salir a la casilla 0';
     case MoveKind.exitThree:
       label = 'Salir a la casilla 3';
-    case MoveKind.exitSix:
-      label = 'Salir a la casilla 6';
-    case MoveKind.exitTower:
-      label = 'Torre a la 0';
     case MoveKind.bonus:
       label = 'Bonus +10';
+    case MoveKind.police:
+      label = 'Policía · dado ${m.steps} · tumbar';
     case MoveKind.move:
       final dice = game.remainingDice;
       final isSum = dice.length == 2 &&
@@ -143,11 +249,29 @@ String moveChipLabel(PoleanaGame game, Move m) {
           !dice.contains(m.steps);
       label = isSum ? 'Suma ${m.steps}' : 'Mover ${m.steps} · dado';
   }
-  if (m.pieceIds.length == 2 && m.kind != MoveKind.exitTower) {
+  if (m.pieceIds.length == 2) {
     label += ' · torre';
   }
-  if (m.isCapture) label += ' · come';
-  if (m.targetProgress == PoleanaGame.finishProgress) label += ' · ¡libre!';
+  if (m.isCapture && m.kind != MoveKind.police) label += ' · come';
+  if (m.kind == MoveKind.move || m.kind == MoveKind.bonus) {
+    final path = m.routePath ?? const <int>[];
+    final takesSafeDetour = path.any((p) => p >= 100);
+    final startsAtGate = m.pieceIds.isNotEmpty &&
+        const [14, 29, 44].contains(
+          game.currentPlayer.pieces[m.pieceIds.first].progress,
+        );
+    final gateIndex = path.indexWhere(
+      (p) => p == 14 || p == 29 || p == 44,
+    );
+    final hasDirectRiskChoice = startsAtGate ||
+        (gateIndex >= 0 && gateIndex < path.length - 1);
+    if (takesSafeDetour) {
+      label += ' · por arriba, seguro';
+    } else if (hasDirectRiskChoice) {
+      label += ' · por abajo, con riesgo';
+    }
+  }
+  if (m.targetProgress == finishProgress) label += ' · ¡libre!';
   return label;
 }
 

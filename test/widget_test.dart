@@ -19,7 +19,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Turno · Jugador 1'), findsOneWidget);
-    expect(find.text('Sin tirar'), findsOneWidget);
+    expect(find.text('Sorteo inicial'), findsOneWidget);
+    expect(find.text('Tirar sorteo'), findsOneWidget);
+
+    // El sorteo inicial es obligatorio en v3.3. Repetir si hay empate.
+    for (var attempt = 0; attempt < 20; attempt++) {
+      if (find.text('Tirar los dados').evaluate().isNotEmpty) break;
+      await tester.tap(find.text('Tirar sorteo'));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Tirar los dados'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('roll-dice-button')));
     // Animación 2D de los dados + posible paso de turno.

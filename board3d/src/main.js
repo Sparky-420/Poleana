@@ -7,7 +7,7 @@ import {
   COLOR_KEYS, SIDE_THETA, FINISH, LAST_CIRCUIT, progressWorld, circuitIndexFor,
 } from './geometry.js';
 import { buildBoard, BOARD_TOP } from './board.js';
-import { createPiece } from './pieces.js';
+import { createInmate, animateInmate } from './inmates.js';
 import { createDice, rollDice, orientationFor } from './dice.js';
 import { sfx, setSound } from './sound.js';
 import { startDemo } from './demo.js';
@@ -125,12 +125,13 @@ function init() {
   ringGeo.rotateX(-Math.PI / 2);
 
   const colorOf = (p) => (players[p] ? players[p].color : COLOR_KEYS[p]);
+  const boardSideColor = (color) => color;
   const keyOf = (p, id) => `${p}-${id}`;
 
   function clearPieces() {
     for (const k of Object.keys(pieces)) {
-      scene.remove(pieces[k].mesh);
       scene.remove(pieces[k].ring);
+      if (pieces[k].inmate) scene.remove(pieces[k].inmate);
       delete pieces[k];
     }
     pickables.length = 0;
@@ -146,41 +147,46 @@ function init() {
     lastCurrent = -1;
     players.forEach((pl) => {
       for (let id = 0; id < 4; id++) {
-        const mesh = createPiece(pl.color);
-        mesh.userData.key = keyOf(pl.index, id);
+        const key = keyOf(pl.index, id);
         const pos = progressWorld(pl.color, -1, id);
-        mesh.position.set(pos.x, BOARD_TOP, pos.z);
-        mesh.scale.setScalar(0.86);
-        mesh.traverse((o) => { o.userData.key = mesh.userData.key; });
+        // La persona ES la ficha: no se crea ninguna ficha de ajedrez.
+        const inmate = createInmate(pl.color, id + pl.index * 4);
+        inmate.position.set(pos.x, BOARD_TOP, pos.z);
+        inmate.rotation.y = Math.atan2(-pos.x, -pos.z);
+        inmate.visible = true;
+        scene.add(inmate);
         const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
           color: 0xe8a33d, transparent: true, opacity: 0, depthWrite: false,
         }));
         ring.position.set(pos.x, BOARD_TOP + 0.012, pos.z);
-        scene.add(mesh); scene.add(ring);
-        pieces[mesh.userData.key] = {
-          mesh, ring, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.86 },
+        scene.add(ring);
+        pieces[key] = {
+          ring, inmate, p: pl.index, id, color: pl.color, target: { x: pos.x, y: BOARD_TOP, z: pos.z, s: 0.72 },
           anim: false, hold: false, legal: false, selected: false,
         };
-        pickables.push(mesh);
+        inmate.userData.key = key;
+        inmate.traverse((o) => { o.userData.key = key; });
+        pickables.push(inmate);
       }
     });
-    cameraTo(SIDE_THETA[viewerColor], DEFAULT_PHI, fitRadius(), 0);
+    cameraTo(SIDE_THETA[viewerColor], DEFAULT_PHI, fitRadius(), 0, new THREE.Vector3(0, BOARD_TOP, 0));
   }
 
-  // Posiciones finales de todas las fichas según el estado.
+  // Posiciones finales de todos los personajes según el estado.
   function computeLayout(list) {
     const groups = {};
     const freeIdx = {};
     for (const pc of list) {
       const color = colorOf(pc.p);
+      const routeColor = pc.routeColor || color;
       let gk; let fi = 0;
       if (pc.progress < 0) gk = `j${pc.p}-${pc.id}`;
       else if (pc.progress >= FINISH) {
         fi = freeIdx[pc.p] = (freeIdx[pc.p] === undefined ? 0 : freeIdx[pc.p] + 1);
         gk = `f${pc.p}-${fi}`;
       } else if (pc.progress <= LAST_CIRCUIT) gk = `c${circuitIndexFor(color, pc.progress)}`;
-      else gk = `l${pc.p}_${pc.progress}`;
-      (groups[gk] = groups[gk] || []).push({ ...pc, color, fi });
+      else gk = `l${routeColor}_${pc.progress}`;
+      (groups[gk] = groups[gk] || []).push({ ...pc, color: routeColor, fi });
     }
     const out = {};
     for (const gk of Object.keys(groups)) {
@@ -191,10 +197,9 @@ function init() {
       if (g.length === 1) {
         out[keyOf(g[0].p, g[0].id)] = { x: base.x, y: BOARD_TOP, z: base.z, s: inJail ? 0.86 : inGoal ? 0.5 : 1 };
       } else if (g.length === 2 && g[0].p === g[1].p) {
-        // Torre: dos fichas apiladas.
-        const h = pieces[keyOf(g[0].p, g[0].id)]?.mesh.userData.height || 0.85;
-        out[keyOf(g[0].p, g[0].id)] = { x: base.x, y: BOARD_TOP, z: base.z, s: 0.95 };
-        out[keyOf(g[1].p, g[1].id)] = { x: base.x, y: BOARD_TOP + h * 0.95 * 0.9, z: base.z, s: 0.78 };
+        // Dos compañeros comparten casilla, pero permanecen de pie lado a lado.
+        out[keyOf(g[0].p, g[0].id)] = { x: base.x - 0.2, y: BOARD_TOP, z: base.z, s: 0.72 };
+        out[keyOf(g[1].p, g[1].id)] = { x: base.x + 0.2, y: BOARD_TOP, z: base.z, s: 0.72 };
       } else {
         const offs = [[-0.24, -0.24], [0.24, 0.24], [0.24, -0.24], [-0.24, 0.24]];
         g.forEach((pc, i) => {
@@ -244,15 +249,26 @@ function init() {
     for (const k of Object.keys(pieces)) {
       const pc = pieces[k];
       if (layout[k]) pc.target = layout[k];
+      // El reo nunca se convierte en ficha: el mismo personaje ocupa
+      // la posición de juego dentro y fuera de la cárcel.
+      pc.inmate.visible = true;
       pc.hold = false;
       pc.legal = (msg.legalPieces || []).includes(k);
       pc.selected = msg.selected === k;
+      if (layout[k]) {
+        pc.target = { ...layout[k], s: 0.72 };
+        if (!pc.anim) {
+          pc.inmate.position.set(layout[k].x, BOARD_TOP, layout[k].z);
+          pc.inmate.rotation.y = Math.atan2(-layout[k].x, -layout[k].z);
+        }
+      }
+      pc.ring.visible = true;
     }
     buildMarkers(msg.targets);
     if (!rolling && Array.isArray(msg.dice) && msg.dice.length === 2 &&
         (msg.dice[0] !== shownDice[0] || msg.dice[1] !== shownDice[1])) {
       shownDice = msg.dice.slice();
-      dice.forEach((d, i) => d.quaternion.copy(orientationFor(msg.dice[i], SIDE_THETA[viewerColor] + (i ? -0.25 : 0.2))));
+      dice.forEach((d, i) => d.quaternion.copy(orientationFor(msg.dice[i], SIDE_THETA[boardSideColor(viewerColor)] + (i ? -0.25 : 0.2))));
     }
     // El cambio de turno siempre recupera el seguimiento automático.
     // La manipulación manual de cámara solo pausa el seguimiento durante
@@ -261,13 +277,12 @@ function init() {
       const active = players[msg.current];
       userZoomed = false;
       camTween = null;
-      // Cambia la orientación al lado del jugador, pero conserva
-      // el tablero completo centrado. No apuntar al promedio de sus fichas:
-      // en móviles eso desplaza el tablero fuera del encuadre.
+      // La cámara ocupa el lado físico del jugador y mira al centro
+      // completo del tablero, como desde su asiento.
       cameraTo(
         SIDE_THETA[active.color],
         DEFAULT_PHI,
-        fitRadius() * 0.98,
+        fitRadius() * 1.02,
         900,
         new THREE.Vector3(0, BOARD_TOP, 0),
       );
@@ -319,52 +334,186 @@ function init() {
     flashes.push({ m, light, t0: performance.now() });
   }
 
+  // Desplazamiento de personas: la locomoción acompaña cada paso,
+  // no se desliza una ficha sobre el tablero.
+  function movePerson(person, to, duration, mode = 'run', jump = 0) {
+    const from = person.position.clone();
+    const dx = to.x - from.x;
+    const dz = to.z - from.z;
+    if (Math.abs(dx) + Math.abs(dz) > 0.001) person.rotation.y = Math.atan2(dx, dz);
+    return tween(duration, (t) => {
+      const e = easeInOut(t);
+      person.position.x = from.x + dx * e;
+      person.position.z = from.z + dz * e;
+      person.position.y = BOARD_TOP + Math.sin(Math.PI * t) * jump;
+      animateInmate(person, performance.now(), mode);
+    });
+  }
+
+  async function arrestCharacter(victim, captured, informer = null) {
+    const jail = progressWorld(captured.routeColor || victim.color, -1, victim.id);
+    const police = createInmate(0x244b78, captured.id + 20, 'police');
+    const start = victim.inmate.position.clone();
+    // El policía entra desde el lado del jugador que dio el pitazo:
+    // la captura se representa como una delación, no como magia.
+    const signalPoint = informer ? informer.inmate.position : start;
+    police.position.set(signalPoint.x - 1.65, BOARD_TOP, signalPoint.z + 1.25);
+    police.rotation.y = Math.atan2(start.x - police.position.x, start.z - police.position.z);
+    scene.add(police);
+    victim.motion = 'arrest';
+    // El policía corre hasta el fugitivo, lo esposa y lo escolta de vuelta.
+    await movePerson(police, new THREE.Vector3(start.x, BOARD_TOP, start.z), 480, 'run');
+    animateInmate(victim.inmate, performance.now(), 'arrest');
+    const cuffs = new THREE.Mesh(
+      new THREE.TorusGeometry(0.075, 0.018, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0xb8c2ca, metalness: 0.85, roughness: 0.25 }),
+    );
+    cuffs.rotation.x = Math.PI / 2;
+    cuffs.position.set(0, 0.56, -0.17);
+    victim.inmate.add(cuffs);
+    await tween(320, (t) => {
+      police.position.y = BOARD_TOP + Math.sin(t * Math.PI * 3) * 0.025;
+      animateInmate(police, performance.now(), 'cuff');
+    });
+    victim.motion = 'escorted';
+    const steps = 5;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const target = new THREE.Vector3(
+        start.x + (jail.x - start.x) * t,
+        BOARD_TOP,
+        start.z + (jail.z - start.z) * t,
+      );
+      const behind = target.clone().add(new THREE.Vector3(0.35, 0, 0.35));
+      await Promise.all([
+        movePerson(victim.inmate, target, 190, 'escorted'),
+        movePerson(police, behind, 190, 'walk'),
+      ]);
+    }
+    scene.remove(police);
+    victim.inmate.remove(cuffs);
+    victim.inmate.position.set(jail.x, BOARD_TOP, jail.z);
+    victim.motion = 'idle';
+    victim.anim = false;
+    victim.hold = true;
+  }
+
   async function animateMove(msg) {
     const color = colorOf(msg.player);
     const group = msg.pieceIds.map((id) => pieces[keyOf(msg.player, id)]).filter(Boolean);
-    if (!group.length) return;
-    // La cámara no persigue cada ficha durante el movimiento: mantiene
-    // el encuadre del turno y evita acercamientos que cortan el tablero.
-    group.forEach((pc) => { pc.anim = true; pc.selected = false; });
     clearMarkers();
-    const freeCount = snapshot ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
-    const path = [];
-    if (msg.from < 0) path.push(msg.to);
-    else for (let k = msg.from + 1; k <= msg.to; k++) path.push(k);
-    const stepDur = Math.max(95, Math.min(210, 2000 / path.length));
-    const h = group[0].mesh.userData.height;
+    if (!group.length) {
+      if (msg.captured) {
+        const victim = pieces[keyOf(msg.captured.p, msg.captured.id)];
+        if (victim) {
+          victim.anim = true;
+          await arrestCharacter(victim, msg.captured);
+          flash(victim.inmate.position.x, victim.inmate.position.z, 0xff6a3c);
+          sfx.capture();
+        }
+      }
+      return;
+    }
+
+    group.forEach((pc) => {
+      pc.anim = true;
+      pc.hold = true;
+      pc.selected = false;
+      pc.motion = 'run';
+    });
+
+    const freeCount = snapshot
+      ? snapshot.pieces.filter((pc) => pc.p === msg.player && pc.progress >= FINISH).length : 0;
+    const path = Array.isArray(msg.path) ? msg.path : (() => {
+      const fallback = [];
+      if (msg.from < 0) fallback.push(msg.to);
+      else for (let k = msg.from + 1; k <= msg.to; k++) fallback.push(k);
+      return fallback;
+    })();
+    const isBonus = msg.kind === 'bonus';
+    let orderingOfficer = null;
+    if (isBonus && group.length) {
+      // En el bono por captura con suma, la patrulla le da la orden
+      // al reo que el jugador acaba de seleccionar para avanzar +10.
+      const chosen = group[0].inmate;
+      orderingOfficer = createInmate(0x244b78, 90 + msg.player, 'police');
+      orderingOfficer.position.set(
+        chosen.position.x + 0.78, BOARD_TOP, chosen.position.z + 0.72,
+      );
+      orderingOfficer.rotation.y = Math.atan2(
+        chosen.position.x - orderingOfficer.position.x,
+        chosen.position.z - orderingOfficer.position.z,
+      );
+      scene.add(orderingOfficer);
+      animateInmate(orderingOfficer, performance.now(), 'order');
+      await tween(520, () => {
+        animateInmate(orderingOfficer, performance.now(), 'order');
+      });
+    }
+    // La salida de cárcel es una fuga: se ve correr desde la celda
+    // hasta la casilla de salida después de que el jugador la elige.
     for (let i = 0; i < path.length; i++) {
-      const prog = path[i];
+      const step = path[i];
+      const prog = typeof step === 'number' ? step : step.progress;
+      const routeColor = typeof step === 'number' ? color : (step.color || color);
       const last = i === path.length - 1;
       await Promise.all(group.map((pc, gi) => {
-        const pos = progressWorld(color, prog, pc.id, freeCount + gi);
-        const stacked = group.length > 1 && prog < FINISH;
-        const y = BOARD_TOP + (stacked && gi === 1 ? h * 0.95 * 0.9 : 0);
-        const s = stacked ? (gi === 1 ? 0.78 : 0.95) : (prog >= FINISH ? 0.5 : 1);
-        const dur = msg.from < 0 ? 520 : (last ? stepDur * 1.5 : stepDur);
-        return hop(pc.mesh, new THREE.Vector3(pos.x, y, pos.z), msg.from < 0 ? 1.4 : (last ? 0.55 : 0.32), dur, s);
+        const pos = progressWorld(routeColor, prog, pc.id, freeCount + gi);
+        const target = new THREE.Vector3(pos.x, BOARD_TOP, pos.z);
+        const distance = pc.inmate.position.distanceTo(target);
+        const duration = msg.from < 0 ? 720 : Math.max(105, Math.min(210, 110 + distance * 65));
+        const jump = isBonus && last ? 0.85 : (msg.from < 0 && i === 0 ? 0.38 : 0.08);
+        return movePerson(pc.inmate, target, duration, 'run', jump);
       }));
-      if (msg.from < 0) sfx.exit(); else sfx.step();
+      if (msg.from < 0 && i === 0) sfx.exit(); else sfx.step();
     }
-    if (msg.to >= FINISH) sfx.goal();
+
+    const end = progressWorld(msg.toColor || color, msg.to);
+    if (isBonus) {
+      // El +10 se celebra con un salto visible antes de continuar el turno.
+      await Promise.all(group.map((pc) => movePerson(
+        pc.inmate, pc.inmate.position.clone(), 360, 'run', 0.95,
+      )));
+    }
+    if (msg.reachesGoal || msg.to >= FINISH) sfx.goal();
     if (msg.captured) {
-      const cp = pieces[keyOf(msg.captured.p, msg.captured.id)];
-      const end = progressWorld(color, msg.to);
+      const victim = pieces[keyOf(msg.captured.p, msg.captured.id)];
       flash(end.x, end.z, 0xff6a3c);
       sfx.capture();
-      if (cp) {
-        cp.anim = true;
-        const jail = progressWorld(cp.color, -1, cp.id);
-        await hop(cp.mesh, new THREE.Vector3(jail.x, BOARD_TOP, jail.z), 3.2, 720, 0.86);
-        cp.anim = false; cp.hold = true;
+      if (victim) {
+        victim.anim = true;
+        // El jugador que comió al rival se voltea y da el pitazo.
+        // Después llega la patrulla y ejecuta el arresto y traslado.
+        const informer = group[0];
+        if (informer && !msg.captureBySum) {
+          // Con un solo dado, el delator hace el pitazo y permanece
+          // en la casilla donde terminó su captura.
+          informer.motion = 'signal';
+          informer.inmate.rotation.y = Math.atan2(
+            victim.inmate.position.x - informer.inmate.position.x,
+            victim.inmate.position.z - informer.inmate.position.z,
+          ) + Math.PI / 2;
+          animateInmate(informer.inmate, performance.now(), 'signal');
+          await tween(620, (t) => {
+            animateInmate(informer.inmate, performance.now(), 'signal');
+            informer.inmate.position.y = BOARD_TOP + Math.sin(t * Math.PI * 2) * 0.025;
+          });
+        }
+        await arrestCharacter(victim, msg.captured, informer);
+        if (informer) {
+          informer.motion = 'idle';
+          informer.inmate.position.y = BOARD_TOP;
+        }
       }
     } else if (msg.from < 0) {
-      const end = progressWorld(color, msg.to);
       flash(end.x, end.z, 0xe8a33d);
     }
-    group.forEach((pc) => { pc.anim = false; pc.hold = true; });
-    // El siguiente estado decidirá si cambió el turno y reorientará
-    // la cámara una sola vez, sin perder el encuadre general.
+    if (orderingOfficer) scene.remove(orderingOfficer);
+    group.forEach((pc) => {
+      pc.anim = false;
+      pc.motion = 'idle';
+      pc.hold = true;
+    });
   }
 
   async function animateRoll(msg) {
@@ -381,11 +530,16 @@ function init() {
     const list = Object.values(pieces).filter((pc) => pc.p === winner);
     const t0 = performance.now();
     list.forEach((pc, i) => { pc.celebrate = { t0: t0 + i * 120 }; });
-    setTimeout(() => list.forEach((pc) => { pc.celebrate = null; }), 4200);
+    setTimeout(() => list.forEach((pc) => {
+      pc.celebrate = null;
+      pc.inmate.position.y = BOARD_TOP;
+    }), 4200);
   }
 
   // ---------------- Cámara ----------------
-  const DEFAULT_PHI = 0.62;
+  // Cámara a la altura de quien está sentado frente a su lado del tablero.
+  // 1.08 rad = perspectiva baja; no es la vista cenital inclinada anterior.
+  const DEFAULT_PHI = 1.08;
   let camTween = null;
   function fitRadius() {
     const aspect = root.clientWidth / Math.max(1, root.clientHeight);
@@ -396,20 +550,6 @@ function init() {
   function currentTheta() {
     const off = camera.position.clone().sub(controls.target);
     return Math.atan2(off.x, off.z);
-  }
-
-  // Encuadra el centro real de las fichas del jugador, no solo su orientación.
-  function playerFocus(playerIndex, list = (snapshot && snapshot.pieces) || []) {
-    const owned = list.filter((pc) => pc.p === playerIndex && pc.progress >= 0 && pc.progress < FINISH);
-    const color = colorOf(playerIndex);
-    const positions = owned.map((pc) => progressWorld(color, pc.progress, pc.id));
-    if (!positions.length) {
-      const jailed = list.filter((pc) => pc.p === playerIndex && pc.progress < 0);
-      positions.push(...jailed.map((pc) => progressWorld(color, -1, pc.id)));
-    }
-    if (!positions.length) return new THREE.Vector3(0, BOARD_TOP, 0);
-    const center = positions.reduce((v, p) => v.add(new THREE.Vector3(p.x, BOARD_TOP, p.z)), new THREE.Vector3());
-    return center.multiplyScalar(1 / positions.length);
   }
 
   function cameraTo(theta, phi, radius, dur, target = controls.target) {
@@ -479,8 +619,8 @@ function init() {
     userZoomed = false;
     const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
     const color = followTurn && active ? active.color : viewerColor;
-    const target = followTurn && active ? playerFocus(active.index) : new THREE.Vector3(0, BOARD_TOP, 0);
-    cameraTo(SIDE_THETA[color], DEFAULT_PHI, fitRadius() * (followTurn ? 0.88 : 1), 850, target);
+    const target = new THREE.Vector3(0, BOARD_TOP, 0);
+    cameraTo(SIDE_THETA[boardSideColor(color)], DEFAULT_PHI, fitRadius() * 1.02, 850, target);
   });
   if (btnTop) btnTop.addEventListener('click', () => {
     userZoomed = true;
@@ -521,31 +661,27 @@ function init() {
     const pulse = 0.5 + 0.5 * Math.sin(now / 230);
     for (const k in pieces) {
       const pc = pieces[k];
-      const m = pc.mesh;
+      if (pc.inmate.visible) animateInmate(pc.inmate, now, pc.motion || 'idle');
+      const person = pc.inmate;
       if (!pc.anim && !pc.hold) {
         const tg = pc.target;
-        const lift = pc.selected ? 0.22 : 0;
-        m.position.x += (tg.x - m.position.x) * 0.22;
-        m.position.z += (tg.z - m.position.z) * 0.22;
-        m.position.y += (tg.y + lift - m.position.y) * 0.22;
-        const s = m.scale.x + (tg.s - m.scale.x) * 0.22;
-        m.scale.setScalar(s);
+        const lift = pc.selected ? 0.18 : 0;
+        person.position.x += (tg.x - person.position.x) * 0.22;
+        person.position.z += (tg.z - person.position.z) * 0.22;
+        person.position.y += (BOARD_TOP + lift - person.position.y) * 0.22;
+        person.rotation.y = Math.atan2(-person.position.x, -person.position.z);
       }
       if (pc.celebrate && now > pc.celebrate.t0) {
         const ph = ((now - pc.celebrate.t0) / 520) % 1;
-        m.position.y = pc.target.y + Math.sin(Math.PI * ph) * 0.8;
-        m.rotation.y += 0.12;
-      } else {
-        // Las fichas miran hacia el centro del tablero.
-        m.rotation.y = Math.atan2(-m.position.x, -m.position.z);
+        person.position.y = BOARD_TOP + Math.sin(Math.PI * ph) * 0.72;
+        animateInmate(person, now, 'cheer');
       }
-      pc.ring.position.set(m.position.x, BOARD_TOP + 0.015, m.position.z);
-      pc.ring.scale.setScalar(m.scale.x);
+      pc.ring.position.set(person.position.x, BOARD_TOP + 0.015, person.position.z);
+      pc.ring.scale.setScalar(1);
       const show = (pc.legal || pc.selected) && !pc.anim;
       pc.ring.material.opacity = show ? (pc.selected ? 0.95 : 0.35 + 0.5 * pulse) : 0;
       pc.ring.material.color.setHex(pc.selected ? 0xffe08a : 0xe8a33d);
-      m.userData.body.emissive.setHex(show ? 0xe8a33d : 0x000000);
-      m.userData.body.emissiveIntensity = show ? (pc.selected ? 0.35 : 0.08 + 0.22 * pulse) : 0;
+
     }
     markers.forEach((g, i) => {
       g.userData.arrow.position.y = 1.25 + Math.sin(now / 260 + i) * 0.12;
@@ -580,7 +716,7 @@ function init() {
           if (followTurn) {
             userZoomed = false;
             const active = snapshot && players[snapshot.current] ? players[snapshot.current] : null;
-            if (active) cameraTo(SIDE_THETA[active.color], DEFAULT_PHI, fitRadius() * 0.88, 850, playerFocus(active.index));
+            if (active) cameraTo(SIDE_THETA[boardSideColor(active.color)], DEFAULT_PHI, fitRadius() * 1.02, 850, new THREE.Vector3(0, BOARD_TOP, 0));
           }
         }
         if (msg.sound !== undefined) setSound(msg.sound);
