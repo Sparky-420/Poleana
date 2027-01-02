@@ -9,13 +9,20 @@ import '../game/cpu_ai.dart';
 import '../game/poleana_engine.dart';
 import '../theme/wood_theme.dart';
 import '../widgets/board_widget.dart';
+import '../widgets/player_colors.dart';
 import '../widgets/dice_widget.dart';
 import 'home_screen.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key, required this.configs, this.allow3d = true});
+  const GameScreen({
+    super.key,
+    required this.configs,
+    this.policeEnabled = false,
+    this.allow3d = true,
+  });
 
   final List<PlayerConfig> configs;
+  final bool policeEnabled;
 
   /// Si es false se usa siempre el tablero 2D (tests y respaldo).
   final bool allow3d;
@@ -50,7 +57,10 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
-    game = PoleanaGame(configs: widget.configs);
+    game = PoleanaGame.fromConfigs(
+      widget.configs,
+      policeEnabled: widget.policeEnabled,
+    );
     _use3d = widget.allow3d && board3dSupported;
     _followTurn = true;
     _addLog('Empieza ${game.currentPlayer.name}.');
@@ -62,9 +72,17 @@ class _GameScreenState extends State<GameScreen> {
     if (_log.length > 40) _log.removeRange(40, _log.length);
   }
 
-  List<Move> get _legalMoves => game.canRoll ? [] : game.legalMoves();
+  List<Move> get _legalMoves => game.canRoll || game.drawPending ? [] : game.legalMoves();
 
-  bool get _humanTurn => !game.isGameOver && !game.currentPlayer.isCpu;
+  int get _nextDrawPlayerIndex {
+    final round = game.drawRounds.isEmpty ? <int, List<int>>{} : game.drawRounds.last;
+    return game.drawContenders.firstWhere((i) => !round.containsKey(i));
+  }
+
+  bool get _humanTurn => !game.isGameOver &&
+      !(game.drawPending
+          ? game.players[_nextDrawPlayerIndex].isCpu
+          : game.currentPlayer.isCpu);
 
   bool get _interactive => _humanTurn && !_busy && !game.canRoll;
 
@@ -81,6 +99,12 @@ class _GameScreenState extends State<GameScreen> {
     final id = int.parse(_selectedKey!.split('-')[1]);
     return _legalMoves.where((m) => m.pieceIds.contains(id)).toList();
   }
+
+  List<Move> get _policeMoves => !_interactive
+      ? []
+      : _legalMoves.where((m) => m.kind == MoveKind.police).toList();
+
+  List<Move> get _visibleMoves => [..._selectedMoves, ..._policeMoves];
 
   // ---------------- Tablero 3D ----------------
   void _sendSetup() {
@@ -131,6 +155,8 @@ class _GameScreenState extends State<GameScreen> {
     setState(() {
       if (game.isGameOver) {
         _hint = '¡${game.players[game.winnerIndex!].name} ganó!';
+      } else if (game.drawPending) {
+        _hint = 'Sorteo inicial: ${game.players[_nextDrawPlayerIndex].name} tira los dados.';
       } else if (game.currentPlayer.isCpu) {
         _hint = '${game.currentPlayer.name} está pensando…';
       } else if (game.needsBonusMove) {
@@ -151,15 +177,45 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _doRoll() async {
-    if (_busy || !game.canRoll || game.isGameOver) return;
+    if (_busy || (!game.canRoll && !game.drawPending) || game.isGameOver) return;
     setState(() {
       _busy = true;
       _selectedKey = null;
     });
     _sendState();
+    if (game.drawPending) {
+      final drawPlayer = game.players[_nextDrawPlayerIndex];
+      final d1 = _random.nextInt(6) + 1;
+      final d2 = _random.nextInt(6) + 1;
+      if (_board3dActive) {
+        await _board.animate((id) => encodeRoll(id, d1, d2));
+      } else {
+        for (var i = 0; i < 5; i++) {
+          if (!mounted) return;
+          setState(() {
+            _displayDie1 = _random.nextInt(6) + 1;
+            _displayDie2 = _random.nextInt(6) + 1;
+          });
+          await Future.delayed(const Duration(milliseconds: 90));
+        }
+      }
+      if (!mounted) return;
+      game.rollDraw(d1: d1, d2: d2);
+      _displayDie1 = d1;
+      _displayDie2 = d2;
+      _addLog('${drawPlayer.name} tiró $d1 y $d2 para el sorteo.');
+      if (!game.drawPending) {
+        _addLog('Sorteo ganado por ${game.currentPlayer.name}.');
+      } else if (game.drawRounds.last.isEmpty) {
+        _addLog('Empate en el sorteo; repiten los empatados.');
+      }
+      _busy = false;
+      _refresh();
+      return;
+    }
     game.rollDice();
-    final d1 = game.die1!;
-    final d2 = game.die2!;
+    final d1 = game.lastDie1!;
+    final d2 = game.lastDie2!;
     if (_board3dActive) {
       await _board.animate((id) => encodeRoll(id, d1, d2));
     } else {
@@ -208,21 +264,47 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) return;
     game.applyMove(move);
     var text = '${player.name}: $moveLabel';
-    if (move.isCapture) text += ' ¡Comió una ficha! +10.';
+    if (move.isCapture && move.kind == MoveKind.police) {
+      text += ' La policía tumbó una ficha rival; no otorga +10.';
+    } else if (move.isCapture) {
+      text += ' ¡Comió una ficha! +10.';
+    }
     _addLog(text);
     _busy = false;
+    if (move.isCapture && mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: Wood.panel,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: Wood.line)),
+          icon: const Icon(Icons.local_police_rounded, color: Wood.danger, size: 38),
+          title: const Text('¡Capturado!', style: TextStyle(color: Wood.ink, fontWeight: FontWeight.w900)),
+          content: Text(move.kind == MoveKind.police
+              ? 'La policía ejecutó el derribo. El informante permanece en su casilla.'
+              : 'El prisionero rival vuelve a la cárcel. Tu prisionero permanece en el tablero.',
+              textAlign: TextAlign.center, style: const TextStyle(color: Wood.muted, height: 1.45)),
+          actions: [Center(child: AmberButton(label: 'Continuar', icon: Icons.arrow_forward, onPressed: () => Navigator.pop(dialogContext)))],
+        ),
+      );
+    }
     _refresh();
   }
 
   Future<void> _runCpuTurn() async {
     if (_cpuBusy || _busy) return;
-    if (game.isGameOver || !game.currentPlayer.isCpu) return;
+    if (game.isGameOver || !(game.drawPending
+        ? game.players[_nextDrawPlayerIndex].isCpu
+        : game.currentPlayer.isCpu)) return;
     _cpuBusy = true;
     try {
-      while (mounted && !game.isGameOver && game.currentPlayer.isCpu) {
+      while (mounted && !game.isGameOver && (game.drawPending
+          ? game.players[_nextDrawPlayerIndex].isCpu
+          : game.currentPlayer.isCpu)) {
         await Future.delayed(const Duration(milliseconds: 700));
-        if (!mounted || game.isGameOver || !game.currentPlayer.isCpu) break;
-        if (game.canRoll) {
+        if (!mounted || game.isGameOver || !(game.drawPending
+            ? game.players[_nextDrawPlayerIndex].isCpu
+            : game.currentPlayer.isCpu)) break;
+        if (game.drawPending || game.canRoll) {
           // Mantener el candado durante _doRoll: _refresh() se ejecuta
           // dentro de esa operación y no debe iniciar otro bucle de CPU.
           await _doRoll();
@@ -298,7 +380,10 @@ class _GameScreenState extends State<GameScreen> {
 
   void _restart() {
     setState(() {
-      game = PoleanaGame(configs: widget.configs);
+      game = PoleanaGame.fromConfigs(
+        widget.configs,
+        policeEnabled: widget.policeEnabled,
+      );
       _log.clear();
       _selectedKey = null;
       _winnerShown = false;
@@ -324,12 +409,44 @@ class _GameScreenState extends State<GameScreen> {
       case 'follow':
         setState(() => _followTurn = !_followTurn);
         _board.send({'type': 'options', 'followTurn': _followTurn});
+      case 'pause':
+        _showPause();
+      case 'tutorial':
+        _showTutorial();
       case 'rules':
         Navigator.push(context,
             MaterialPageRoute(builder: (_) => const RulesScreen()));
       case 'new':
         _restart();
     }
+  }
+
+  void _showPause() {
+    showModalBottomSheet<void>(context: context, backgroundColor: Wood.panel, showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
+      builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('PAUSA', style: woodLabelStyle), const SizedBox(height: 14),
+          AmberButton(label: 'Reanudar', icon: Icons.play_arrow, onPressed: () => Navigator.pop(sheetContext)),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(onPressed: () { Navigator.pop(sheetContext); _toggleSound(); }, icon: Icon(_sound ? Icons.volume_off : Icons.volume_up), label: Text(_sound ? 'Desactivar sonido' : 'Activar sonido')),
+          OutlinedButton.icon(onPressed: () { Navigator.pop(sheetContext); _onMenu('rules'); }, icon: const Icon(Icons.menu_book), label: const Text('Reglamento')),
+          TextButton.icon(onPressed: () { Navigator.pop(sheetContext); Navigator.pop(context); }, icon: const Icon(Icons.exit_to_app, color: Wood.danger), label: const Text('Salir al menú', style: TextStyle(color: Wood.danger))),
+        ]))),
+    );
+  }
+
+  void _showTutorial() {
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      backgroundColor: Wood.panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: Wood.line)),
+      title: const Text('Aprende jugando', style: TextStyle(color: Wood.ink, fontWeight: FontWeight.w900)),
+      content: const Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _TutorialStep(number: '1', title: 'Lanza los dados', detail: 'El sorteo inicial decide quién comienza. Después, tira cuando sea tu turno.'),
+        SizedBox(height: 14), _TutorialStep(number: '2', title: 'Elige un prisionero', detail: 'Toca uno de tus personajes habilitados y selecciona una jugada legal.'),
+        SizedBox(height: 14), _TutorialStep(number: '3', title: 'Captura y escapa', detail: 'Respeta las zonas seguras, los topes y los movimientos especiales para llegar a la libertad.'),
+      ]),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Entendido')), AmberButton(label: 'Ver reglamento', icon: Icons.menu_book, onPressed: () { Navigator.pop(dialogContext); _onMenu('rules'); })],
+    ));
   }
 
   void _showHistory() {
@@ -377,29 +494,35 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _topBar() {
     final current = game.currentPlayer;
+    final diceLabel = game.lastDie1 == null
+        ? 'Dados · —'
+        : 'Dados · ${game.lastDie1} + ${game.lastDie2}';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
       child: Row(
         children: [
           IconButton(
             key: const ValueKey('game-back-button'),
-            icon: const Icon(Icons.arrow_back_ios_new, size: 20),
+            icon: const Icon(Icons.arrow_back_ios_new, size: 19),
             onPressed: () => Navigator.pop(context),
           ),
           Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 54),
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
               decoration: BoxDecoration(
-                color: Wood.chipBg.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(999),
+                color: const Color(0xFF18283B),
+                borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: colorFor(current.color), width: 1.5),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x44000000), blurRadius: 14, offset: Offset(0, 4)),
+                ],
               ),
               child: Row(
                 children: [
                   Container(
-                    width: 12,
-                    height: 12,
+                    width: 11,
+                    height: 11,
                     decoration: BoxDecoration(
                       color: colorFor(current.color),
                       shape: BoxShape.circle,
@@ -411,18 +534,44 @@ class _GameScreenState extends State<GameScreen> {
                       'Turno · ${current.name}',
                       key: const ValueKey('turn-banner'),
                       overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
                       style: const TextStyle(
-                          fontWeight: FontWeight.w800, color: Wood.ink),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFF4EAD8),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          const SizedBox(width: 8),
+          Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFF18283B),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0x557A91AC)),
+            ),
+            child: Center(
+              child: Text(
+                diceLabel,
+                key: const ValueKey('hud-dice-label'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFF4EAD8),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
           IconButton(
             key: const ValueKey('sound-toggle-button'),
             tooltip: _sound ? 'Sonido: sí' : 'Sonido: no',
-            icon: Icon(_sound ? Icons.volume_up : Icons.volume_off),
+            icon: Icon(_sound ? Icons.volume_up : Icons.volume_off, size: 20),
             onPressed: _toggleSound,
           ),
           PopupMenuButton<String>(
@@ -441,7 +590,9 @@ class _GameScreenState extends State<GameScreen> {
                   checked: _followTurn,
                   child: const Text('Cámara sigue el turno'),
                 ),
-              const PopupMenuItem(value: 'rules', child: Text('Cómo se juega')),
+              const PopupMenuItem(value: 'pause', child: Text('Pausa y opciones')),
+              const PopupMenuItem(value: 'tutorial', child: Text('Aprende jugando')),
+              const PopupMenuItem(value: 'rules', child: Text('Reglamento completo')),
               const PopupMenuItem(value: 'new', child: Text('Nueva partida')),
             ],
           ),
@@ -555,21 +706,23 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _panel() {
-    final canRoll = game.canRoll && _humanTurn && !_busy;
+    final canRoll = (game.canRoll || game.drawPending) && _humanTurn && !_busy;
     final dice = game.remainingDice;
     final showDice2d = !_use3d;
     String sum;
-    if (game.die1 == null) {
+    if (game.drawPending) {
+      sum = 'Sorteo inicial';
+    } else if (game.lastDie1 == null) {
       sum = 'Sin tirar';
     } else {
-      sum = '${game.die1} + ${game.die2} = ${game.die1! + game.die2!}';
+      sum = '${game.lastDie1} + ${game.lastDie2} = ${game.lastDie1! + game.lastDie2!}';
     }
     return Container(
       margin: const EdgeInsets.fromLTRB(8, 8, 8, 8),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: Wood.panel.withValues(alpha: 0.96),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Wood.line),
       ),
       child: Column(
@@ -616,9 +769,9 @@ class _GameScreenState extends State<GameScreen> {
                 width: 150,
                 child: AmberButton(
                   key: const ValueKey('roll-dice-button'),
-                  label: _busy && game.die1 == null
+                  label: _busy && game.lastDie1 == null
                       ? 'Tirando…'
-                      : 'Tirar los dados',
+                      : game.drawPending ? 'Tirar sorteo' : 'Tirar los dados',
                   icon: Icons.casino,
                   onPressed: canRoll ? _doRoll : null,
                 ),
@@ -628,7 +781,7 @@ class _GameScreenState extends State<GameScreen> {
           const SizedBox(height: 10),
           SizedBox(
             height: 44,
-            child: _selectedMoves.isEmpty
+            child: _visibleMoves.isEmpty
                 ? Align(
                     alignment: Alignment.centerLeft,
                     child: Text(_hint,
@@ -641,7 +794,7 @@ class _GameScreenState extends State<GameScreen> {
                     key: const ValueKey('move-options'),
                     scrollDirection: Axis.horizontal,
                     children: [
-                      for (final m in _selectedMoves)
+                      for (final m in _visibleMoves)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: _moveChip(m),
@@ -771,4 +924,18 @@ class _WinDialog extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TutorialStep extends StatelessWidget {
+  const _TutorialStep({required this.number, required this.title, required this.detail});
+  final String number, title, detail;
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    CircleAvatar(radius: 14, backgroundColor: Wood.amber, child: Text(number, style: const TextStyle(color: Wood.onAmber, fontWeight: FontWeight.w900))),
+    const SizedBox(width: 10),
+    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, style: const TextStyle(color: Wood.ink, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 3), Text(detail, style: const TextStyle(color: Wood.muted, height: 1.35, fontSize: 13)),
+    ])),
+  ]);
 }

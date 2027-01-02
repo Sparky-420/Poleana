@@ -3,7 +3,14 @@
 // Coordenadas de borde 0..16: una celda (c, r) ocupa [c, c+1] x [r, r+1].
 import 'poleana_engine.dart';
 
-int sideOf(PlayerColor c) => c.index; // 0 abajo, 1 derecha, 2 arriba, 3 izquierda
+int sideOf(PlayerColor c) {
+  switch (c) {
+    case PlayerColor.red: return 0;
+    case PlayerColor.blue: return 1;
+    case PlayerColor.green: return 2;
+    case PlayerColor.yellow: return 3;
+  }
+}
 
 const sideLabels = <String?>[
   '9', '10', '11', '12', '13', '14', null, '1', '2', '3', '4', '5', '6', '7', '8',
@@ -85,19 +92,19 @@ const _goalQ = [(-0.72, 0.72), (0.72, 0.72), (0.72, -0.72), (-0.72, -0.72)];
   ({double x, double y}) cell(List<num> c) =>
       (x: c[0] + 0.5, y: c[1] + 0.5);
   if (progress < 0) return cell(yards[side][pieceId % 4]);
-  if (progress >= PoleanaGame.finishProgress) {
+  if (progress >= finishProgress) {
     final q = _goalQ[side];
     return (
       x: 8 + q.$1 + (freeIndex.isEven ? -0.2 : 0.2),
       y: 8 + q.$2 + (freeIndex < 2 ? -0.2 : 0.2),
     );
   }
-  if (progress <= PoleanaGame.lastCircuitProgress) {
-    final ci = (color.startOffset + progress) % PoleanaGame.circuitSize;
+  if (progress <= 54) {
+    final ci = (color.startCell + progress) % circuitSize;
     final t = trackCell(circuitToT(ci));
     return (x: t.c + 0.5, y: t.r + 0.5);
   }
-  final k = progress - PoleanaGame.homeStart;
-  if (k < PoleanaGame.stairsSize) return cell(stairs[side][k]);
-  return cell(safeRows[side][k - PoleanaGame.stairsSize]);
+  final k = progress - 55;
+  if (k < 7) return cell(stairs[side][k.toInt()]);
+  return cell(safeRows[side][(k - 7).toInt()]);
 }

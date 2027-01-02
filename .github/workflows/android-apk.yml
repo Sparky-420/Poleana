@@ -40,7 +40,7 @@ jobs:
       - name: Análisis
         run: flutter analyze --no-fatal-infos
 
-      - name: Tests (motor v1 + conexión con el tablero 3D)
+      - name: Tests (motor v3.3 + tablero 3D)
         run: flutter test
 
       - name: Compilar APK
